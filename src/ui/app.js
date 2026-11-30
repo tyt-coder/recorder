@@ -5,6 +5,7 @@ import {groupExpenses,monthlyLedger,shiftMonth,currencyTotals,categoryBreakdown}
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
+const editor=$('#editor')
 let selectedMonth=localDate().slice(0,7)
 let state, timer, editing
 const categoryLabel = c => [c.emoji,c.name].filter(Boolean).join(' ')
@@ -16,7 +17,8 @@ function resetEntry() {
   f.time.value=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')
   f.currency.value=state.settings.currency
   $('#saveExpense').textContent='Save expense'
-  $('#cancelEdit').hidden=true
+  $('#deleteInEditor').hidden=true
+  $('#editorTitle').textContent='Add expense'
   form.querySelector('details').open=false
   showCategoryField()
 }
@@ -28,11 +30,24 @@ function editExpense(e) {
   showCategoryField()
   form.querySelector('details').open=Boolean(e.note)
   $('#saveExpense').textContent='Save changes'
-  $('#cancelEdit').hidden=false
+  $('#deleteInEditor').hidden=false
+  $('#editorTitle').textContent='Edit expense'
+  editor.showModal()
   f.name.focus()
 }
-on($('#cancelEdit'),'click',resetEntry)
+on($('#addRecord'),'click',()=>{
+  if(!state) return
+  resetEntry(); editor.showModal(); f.name.focus()
+})
+on($('#cancelEdit'),'click',()=>editor.close())
+on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
+editor.addEventListener('close',()=>{
+  document.querySelector('main').append($('#status'))
+  if(!document.activeElement || document.activeElement===document.body) $('#addRecord').focus()
+})
 function notice(message) {
+  const parent=editor.open?editor:document.querySelector('main')
+  parent.append($('#status'))
   $('#status').textContent=message
   clearTimeout(timer); timer=setTimeout(()=>$('#status').textContent='',6500)
 }
@@ -128,31 +143,63 @@ function renderRecords() {
     for(const expense of expenses) section.append(expenseRow(expense,names.get(expense.categoryId)))
     return section
   })
-  const visible=groups.reduce((total,[,items])=>total+items.length,0)
-  $('#count').textContent=query.trim()?visible+' of '+records.length:String(visible)
   const empty=records.length?'No matching expenses.':'No expenses this month.'
   $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
 }
-function expenseRow(e,categoryName) {
-  const row=node('div'), info=node('div'), actions=node('div')
+async function deleteRecord(e) {
   const value=e.currency+' '+decimal(e.amount,e.currency)
-  row.className='row'; actions.className='expense-actions'
-  info.append(node('strong',e.name),node('span',[e.date,e.time].filter(Boolean).join(' ')+' · '+categoryName))
-  if(e.note) info.append(node('span',e.note))
-  const del=node('button','Delete')
-  del.setAttribute('aria-label','Delete '+e.name+' ('+value+', '+e.date+')')
-  on(del,'click',async()=>{
-    if(!confirm('Delete '+e.name+' ('+value+', '+e.date+')?')) return
-    await save(data=>{data.expenses=data.expenses.filter(item=>item.id!==e.id)})
-    notice('Expense deleted.')
+  if(!confirm('Delete '+e.name+' ('+value+', '+e.date+')?')) return
+  await save(data=>{
+    const current=data.expenses.find(item=>item.id===e.id)
+    check(JSON.stringify(current)===JSON.stringify(e),'Expense changed. Reopen it before deleting.')
+    data.expenses=data.expenses.filter(item=>item.id!==e.id)
   })
-  const edit=node('button','Edit'), buttons=node('div')
-  edit.className='edit-record'; buttons.className='row-buttons'
-  edit.setAttribute('aria-label','Edit '+e.name)
-  on(edit,'click',()=>editExpense(e))
-  buttons.append(edit,del)
-  actions.append(node('b',value),buttons); row.append(info,actions)
-  return row
+  if(editor.open) editor.close()
+  notice('Expense deleted.')
+}
+function revealDelete(row,show) {
+  const previous=$('.record-item.revealed')
+  if(previous) {
+    previous.classList.remove('revealed')
+    previous.querySelector('.delete-record').hidden=true
+  }
+  if(show) {
+    row.querySelector('.delete-record').hidden=false
+    row.classList.add('revealed')
+  }
+}
+function expenseRow(e,categoryName) {
+  const row=node('div'), face=node('button'), info=node('span'), del=node('button','Delete')
+  const value=e.currency+' '+decimal(e.amount,e.currency)
+  row.className='record-item'; face.className='record-face'; del.className='delete-record'
+  del.hidden=true
+  face.setAttribute('aria-label','Edit '+e.name+', '+value+', '+e.date)
+  info.append(node('strong',e.name),node('small',[e.date,e.time,categoryName].filter(Boolean).join(' · ')))
+  if(e.note) info.append(node('small',e.note))
+  face.append(info,node('b',value))
+  let start=null, swiped=false
+  face.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary || event.button!==0) return
+    start={x:event.clientX,y:event.clientY}
+    swiped=false
+    face.setPointerCapture(event.pointerId)
+  })
+  face.addEventListener('pointercancel',()=>{start=null})
+  face.addEventListener('pointerup',event=>{
+    if(!start) return
+    const dx=event.clientX-start.x, dy=event.clientY-start.y
+    start=null
+    if(Math.abs(dx)<36 || Math.abs(dx)<=Math.abs(dy)) return
+    swiped=true
+    revealDelete(row,dx<0)
+  })
+  on(face,'click',event=>{
+    if(swiped && event.detail!==0){swiped=false; return}
+    if(row.classList.contains('revealed')) revealDelete(row,false)
+    else {revealDelete(row,false); editExpense(e)}
+  })
+  on(del,'click',()=>deleteRecord(e))
+  row.append(del,face); return row
 }
 let chartCurrency=''
 $('#chartCurrency').addEventListener('change',e=>{chartCurrency=e.target.value; renderRecords()})
@@ -246,6 +293,7 @@ on(form,'submit',async()=>{
     check(JSON.stringify(data.expenses[index])===JSON.stringify(original),'Expense changed or was deleted. Reopen it to edit.')
     data.expenses[index]=record
   })
+  editor.close(); openDays.set(record.date,true)
   selectedMonth=record.date.slice(0,7); resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
   notice(original?'Changes saved.':'Expense saved.')

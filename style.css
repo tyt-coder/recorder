@@ -58,3 +58,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #categorySummary li::before {content:'';background:var(--slice);width:12px;height:12px;border-radius:50%}
 #categorySummary li>span:last-child {text-align:right}
 @media(max-width:450px){header>div{flex-wrap:wrap}header nav{gap:0}.tab{padding-inline:8px}.analytics-controls .month-picker{width:100%}}
+
+#entry {max-width:800px;margin-inline:auto;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.ledger-list {background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,26px)}
+#addRecord {position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--accent);color:white;font:36px/1 system-ui;box-shadow:0 4px 16px #0003;z-index:2}
+#editor {width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:16px;color:var(--ink);background:white;padding:20px}
+#editor::backdrop {background:rgb(19 29 32 / 40%)}
+.editor-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.editor-head h2 {margin:0}.editor-head button {min-height:44px}
+#deleteInEditor {color:#96372e}
+.record-item {position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.record-face {position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;text-align:left;border:0;border-radius:0;background:white;padding:11px 8px;touch-action:pan-y;transition:transform .16s ease;overflow-wrap:anywhere}
+.record-face>span {min-width:0}.record-face b {text-align:right}.record-face small {color:var(--muted)}
+.record-face:focus-visible {outline-offset:-3px}
+.record-item.revealed .record-face {transform:translateX(-84px)}
+.delete-record {position:absolute;inset:0 0 0 auto;width:84px;border:0;border-radius:0;background:#a23a39;color:white}
+#status:not(:empty) {z-index:3;bottom:calc(78px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--accent) 87%,transparent);backdrop-filter:blur(10px);box-shadow:0 3px 14px #0002;pointer-events:none}
+#editor #status:not(:empty) {position:sticky;bottom:0;left:auto;transform:none;margin:12px auto 0}
+@media(prefers-reduced-motion:reduce){.record-face{transition:none}}
