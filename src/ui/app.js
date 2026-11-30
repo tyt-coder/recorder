@@ -131,7 +131,7 @@ const dayFormat=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short'
 function dayGroup(date,expenses,names,searching,fullDay) {
   const details=node('details'), summary=node('summary'), heading=node('span')
   details.className='day-group'
-  details.open=searching || (openDays.get(date) ?? date===localDate())
+  details.open=searching || (openDays.get(date) ?? true)
   heading.append(node('span',dayFormat.format(new Date(date+'T00:00:00Z'))),
     node('small',fullDay.length+(fullDay.length===1?' expense':' expenses')))
   summary.append(heading)
