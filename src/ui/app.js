@@ -6,7 +6,32 @@ import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 let selectedMonth=localDate().slice(0,7)
-let state, timer
+let state, timer, editing
+const categoryLabel = c => [c.emoji,c.name].filter(Boolean).join(' ')
+function resetEntry() {
+  editing=null
+  form.reset()
+  const now=new Date()
+  f.date.value=localDate(now)
+  f.time.value=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')
+  f.currency.value=state.settings.currency
+  $('#saveExpense').textContent='Save expense'
+  $('#cancelEdit').hidden=true
+  form.querySelector('details').open=false
+  showCategoryField()
+}
+function editExpense(e) {
+  editing=e
+  f.name.value=e.name; f.amount.value=decimal(e.amount,e.currency)
+  f.currency.value=e.currency; f.category.value=e.categoryId
+  f.date.value=e.date; f.time.value=e.time; f.note.value=e.note
+  showCategoryField()
+  form.querySelector('details').open=Boolean(e.note)
+  $('#saveExpense').textContent='Save changes'
+  $('#cancelEdit').hidden=false
+  f.name.focus()
+}
+on($('#cancelEdit'),'click',resetEntry)
 function notice(message) {
   $('#status').textContent=message
   clearTimeout(timer); timer=setTimeout(()=>$('#status').textContent='',6500)
@@ -28,10 +53,18 @@ function showCategoryField() {
 }
 function render() {
   const selected=f.category.value
-  f.category.replaceChildren(...state.categories.map(c=>new Option(c.name,c.id)),new Option('＋ New category','+'))
+  f.category.replaceChildren(...state.categories.map(c=>new Option(categoryLabel(c),c.id)),new Option('＋ New category','+'))
   if ([...f.category.options].some(o=>o.value===selected)) f.category.value=selected
   showCategoryField()
+  const enabled=state.settings.enabled, current=f.currency.value
+  for(const select of [f.currency,$('#defaultCurrency')]) select.replaceChildren(...enabled.map(c=>new Option(c,c)))
+  f.currency.value=enabled.includes(current)?current:state.settings.currency
   $('#defaultCurrency').value=state.settings.currency
+  const available=currencies.filter(c=>!enabled.includes(c))
+  const picker=$('#enableCurrency').elements.code, pending=picker.value
+  picker.replaceChildren(...available.map(c=>new Option(c,c)))
+  if(available.includes(pending)) picker.value=pending
+  $('#enableCurrency').hidden=!available.length
   $('#reminder').hidden=Date.now()-(state.settings.lastExport ?? state.settings.created)<30*86400000
   renderRecords()
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
@@ -51,10 +84,10 @@ function renderRecords() {
     return item
   }))
   const groups=groupExpenses({expenses:records,categories:state.categories},view,query)
-  const names=new Map(state.categories.map(c=>[c.id,c.name]))
+  const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
   const sections=groups.map(([key,expenses])=>{
     const section=node('section')
-    if(view==='category') section.append(node('h3',key))
+    if(view==='category') section.append(node('h3',names.get(expenses[0].categoryId)))
     for(const expense of expenses) section.append(expenseRow(expense,names.get(expense.categoryId)))
     return section
   })
@@ -67,7 +100,7 @@ function expenseRow(e,categoryName) {
   const row=node('div'), info=node('div'), actions=node('div')
   const value=e.currency+' '+decimal(e.amount,e.currency)
   row.className='row'; actions.className='expense-actions'
-  info.append(node('strong',e.name),node('span',e.date+' · '+categoryName))
+  info.append(node('strong',e.name),node('span',[e.date,e.time].filter(Boolean).join(' ')+' · '+categoryName))
   if(e.note) info.append(node('span',e.note))
   const del=node('button','Delete')
   del.setAttribute('aria-label','Delete '+e.name+' ('+value+', '+e.date+')')
@@ -76,7 +109,12 @@ function expenseRow(e,categoryName) {
     await save(data=>{data.expenses=data.expenses.filter(item=>item.id!==e.id)})
     notice('Expense deleted.')
   })
-  actions.append(node('b',value),del); row.append(info,actions)
+  const edit=node('button','Edit'), buttons=node('div')
+  edit.className='edit-record'; buttons.className='row-buttons'
+  edit.setAttribute('aria-label','Edit '+e.name)
+  on(edit,'click',()=>editExpense(e))
+  buttons.append(edit,del)
+  actions.append(node('b',value),buttons); row.append(info,actions)
   return row
 }
 for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1]]) {
@@ -89,25 +127,26 @@ $('#search').addEventListener('input',renderRecords)
 $('#viewBy').addEventListener('change',renderRecords)
 async function save(change) {state=await update(change); render()}
 function categoryRow(c) {
-  const row=node('div'), input=node('input'), rename=node('button','Rename'), del=node('button','Delete')
-  row.className='cat'; input.value=c.name; input.setAttribute('aria-label','Rename '+c.name)
-  row.append(input,rename,del)
-  const replacement=node('select')
-  replacement.setAttribute('aria-label','Replacement for '+c.name)
-  replacement.append(new Option('Move expenses to…',''),...state.categories.filter(item=>item.id!==c.id).map(item=>new Option(item.name,item.id)))
-  if(state.expenses.some(e=>e.categoryId===c.id)) row.append(replacement)
-  on(rename,'click',async()=>{
-    if(!confirm('Rename '+c.name+' to '+input.value.trim()+'?')) return
-    await save(data=>{data.categories.find(item=>item.id===c.id).name=input.value.trim()})
+  const row=node('div'), input=node('input'), emoji=node('input')
+  const saveButton=node('button','Save'), del=node('button','Delete')
+  row.className='cat'; input.value=c.name; emoji.value=c.emoji
+  input.setAttribute('aria-label','Name for '+c.name)
+  emoji.setAttribute('aria-label','Emoji for '+c.name)
+  emoji.placeholder='🏷️'; emoji.maxLength=64
+  row.append(input,emoji,saveButton,del)
+  on(saveButton,'click',async()=>{
+    if(!confirm('Save changes to '+c.name+'?')) return
+    await save(data=>{
+      const target=data.categories.find(item=>item.id===c.id)
+      check(target,'Category no longer exists.')
+      target.name=input.value.trim(); target.emoji=emoji.value.trim()
+    })
   })
   on(del,'click',async()=>{
-    if(!confirm('Delete '+c.name+'? Expenses using it will move to the selected replacement.')) return
-    await save(data=>{
-      for(const e of data.expenses.filter(e=>e.categoryId===c.id)){
-        check(replacement.value,'Select a replacement category first.'); e.categoryId=replacement.value
-      }
-      data.categories=data.categories.filter(item=>item.id!==c.id)
-    })
+    const unused=data=>check(!data.expenses.some(e=>e.categoryId===c.id),'This category is in use. Edit those expenses before deleting it.')
+    unused(state)
+    if(!confirm('Delete '+c.name+'?')) return
+    await save(data=>{unused(data); data.categories=data.categories.filter(item=>item.id!==c.id)})
   })
   return row
 }
@@ -118,29 +157,38 @@ for(const btn of document.querySelectorAll('.tab')) on(btn,'click',()=>{
     $('#'+tab.dataset.page).hidden=!active
   }
 })
-for(const select of [f.currency,$('#defaultCurrency')]) select.replaceChildren(...currencies.map(c=>new Option(c,c)))
+on($('#enableCurrency'),'submit',async e=>{
+  const code=e.target.elements.code.value
+  await save(data=>{if(!data.settings.enabled.includes(code)) data.settings.enabled.push(code)})
+})
 f.category.onchange=showCategoryField
 on(form,'submit',async()=>{
-  const values=Object.fromEntries(new FormData(form))
-  const chosen=values.category==='+'?category(values.newCategory):null
+  const values=Object.fromEntries(new FormData(form)), original=editing
+  const chosen=values.category==='+'?category(values.newCategory,values.newEmoji):null
+  const record={version:2,id:original?.id ?? id(),name:values.name.trim(),
+    amount:amount(values.amount.trim(),values.currency),currency:values.currency,
+    categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
+  if(original && !confirm('Save changes to '+original.name+'?')) return
   await save(data=>{
     if(chosen) data.categories.push(chosen)
-    data.expenses.push({version:1,id:id(),name:values.name.trim(),amount:amount(values.amount.trim(),values.currency),currency:values.currency,
-      categoryId:chosen?.id ?? values.category,date:values.date,note:values.note})
+    if(!original) {data.expenses.push(record); return}
+    const index=data.expenses.findIndex(e=>e.id===original.id)
+    check(JSON.stringify(data.expenses[index])===JSON.stringify(original),'Expense changed or was deleted. Reopen it to edit.')
+    data.expenses[index]=record
   })
-  f.category.value=chosen?.id ?? values.category; showCategoryField()
-  f.name.value=f.amount.value=f.note.value=f.newCategory.value=''
-  f.currency.value=state.settings.currency; f.date.value=localDate(); form.querySelector('details').open=false
-  notice('Expense saved.')
+  selectedMonth=record.date.slice(0,7); resetEntry()
+  f.category.value=record.categoryId; showCategoryField(); renderRecords()
+  notice(original?'Changes saved.':'Expense saved.')
 })
 on($('#addCat'),'submit',async e=>{
-  const input=e.target.elements.name
-  await save(data=>{data.categories.push(category(input.value))}); input.value=''
+  const fields=e.target.elements
+  await save(data=>{data.categories.push(category(fields.name.value,fields.emoji.value))})
+  e.target.reset()
 })
 on($('#defaultCurrency'),'change',async e=>{
   const code=e.target.value
   if(!confirm('Use '+code+' as your default currency?')) {render();return}
-  await save(data=>{data.settings.currency=code}); f.currency.value=code
+  await save(data=>{data.settings.currency=code}); if(!editing) f.currency.value=code
 })
 async function exportFile(json) {
   const now=Date.now(), snapshot=structuredClone(state)
@@ -159,7 +207,7 @@ on($('#importFile'),'change',async e=>{
   if(file.name.toLowerCase().endsWith('.json')){
     const backup=restore(text)
     if(!confirm('Replace this ledger with the backup containing '+backup.expenses.length+' expenses?')) return
-    await save(()=>backup); f.currency.value=state.settings.currency
+    await save(()=>backup); resetEntry()
   } else {
     const preview=importCSV(state,text)
     if(!confirm('Append '+(preview.expenses.length-state.expenses.length)+' expenses? Importing twice creates duplicates.')) return
@@ -169,11 +217,11 @@ on($('#importFile'),'change',async e=>{
 })
 on($('#clear'),'click',async()=>{
   if(!confirm('Erase every expense, custom category and setting on this device?')) return
-  await save(()=>initial()); f.currency.value=state.settings.currency; notice('Data cleared.')
+  await save(()=>initial()); resetEntry(); notice('Data cleared.')
 })
 try {
   state=await update(data=>data)
-  f.currency.value=state.settings.currency; f.date.value=localDate(); render()
+  render(); resetEntry()
   if(!localStorage.getItem('recorder-persistence')){
     await navigator.storage?.persist?.(); localStorage.setItem('recorder-persistence','1')
   }

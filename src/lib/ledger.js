@@ -2,7 +2,7 @@ export function groupExpenses(data, view, search = '') {
   const names = new Map(data.categories.map(c => [c.id, c.name]))
   const query = search.trim().toLocaleLowerCase()
   const groups = new Map()
-  const newestFirst = data.expenses.slice().reverse().sort((a,b) => b.date.localeCompare(a.date))
+  const newestFirst = data.expenses.slice().reverse().sort((a,b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
   for (const expense of newestFirst) {
     const category = names.get(expense.categoryId)
     if (query && ![expense.name, expense.note, category].some(value => value.toLocaleLowerCase().includes(query))) continue

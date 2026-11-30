@@ -12,14 +12,15 @@ test('minor units preserve precision for zero, two and three digits',()=>{
 })
 function fixture(){
   const data=initial()
-  data.expenses.push({version:1,id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
+  data.settings.enabled.push('USD')
+  data.expenses.push({version:2,time:'12:45',id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
   return data
 }
 test('full backup restores every field and rejects invalid records',()=>{
   const data=fixture()
   assert.deepEqual(restore(JSON.stringify(data)),data)
   data.expenses[0].date='2025-02-29'
-  assert.throws(()=>validate(data)); data.version=2; assert.throws(()=>validate(data))
+  assert.throws(()=>validate(data)); data.version=3; assert.throws(()=>validate(data))
 })
 test('Excel CSV round trip and atomic rejection of a bad final row',()=>{
   const data=fixture(), encoded=csv(data)
@@ -69,4 +70,32 @@ test('monthly totals keep currencies separate and sum exact minor units',()=>{
   assert.equal(month.totals.get('USD'),BigInt(Number.MAX_SAFE_INTEGER)+BigInt(e.amount))
   assert.equal(month.totals.get('JPY'),1n)
   assert.equal(monthlyLedger(records,'2025-02').totals.size,0)
+})
+
+test('legacy ledger migrates with original IDs, currency preferences and unknown times',()=>{
+  const data=fixture()
+  data.version=data.settings.version=1
+  delete data.settings.enabled
+  data.settings.currency='JPY'
+  for(const c of data.categories){c.version=1;delete c.emoji}
+  for(const e of data.expenses){e.version=1;delete e.time}
+  const result=restore(JSON.stringify(data))
+  assert.deepEqual(result.settings.enabled,['MYR','SGD','JPY','USD'])
+  assert.equal(result.settings.currency,'JPY')
+  assert.deepEqual(result.expenses[0],{...data.expenses[0],version:2,time:''})
+  assert.equal(result.categories[0].id,data.categories[0].id)
+  result.categories[0].emoji='🍲';result.expenses[0].time='00:05'
+  assert.deepEqual(restore(JSON.stringify(result)),result)
+  data.expenses[0].version=99
+  assert.throws(()=>restore(JSON.stringify(data)))
+})
+test('new currency defaults, date-only CSV imports, and invalid time rejection',()=>{
+  const data=initial()
+  assert.deepEqual(data.settings.enabled,['MYR','SGD'])
+  assert.equal(data.settings.currency,'MYR')
+  const imported=importCSV(data,csv(fixture()))
+  assert.ok(imported.settings.enabled.includes('USD'))
+  assert.equal(imported.expenses[0].time,'')
+  imported.expenses[0].time='24:00'
+  assert.throws(()=>validate(imported))
 })

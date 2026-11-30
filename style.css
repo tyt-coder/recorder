@@ -18,3 +18,5 @@
 .spending {min-width:0}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {outline:3px solid #087477; outline-offset:2px}
 @media(max-width:600px){.monthly{display:grid;gap:12px}.month-picker{justify-content:space-between}}
+
+.when,.category-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.category-fields{grid-template-columns:minmax(0,1fr) 5rem}.when label{min-width:0}.when input{display:block;min-height:44px;max-width:100%;appearance:none;text-align:left}.when input::-webkit-date-and-time-value{text-align:left}.cat{grid-template-columns:minmax(0,1fr) 4rem auto auto}#enableCurrency{margin-top:16px}.row-buttons{display:flex;gap:5px}.expense-actions .edit-record{color:#075f63}@media(max-width:430px){.cat{grid-template-columns:minmax(0,1fr) 5rem}.cat button{min-height:40px}}

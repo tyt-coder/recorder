@@ -1,4 +1,4 @@
-import {amount,category,check,decimal,id,validate} from './model.js'
+import {amount,category,check,decimal,id,migrate,validate} from './model.js'
 const header = ['date','name','category','currency','amount','note']
 // Prefix spreadsheet formulas and escape literal leading apostrophes reversibly.
 const dangerous = /^[\s]*[=+@-]|^[\t\r\n']/
@@ -44,8 +44,9 @@ export function importCSV(current,text) {
     const cname = unsafe(label).trim()
     let c = next.categories.find(c=>c.name.toLowerCase() === cname.toLowerCase())
     if (!c) {c=category(cname); next.categories.push(c)}
-    next.expenses.push({version:1,id:id(),date,name:unsafe(name),categoryId:c.id,currency,amount:amount(value,currency),note:unsafe(note)})
+    if (!next.settings.enabled.includes(currency)) next.settings.enabled.push(currency)
+    next.expenses.push({version:2,time:'',id:id(),date,name:unsafe(name),categoryId:c.id,currency,amount:amount(value,currency),note:unsafe(note)})
   }
   return validate(next)
 }
-export const restore = text => validate(JSON.parse(text))
+export const restore = text => migrate(JSON.parse(text))

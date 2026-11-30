@@ -1,4 +1,4 @@
-import {initial,validate} from './lib/model.js'
+import {initial,migrate,validate} from './lib/model.js'
 const connection = new Promise((resolve,reject)=>{
   const req = indexedDB.open('recorder',1)
   req.onupgradeneeded = () => req.result.createObjectStore('ledger')
@@ -14,7 +14,7 @@ export async function update(change) {
     let next, failure
     read.onsuccess=()=>{
       try {
-        const current=read.result ?? initial()
+        const current=read.result === undefined ? initial() : migrate(read.result)
         next=validate(change(current) ?? current)
         store.put(next,'state')
       } catch(error) {failure=error; tx.abort()}

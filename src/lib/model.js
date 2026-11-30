@@ -18,27 +18,44 @@ export function decimal(n,currency) {
   const p = digits(currency), s = String(n).padStart(p+1,'0')
   return p ? s.slice(0,-p)+'.'+s.slice(-p) : s
 }
-export function category(name) { return {version:1,id:id(),name:name.trim()} }
+export function category(name,emoji='') { return {version:2,id:id(),name:name.trim(),emoji:emoji.trim()} }
 export function initial() {
-  return {version:1,categories:['Food & drink','Transport','Shopping','Bills','Other'].map(category),expenses:[],
-    settings:{version:1,currency:'USD',created:Date.now(),lastExport:null}}
+  return {version:2,categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+    settings:{version:2,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
-export function validate(data) {
+export function migrate(data) {
+  if (data?.version !== 1) return validate(data)
+  validateVersion(data,1)
+  const next=structuredClone(data)
+  next.version=next.settings.version=2
+  next.settings.enabled=[...new Set(['MYR','SGD',next.settings.currency,...next.expenses.map(e=>e.currency)])]
+  for(const c of next.categories){c.version=2; c.emoji=''}
+  for(const e of next.expenses){e.version=2; e.time=''}
+  return validate(next)
+}
+export const validate = data => validateVersion(data,2)
+function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
-  check(data?.version === 1 && Array.isArray(data.categories) && Array.isArray(data.expenses),'Unsupported backup format.')
+  check(data?.version === version && Array.isArray(data.categories) && Array.isArray(data.expenses),'Unsupported backup format.')
   const s = data.settings
-  check(s?.version === 1 && timestamp(s.created) && (s.lastExport === null || timestamp(s.lastExport)), 'Invalid settings.')
+  check(s?.version === version && timestamp(s.created) && (s.lastExport === null || timestamp(s.lastExport)), 'Invalid settings.')
   digits(s.currency)
+  if(version===2) {
+    check(Array.isArray(s.enabled) && s.enabled.includes(s.currency) && new Set(s.enabled).size===s.enabled.length,'Invalid enabled currencies.')
+    s.enabled.forEach(digits)
+  }
   const names = new Set(), cats = new Set(), ids = new Set()
   for (const c of data.categories) {
-    check(c?.version === 1 && validText(c.id) && validText(c.name) && c.name === c.name.trim() && !cats.has(c.id) && !names.has(c.name.toLowerCase()),'Category names and IDs must be unique and nonempty.')
+    check(c?.version === version && validText(c.id) && validText(c.name) && c.name === c.name.trim() && !cats.has(c.id) && !names.has(c.name.toLowerCase()),'Category names and IDs must be unique and nonempty.')
+    if(version===2) check(typeof c.emoji === "string" && c.emoji.length<=64,"Invalid category emoji.")
     names.add(c.name.toLowerCase()); cats.add(c.id)
   }
   for (const e of data.expenses) {
-    check(e?.version === 1 && validText(e.id) && !ids.has(e.id) && validText(e.name) && typeof e.note === 'string' && cats.has(e.categoryId),'Invalid expense or category reference.')
+    check(e?.version === version && validText(e.id) && !ids.has(e.id) && validText(e.name) && typeof e.note === 'string' && cats.has(e.categoryId),'Invalid expense or category reference.')
     check(typeof e.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) && new Date(e.date+'T00:00:00Z').toJSON()?.slice(0,10) === e.date,'Invalid expense date.')
     check(Number.isSafeInteger(e.amount) && e.amount > 0,'Invalid expense amount.')
+    if(version===2) check(typeof e.time === "string" && (e.time === "" || /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(e.time)) && s.enabled.includes(e.currency),"Invalid expense time or currency.")
     digits(e.currency); ids.add(e.id)
   }
   return data
