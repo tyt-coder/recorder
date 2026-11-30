@@ -127,12 +127,16 @@ function render() {
 }
 const monthFormat=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'})
 const openDays=new Map()
-const dayFormat=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
+const weekdayFormat=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'})
+const dayLabel=date=>{
+  const [,month,day]=date.split('-')
+  return Number(month)+'/'+Number(day)+' '+weekdayFormat.format(new Date(date+'T00:00:00Z'))
+}
 function dayGroup(date,expenses,names,searching,fullDay) {
   const details=node('details'), summary=node('summary'), heading=node('span')
   details.className='day-group'
   details.open=searching || (openDays.get(date) ?? true)
-  heading.append(node('span',dayFormat.format(new Date(date+'T00:00:00Z'))),
+  heading.append(node('span',dayLabel(date)),
     node('small',fullDay.length+(fullDay.length===1?' expense':' expenses')))
   summary.append(heading)
   if(!state.settings.totalsHidden) {
