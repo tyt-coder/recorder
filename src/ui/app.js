@@ -142,7 +142,7 @@ function dayGroup(date,expenses,names,searching,fullDay) {
     summary.append(amounts)
   }
   details.append(summary)
-  for(const e of expenses) details.append(expenseRow(e,names.get(e.categoryId)))
+  for(const e of expenses) details.append(expenseRow(e,names.get(e.categoryId),false))
   details.addEventListener('toggle',()=>{if(!searching && details.isConnected) openDays.set(date,details.open)})
   return details
 }
@@ -196,14 +196,13 @@ function revealDelete(row,show) {
     row.classList.add('revealed')
   }
 }
-function expenseRow(e,categoryName) {
+function expenseRow(e,categoryName,showDate=true) {
   const row=node('div'), face=node('button'), info=node('span'), del=node('button','Delete')
   const value=e.currency+' '+decimal(e.amount,e.currency)
   row.className='record-item'; face.className='record-face'; del.className='delete-record'
   del.hidden=true
   face.setAttribute('aria-label','Edit '+e.name+', '+value+', '+e.date)
-  info.append(node('span',e.name),node('small',[e.date,e.time,categoryName].filter(Boolean).join(' · ')))
-  if(e.note) info.append(node('small',e.note))
+  info.append(node('span',e.name),node('small',[showDate?e.date:null,e.time,categoryName].filter(Boolean).join(' · ')))
   face.append(info,node('b',value))
   let start=null, swiped=false
   face.addEventListener('pointerdown',event=>{
@@ -248,7 +247,8 @@ function renderAnalytics(records,totals) {
   const palette=['var(--accent)','#e19742','#6986c5','#c86582','#749658','#9276ac','#45a6a1','#a77750']
   let start=0
   for(const [index,slice] of slices.entries()){
-    const color=palette[index] ?? 'hsl('+Math.round(index*137.508)%360+' 52% 48%)'
+    const baseColor=palette[index] ?? 'hsl('+Math.round(index*137.508)%360+' 52% 48%)'
+    const color='color-mix(in srgb,'+baseColor+' 66%,white)'
     const end=start+slice.percent
     stops.push(color+' '+start+'% '+end+'%'); start=end
     const row=node('li'), label=node('span',names.get(slice.categoryId)), value=node('span')

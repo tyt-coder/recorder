@@ -111,3 +111,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 h3,b,strong {font-weight:700}
 .record-face,.day-group summary {font-weight:400}
+
+/* Keep month navigation and spending on distinct rows at every width. */
+.monthly {display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:4px 12px;margin-bottom:8px}
+.monthly .month-picker {justify-content:space-between}
+.monthly .month-picker h2 {font-size:20px}
+.spending {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line)}
+#monthTotals {justify-content:flex-end}
+#monthTotals strong {font-size:21px;font-weight:500}
+.ledger-list {padding:9px}
+.record-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.record-tools label {gap:2px;font-size:12px}
+.record-tools input,.record-tools select {padding:5px 7px}
+.day-group {margin-top:8px;border-radius:12px}
+.day-group summary {min-height:40px;padding:4px 9px;font-size:14px}
+.day-group summary>span:first-of-type small {display:inline;margin-left:6px;font-size:12px}
+.record-face,.day-group .record-face {min-height:44px;padding:3px 4px;font-size:15px;line-height:1.22}
+.record-face small {font-size:12px}
+.record-face b,.day-amounts b,#chartTotal,#categorySummary b {font-weight:500}
+#status:not(:empty) {background:color-mix(in srgb,var(--wash) 90%,transparent);color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 10px #0001}
+@media(max-width:600px){main{padding-top:8px}header>div{padding-block:3px}}
+
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:450px){header>div{gap:3px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}header strong{font-size:21px}.tab{font-size:14px;padding-inline:6px}#entry .monthly{padding-block:0}}
