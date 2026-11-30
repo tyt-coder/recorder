@@ -1,0 +1,19 @@
+const prefix='recorder:'+self.registration.scope+':'
+const cacheName=prefix+'v1'
+const assets=['./','./index.html','./style.css','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./src/ui/app.js','./src/ui/share.js','./src/lib/model.js','./src/lib/files.js','./src/db.js']
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(cacheName)
+  await cache.addAll(assets)
+  await self.skipWaiting()
+})()))
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  for(const key of await caches.keys()) if(key.startsWith(prefix) && key!==cacheName) await caches.delete(key)
+  await self.clients.claim()
+})()))
+self.addEventListener('fetch',event=>{
+  if(event.request.method!=='GET' || !event.request.url.startsWith(self.registration.scope)) return
+  event.respondWith((async()=>{
+    const cache=await caches.open(cacheName)
+    return await cache.match(event.request.mode==='navigate'?'./index.html':event.request) || fetch(event.request)
+  })())
+})
