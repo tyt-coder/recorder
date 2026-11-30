@@ -129,3 +129,16 @@ test('analytics ranks categories and calculates shares within the selected curre
   assert.deepEqual(categoryBreakdown(entries,'SGD'),[{categoryId:'b',amount:9n,percent:75},{categoryId:'a',amount:3n,percent:25}])
   assert.deepEqual(categoryBreakdown(entries,'JPY'),[])
 })
+
+import {nameSuggestions} from '../src/lib/ledger.js'
+test('name suggestions prefer exact names, use frequency and resolve category ties by recency',()=>{
+  const entry=(name,categoryId,day)=>({name,categoryId,date:'2026-02-'+day,time:'12:00'})
+  const history=[entry('Coffee','food','01'),entry('Coffee','food','02'),entry('coffee','work','03'),
+    ...['04','05','06','07'].map(day=>entry('Coffee beans','shopping',day)),
+    entry('Iced coffee','food','08'),entry('Coffee cake','food','09'),entry('Coffee pod','shopping','10')]
+  assert.deepEqual(nameSuggestions(history,' COFFEE ')[0],{name:'coffee',categoryId:'food'})
+  assert.equal(nameSuggestions(history,'cof').length,4)
+  assert.equal(nameSuggestions(history,'cof')[0].name,'Coffee beans')
+  assert.deepEqual(nameSuggestions([...history,entry('Coffee','work','11')],'Coffee')[0],{name:'Coffee',categoryId:'work'})
+  assert.deepEqual(nameSuggestions(history,'   '),[])
+})

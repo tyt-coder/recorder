@@ -45,3 +45,24 @@ export function categoryBreakdown(records,currency) {
     categoryId, amount, percent:Number(amount)/Number(total)*100
   })).sort((a,b)=>a.amount===b.amount?0:a.amount>b.amount?-1:1)
 }
+
+// Sort newest first so equal-frequency names and categories favor recent use.
+export function nameSuggestions(expenses, input) {
+  const query=input.trim().toLocaleLowerCase()
+  if(!query) return []
+  const matches=expenses.filter(e=>e.name.trim().toLocaleLowerCase().includes(query))
+  matches.reverse().sort((a,b)=>b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
+  const names=new Map()
+  for(const e of matches) {
+    const key=e.name.trim().toLocaleLowerCase()
+    if(!names.has(key)) names.set(key,{key,name:e.name.trim(),count:0,categories:new Map()})
+    const item=names.get(key)
+    item.count++
+    item.categories.set(e.categoryId,(item.categories.get(e.categoryId) ?? 0)+1)
+  }
+  const rank=key=>key===query?0:key.startsWith(query)?1:2
+  return [...names.values()].sort((a,b)=>rank(a.key)-rank(b.key) || b.count-a.count)
+    .slice(0,4).map(item=>({
+      name:item.name,categoryId:[...item.categories].sort((a,b)=>b[1]-a[1])[0][0]
+    }))
+}

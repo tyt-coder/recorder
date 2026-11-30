@@ -5,7 +5,7 @@
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;
   margin:0 0 22px; padding:clamp(16px,3vw,32px);
   border:1px solid var(--line); border-radius:16px;
-  background:linear-gradient(110deg,var(--tint),var(--wash) 65%,white);
+  background:linear-gradient(110deg,white,var(--wash));
 }
 .month-picker {display:flex; align-items:center; gap:12px}
 .month-picker h2 {margin:0; font-size:clamp(21px,3.4vw,32px)}
@@ -25,10 +25,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   --accent:#086d70;
   --ink:color-mix(in srgb,var(--accent) 40%,#17212b);
   --muted:color-mix(in srgb,var(--accent) 40%,#535860);
-  --page:color-mix(in srgb,var(--accent) 5%,white);
-  --wash:color-mix(in srgb,var(--accent) 8%,white);
-  --tint:color-mix(in srgb,var(--accent) 19%,white);
-  --line:color-mix(in srgb,var(--accent) 28%,white);
+  --page:color-mix(in srgb,var(--accent) 2%,white);
+  --wash:color-mix(in srgb,var(--accent) 4%,white);
+  --tint:color-mix(in srgb,var(--accent) 10%,white);
+  --line:color-mix(in srgb,var(--accent) 17%,white);
 }
 .total-label {display:flex;align-items:center;gap:6px}
 #toggleTotals {display:grid;place-items:center;min-width:44px;height:44px;background:transparent;color:var(--accent);border:0}
@@ -92,3 +92,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #status:not(:empty) {z-index:3;bottom:calc(78px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--accent) 87%,transparent);backdrop-filter:blur(10px);box-shadow:0 3px 14px #0002;pointer-events:none}
 #editor #status:not(:empty) {position:sticky;bottom:0;left:auto;transform:none;margin:12px auto 0}
 @media(prefers-reduced-motion:reduce){.record-face{transition:none}}
+
+.money-input {display:flex;align-items:center;padding:4px 6px;border:1px solid var(--line);border-radius:10px;background:white;margin-top:-10px}
+.money-input:focus-within {outline:2px solid var(--accent)}
+.money-input input {border:0;flex:1;outline:0}
+.money-input select {width:auto;min-height:44px;color:var(--accent);background:var(--wash);font-weight:650;border:0;cursor:pointer}
+.category-picker {margin:0;padding:0;border:0;min-width:0}
+.category-picker legend {padding:0;margin-bottom:7px;font-size:14px;font-weight:600}
+#categoryChips,#suggestions {display:flex;flex-wrap:wrap;gap:7px}
+#categoryChips label {position:relative;display:block}
+#categoryChips input {position:absolute;opacity:0;width:1px;height:1px}
+#categoryChips span {display:flex;align-items:center;min-height:44px;padding:7px 13px;border:1px solid var(--line);border-radius:16px;background:white;cursor:pointer;overflow-wrap:anywhere}
+#categoryChips input:checked+span {background:var(--wash);border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#categoryChips input:focus-visible+span {outline:2px solid var(--accent);outline-offset:2px}
+#suggestions:not(:empty) {margin-top:7px}
+#suggestions button {background:white;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:44px;font-size:14px;text-align:left}
+#suggestions span {color:var(--muted)}

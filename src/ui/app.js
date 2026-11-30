@@ -1,7 +1,7 @@
 import {update} from '../db.js'
 import {amount,category,check,currencies,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
-import {groupExpenses,monthlyLedger,shiftMonth,currencyTotals,categoryBreakdown} from '../lib/ledger.js'
+import {groupExpenses,monthlyLedger,shiftMonth,nameSuggestions,currencyTotals,categoryBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -12,6 +12,7 @@ const categoryLabel = c => [c.emoji,c.name].filter(Boolean).join(' ')
 function resetEntry() {
   editing=null
   form.reset()
+  $('#suggestions').replaceChildren()
   const now=new Date()
   f.date.value=localDate(now)
   f.time.value=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')
@@ -24,6 +25,7 @@ function resetEntry() {
 }
 function editExpense(e) {
   editing=e
+  $('#suggestions').replaceChildren()
   f.name.value=e.name; f.amount.value=decimal(e.amount,e.currency)
   f.currency.value=e.currency; f.category.value=e.categoryId
   f.date.value=e.date; f.time.value=e.time; f.note.value=e.note
@@ -61,6 +63,36 @@ function node(tag,text) {
   if(text !== undefined) el.textContent=text
   return el
 }
+function renderChips() {
+  const selected=form.querySelector('[name=category]:checked')?.value
+  const choices=state.categories.map(c=>[c.id,categoryLabel(c)])
+  choices.push(['+','+ Category'])
+  const active=choices.some(([id])=>id===selected)?selected:choices[0][0]
+  $('#categoryChips').replaceChildren(...choices.map(([id,label])=>{
+    const chip=node('label'), input=node('input')
+    input.type='radio'; input.name='category'; input.value=id
+    input.defaultChecked=id===choices[0][0]; input.checked=id===active
+    chip.append(input,node('span',label))
+    return chip
+  }))
+  showCategoryField()
+}
+$('#categoryChips').addEventListener('change',showCategoryField)
+f.name.addEventListener('input',()=>{
+  const choices=nameSuggestions(state.expenses,f.name.value)
+  $('#suggestions').replaceChildren(...choices.map(choice=>{
+    const c=state.categories.find(item=>item.id===choice.categoryId)
+    const button=node('button')
+    button.type='button'
+    button.append(node('strong',choice.name),node('span',categoryLabel(c)))
+    on(button,'click',()=>{
+      f.name.value=choice.name; f.category.value=c.id
+      showCategoryField(); $('#suggestions').replaceChildren()
+      f.amount.focus()
+    })
+    return button
+  }))
+})
 function showCategoryField() {
   $('#inlineCat').hidden=f.category.value !== '+'
   f.newCategory.required=!$('#inlineCat').hidden
@@ -79,10 +111,7 @@ function render() {
   $('#toggleTotals').setAttribute('aria-label',hidden?'Show totals':'Hide totals')
   $('#toggleTotals').classList.toggle('masked',hidden)
   $('#monthTotals').hidden=hidden
-  const selected=f.category.value
-  f.category.replaceChildren(...state.categories.map(c=>new Option(categoryLabel(c),c.id)),new Option('＋ New category','+'))
-  if ([...f.category.options].some(o=>o.value===selected)) f.category.value=selected
-  showCategoryField()
+  renderChips()
   const enabled=state.settings.enabled, current=f.currency.value
   for(const select of [f.currency,$('#defaultCurrency')]) select.replaceChildren(...enabled.map(c=>new Option(c,c)))
   f.currency.value=enabled.includes(current)?current:state.settings.currency
@@ -277,7 +306,7 @@ on($('#enableCurrency'),'submit',async e=>{
   const code=e.target.elements.code.value
   await save(data=>{if(!data.settings.enabled.includes(code)) data.settings.enabled.push(code)})
 })
-f.category.onchange=showCategoryField
+
 on(form,'submit',async()=>{
   const values=Object.fromEntries(new FormData(form)), original=editing
   const chosen=values.category==='+'?category(values.newCategory,values.newEmoji):null
