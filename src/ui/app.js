@@ -84,7 +84,7 @@ f.name.addEventListener('input',()=>{
     const c=state.categories.find(item=>item.id===choice.categoryId)
     const button=node('button')
     button.type='button'
-    button.append(node('strong',choice.name),node('span',categoryLabel(c)))
+    button.append(node('span',choice.name),node('span',categoryLabel(c)))
     on(button,'click',()=>{
       f.name.value=choice.name; f.category.value=c.id
       showCategoryField(); $('#suggestions').replaceChildren()
@@ -132,7 +132,7 @@ function dayGroup(date,expenses,names,searching,fullDay) {
   const details=node('details'), summary=node('summary'), heading=node('span')
   details.className='day-group'
   details.open=searching || (openDays.get(date) ?? date===localDate())
-  heading.append(node('strong',dayFormat.format(new Date(date+'T00:00:00Z'))),
+  heading.append(node('span',dayFormat.format(new Date(date+'T00:00:00Z'))),
     node('small',fullDay.length+(fullDay.length===1?' expense':' expenses')))
   summary.append(heading)
   if(!state.settings.totalsHidden) {
@@ -202,7 +202,7 @@ function expenseRow(e,categoryName) {
   row.className='record-item'; face.className='record-face'; del.className='delete-record'
   del.hidden=true
   face.setAttribute('aria-label','Edit '+e.name+', '+value+', '+e.date)
-  info.append(node('strong',e.name),node('small',[e.date,e.time,categoryName].filter(Boolean).join(' · ')))
+  info.append(node('span',e.name),node('small',[e.date,e.time,categoryName].filter(Boolean).join(' · ')))
   if(e.note) info.append(node('small',e.note))
   face.append(info,node('b',value))
   let start=null, swiped=false
