@@ -1,6 +1,7 @@
 import {update} from '../db.js'
 import {amount,category,check,currencies,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
+import {groupExpenses} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -31,18 +32,45 @@ function render() {
   showCategoryField()
   $('#defaultCurrency').value=state.settings.currency
   $('#reminder').hidden=Date.now()-(state.settings.lastExport ?? state.settings.created)<30*86400000
-  $('#count').textContent=String(state.expenses.length)
-  const names=new Map(state.categories.map(c=>[c.id,c.name]))
-  const records=state.expenses.toReversed().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>{
-    const row=node('div'), info=node('div')
-    row.className='row'
-    info.append(node('strong',e.name),node('span',e.date+' · '+names.get(e.categoryId)))
-    if(e.note) info.append(node('span',e.note))
-    row.append(info,node('b',e.currency+' '+decimal(e.amount,e.currency))); return row
-  })
-  $('#records').replaceChildren(...(records.length?records:[node('p','Your saved expenses will appear here.')]))
+  renderRecords()
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
+const monthFormat=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'})
+function renderRecords() {
+  if(!state) return
+  const view=$('#viewBy').value, query=$('#search').value
+  const groups=groupExpenses(state,view,query)
+  const names=new Map(state.categories.map(c=>[c.id,c.name]))
+  const sections=groups.map(([key,expenses])=>{
+    const section=node('section')
+    const title=view==='month'?monthFormat.format(new Date(key+'-01T00:00:00Z')):key
+    section.append(node('h3',title))
+    for(const expense of expenses) section.append(expenseRow(expense,names.get(expense.categoryId)))
+    return section
+  })
+  const visible=groups.reduce((total,[,items])=>total+items.length,0)
+  $('#count').textContent=query.trim()?visible+' of '+state.expenses.length:String(visible)
+  const empty=state.expenses.length?'No matching expenses.':'Your saved expenses will appear here.'
+  $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
+}
+function expenseRow(e,categoryName) {
+  const row=node('div'), info=node('div'), actions=node('div')
+  const value=e.currency+' '+decimal(e.amount,e.currency)
+  row.className='row'; actions.className='expense-actions'
+  info.append(node('strong',e.name),node('span',e.date+' · '+categoryName))
+  if(e.note) info.append(node('span',e.note))
+  const del=node('button','Delete')
+  del.setAttribute('aria-label','Delete '+e.name+' ('+value+', '+e.date+')')
+  on(del,'click',async()=>{
+    if(!confirm('Delete '+e.name+' ('+value+', '+e.date+')?')) return
+    await save(data=>{data.expenses=data.expenses.filter(item=>item.id!==e.id)})
+    notice('Expense deleted.')
+  })
+  actions.append(node('b',value),del); row.append(info,actions)
+  return row
+}
+$('#search').addEventListener('input',renderRecords)
+$('#viewBy').addEventListener('change',renderRecords)
 async function save(change) {state=await update(change); render()}
 function categoryRow(c) {
   const row=node('div'), input=node('input'), rename=node('button','Rename'), del=node('button','Delete')

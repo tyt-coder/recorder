@@ -1,6 +1,6 @@
 const prefix='recorder:'+self.registration.scope+':'
-const cacheName=prefix+'v1'
-const assets=['./','./index.html','./style.css','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./src/ui/app.js','./src/ui/share.js','./src/lib/model.js','./src/lib/files.js','./src/db.js']
+const cacheName=prefix+'v2'
+const assets=['./','./index.html','./style.css','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./src/ui/app.js','./src/ui/share.js','./src/lib/ledger.js','./src/lib/model.js','./src/lib/files.js','./src/db.js']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
   await cache.addAll(assets)

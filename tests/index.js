@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {amount,decimal,initial,localDate,validate} from '../src/lib/model.js'
+import {csv,importCSV,restore} from '../src/lib/files.js'
+import {deliver} from '../src/ui/share.js'
+test('minor units preserve precision for zero, two and three digits',()=>{
+  for(const [value,currency,n] of [['45','JPY',45],['1.03','USD',103],['0.001','KWD',1],['90071992547409.91','USD',Number.MAX_SAFE_INTEGER]]){
+    assert.equal(amount(value,currency),n); assert.equal(decimal(n,currency),value)
+  }
+  for(const bad of ['1.1','-1','1e3','0','9007199254740992']) assert.throws(()=>amount(bad,'JPY'))
+  assert.equal(localDate(new Date(2026,9,1,0,1)),'2026-10-01')
+})
+function fixture(){
+  const data=initial()
+  data.expenses.push({version:1,id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
+  return data
+}
+test('full backup restores every field and rejects invalid records',()=>{
+  const data=fixture()
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  data.expenses[0].date='2025-02-29'
+  assert.throws(()=>validate(data)); data.version=2; assert.throws(()=>validate(data))
+})
+test('Excel CSV round trip and atomic rejection of a bad final row',()=>{
+  const data=fixture(), encoded=csv(data)
+  assert.equal(encoded.charCodeAt(0),0xfeff); assert.ok(encoded.includes("'=1+2"))
+  const empty=initial()
+  assert.equal(csv(importCSV(empty,encoded)),encoded)
+  assert.throws(()=>importCSV(empty,encoded+'bad,row'))
+  assert.throws(()=>importCSV(empty,encoded+'"unclosed'))
+  assert.equal(empty.expenses.length,0)
+})
+test('share files, download fallback, and cancelled share',async()=>{
+  const f=new File(['test'],'expenses.csv')
+  let shared,downloads=0
+  const fallback=file=>{assert.equal(file,f); downloads++}
+  assert.equal(await deliver(f,{canShare:()=>true,share:async({files})=>{shared=files}},fallback),true)
+  assert.deepEqual(shared,[f])
+  await deliver(f,{},fallback)
+  await deliver(f,{canShare:()=>true,share:async()=>{throw Error()}},fallback)
+  assert.equal(await deliver(f,{canShare:()=>true,share:async()=>{throw new DOMException('cancel','AbortError')}},fallback),false)
+  assert.equal(downloads,2)
+})
+import {groupExpenses} from '../src/lib/ledger.js'
+test('ledger groups across years and searches names, notes and categories',()=>{
+  const data=fixture(), first=data.expenses[0]
+  const second={...first,id:'b',categoryId:data.categories[1].id,name:'Taxi',note:'Airport pickup',date:'2025-02-01'}
+  const third={...first,id:'c',name:'Coffee',date:'2024-02-28'}
+  data.expenses.push(third,second)
+  assert.deepEqual(groupExpenses(data,'month').map(([key,items])=>[key,items.map(e=>e.id)]),
+    [['2025-02',['b']],['2024-02',['a','c']]])
+  assert.deepEqual(groupExpenses(data,'category').map(([key])=>key),['Food & drink','Transport'])
+  for(const query of [' TAXI ','airport','Transport']) assert.deepEqual(groupExpenses(data,'category',query),[['Transport',[second]]])
+  assert.deepEqual(groupExpenses(data,'month','missing'),[])
+  assert.deepEqual(data.expenses.map(e=>e.id),['a','c','b'])
+})
