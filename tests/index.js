@@ -54,3 +54,19 @@ test('ledger groups across years and searches names, notes and categories',()=>{
   assert.deepEqual(groupExpenses(data,'month','missing'),[])
   assert.deepEqual(data.expenses.map(e=>e.id),['a','c','b'])
 })
+
+import {monthlyLedger,shiftMonth} from '../src/lib/ledger.js'
+test('month navigation crosses years and leap February',()=>{
+  assert.equal(shiftMonth('2026-01',-1),'2025-12')
+  assert.equal(shiftMonth('2025-12',1),'2026-01')
+  assert.equal(shiftMonth('2024-02',1),'2024-03')
+})
+test('monthly totals keep currencies separate and sum exact minor units',()=>{
+  const data=fixture(), e=data.expenses[0]
+  const records=[e,{...e,amount:Number.MAX_SAFE_INTEGER},{...e,currency:'JPY',amount:1},{...e,date:'2024-03-01'}]
+  const month=monthlyLedger(records,'2024-02')
+  assert.equal(month.records.length,3)
+  assert.equal(month.totals.get('USD'),BigInt(Number.MAX_SAFE_INTEGER)+BigInt(e.amount))
+  assert.equal(month.totals.get('JPY'),1n)
+  assert.equal(monthlyLedger(records,'2025-02').totals.size,0)
+})

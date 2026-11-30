@@ -1,10 +1,11 @@
 import {update} from '../db.js'
 import {amount,category,check,currencies,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
-import {groupExpenses} from '../lib/ledger.js'
+import {groupExpenses,monthlyLedger,shiftMonth} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
+let selectedMonth=localDate().slice(0,7)
 let state, timer
 function notice(message) {
   $('#status').textContent=message
@@ -39,18 +40,27 @@ const monthFormat=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'
 function renderRecords() {
   if(!state) return
   const view=$('#viewBy').value, query=$('#search').value
-  const groups=groupExpenses(state,view,query)
+  const {records,totals}=monthlyLedger(state.expenses,selectedMonth)
+  $('#monthLabel').textContent=monthFormat.format(new Date(selectedMonth+'-01T00:00:00Z'))
+  $('#prevMonth').disabled=selectedMonth==='0000-01'
+  $('#nextMonth').disabled=selectedMonth==='9999-12'
+  if(!totals.size) totals.set(state.settings.currency,0n)
+  $('#monthTotals').replaceChildren(...[...totals.keys()].sort().map(currency=>{
+    const item=node('div')
+    item.append(node('small',currency),node('strong',decimal(totals.get(currency),currency)))
+    return item
+  }))
+  const groups=groupExpenses({expenses:records,categories:state.categories},view,query)
   const names=new Map(state.categories.map(c=>[c.id,c.name]))
   const sections=groups.map(([key,expenses])=>{
     const section=node('section')
-    const title=view==='month'?monthFormat.format(new Date(key+'-01T00:00:00Z')):key
-    section.append(node('h3',title))
+    if(view==='category') section.append(node('h3',key))
     for(const expense of expenses) section.append(expenseRow(expense,names.get(expense.categoryId)))
     return section
   })
   const visible=groups.reduce((total,[,items])=>total+items.length,0)
-  $('#count').textContent=query.trim()?visible+' of '+state.expenses.length:String(visible)
-  const empty=state.expenses.length?'No matching expenses.':'Your saved expenses will appear here.'
+  $('#count').textContent=query.trim()?visible+' of '+records.length:String(visible)
+  const empty=records.length?'No matching expenses.':'No expenses this month.'
   $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
 }
 function expenseRow(e,categoryName) {
@@ -68,6 +78,12 @@ function expenseRow(e,categoryName) {
   })
   actions.append(node('b',value),del); row.append(info,actions)
   return row
+}
+for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1]]) {
+  $(button).addEventListener('click',()=>{
+    selectedMonth=shiftMonth(selectedMonth,step)
+    renderRecords()
+  })
 }
 $('#search').addEventListener('input',renderRecords)
 $('#viewBy').addEventListener('change',renderRecords)

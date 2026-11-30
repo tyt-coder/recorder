@@ -12,3 +12,18 @@ export function groupExpenses(data, view, search = '') {
   }
   return view === 'category' ? [...groups].sort(([a],[b]) => a.localeCompare(b)) : [...groups]
 }
+
+export function shiftMonth(month, step) {
+  const date = new Date(month+'-01T00:00:00Z')
+  date.setUTCMonth(date.getUTCMonth()+step)
+  return date.toISOString().slice(0,7)
+}
+
+export function monthlyLedger(expenses, month) {
+  const records = expenses.filter(e => e.date.slice(0,7) === month)
+  const totals = new Map()
+  for (const e of records) {
+    totals.set(e.currency, (totals.get(e.currency) ?? 0n) + BigInt(e.amount))
+  }
+  return {records, totals}
+}
