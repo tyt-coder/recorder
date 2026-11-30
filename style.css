@@ -40,13 +40,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #themes button[aria-pressed="true"] {outline:2px solid var(--accent);outline-offset:-2px;background:var(--wash);font-weight:600}
 .primary {border-color:var(--accent)}
 
-.day-group {margin-top:12px;border-top:1px solid var(--line)}
-.day-group summary {display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 2px;list-style:none}
+.day-group {margin-top:16px;border:1px solid var(--line);border-radius:18px;background:var(--wash);overflow:hidden}
+.day-group summary {display:flex;align-items:center;gap:10px;min-height:60px;padding:12px 14px;list-style:none;background:var(--tint);color:var(--ink)}
 .day-group summary::-webkit-details-marker {display:none}
 .day-group summary::before {content:'›';color:var(--accent);font-size:22px}
 .day-group[open]>summary::before {transform:rotate(90deg)}
 .day-amounts {margin-left:auto;text-align:right;font-size:14px;overflow-wrap:anywhere}
-.day-amounts b {display:block}
+.day-amounts b {display:block;color:var(--accent)}
+.day-group summary:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
+.day-group .record-item {margin:7px;border:1px solid var(--line);border-radius:12px;background:white}
+.day-group .record-face {padding:11px 13px}
 .analytics-card {max-width:760px;margin-inline:auto}
 .analytics-controls {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .analytics-card h3 {margin:24px 0 12px}
@@ -62,7 +65,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #entry {max-width:800px;margin-inline:auto;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 .ledger-list {background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,26px)}
 #addRecord {position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--accent);color:white;font:36px/1 system-ui;box-shadow:0 4px 16px #0003;z-index:2}
-#editor {width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--line);border-radius:16px;color:var(--ink);background:white;padding:20px}
+#editor {
+  position:fixed; inset:auto 0 0; margin:0 auto;
+  width:min(100%,680px); max-width:100%; height:min(88dvh,820px);
+  max-height:calc(100dvh - max(12px,env(safe-area-inset-top)));
+  overflow:auto; overscroll-behavior:contain;
+  border:1px solid var(--line); border-bottom:0; border-radius:28px 28px 0 0;
+  color:var(--ink); background:white; box-shadow:0 -8px 40px #0002;
+  padding:22px max(22px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+}
+#editor form {gap:16px}
+@media(prefers-reduced-motion:no-preference) {
+  #editor[open] {animation:sheet-enter .22s ease-out}
+  @keyframes sheet-enter {from{transform:translateY(64px);opacity:.5}to{transform:none;opacity:1}}
+}
 #editor::backdrop {background:rgb(19 29 32 / 40%)}
 .editor-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .editor-head h2 {margin:0}.editor-head button {min-height:44px}

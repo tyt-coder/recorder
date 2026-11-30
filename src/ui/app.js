@@ -33,11 +33,10 @@ function editExpense(e) {
   $('#deleteInEditor').hidden=false
   $('#editorTitle').textContent='Edit expense'
   editor.showModal()
-  f.name.focus()
 }
 on($('#addRecord'),'click',()=>{
   if(!state) return
-  resetEntry(); editor.showModal(); f.name.focus()
+  resetEntry(); editor.showModal()
 })
 on($('#cancelEdit'),'click',()=>editor.close())
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
@@ -345,4 +344,8 @@ try {
   }
 } catch(error){notice(error.message)}
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>notice('Offline setup failed. Reload while online to retry.'))
-window.addEventListener('focus',async()=>{if(state) {state=await update(data=>data); render()}})
+window.addEventListener('focus',async()=>{
+  if(!state) return
+  const latest=await update(data=>data)
+  if(JSON.stringify(latest)!==JSON.stringify(state)) {state=latest; render()}
+})
