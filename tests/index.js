@@ -99,3 +99,33 @@ test('new currency defaults, date-only CSV imports, and invalid time rejection',
   imported.expenses[0].time='24:00'
   assert.throws(()=>validate(imported))
 })
+
+test('v2 backups gain appearance defaults and preserve theme and privacy on restore',()=>{
+  const data=fixture()
+  data.version=data.settings.version=2
+  delete data.settings.theme
+  delete data.settings.totalsHidden
+  const updated=restore(JSON.stringify(data))
+  assert.deepEqual(updated.expenses,data.expenses)
+  assert.equal(updated.settings.theme,'Teal')
+  assert.equal(updated.settings.totalsHidden,false)
+  updated.settings.theme='Indigo'; updated.settings.totalsHidden=true
+  assert.deepEqual(restore(JSON.stringify(updated)),updated)
+  updated.settings.theme='invalid'
+  assert.throws(()=>validate(updated))
+})
+
+import {categoryBreakdown,currencyTotals} from '../src/lib/ledger.js'
+test('daily groups sort dates and times and keep currency totals separate',()=>{
+  const data=fixture(), first=data.expenses[0]
+  data.expenses.push({...first,id:'b',time:'23:30',currency:'MYR'},{...first,id:'c',date:'2024-03-01'})
+  const days=groupExpenses(data,'day')
+  assert.deepEqual(days.map(([date])=>date),['2024-03-01','2024-02-29'])
+  assert.deepEqual(days[1][1].map(e=>e.id),['b','a'])
+  assert.deepEqual(currencyTotals(days[1][1]),new Map([['MYR',1299n],['USD',1299n]]))
+})
+test('analytics ranks categories and calculates shares within the selected currency',()=>{
+  const entries=[['a',2,'SGD'],['a',1,'SGD'],['b',9,'SGD'],['b',20000,'MYR']].map(([categoryId,amount,currency])=>({categoryId,amount,currency}))
+  assert.deepEqual(categoryBreakdown(entries,'SGD'),[{categoryId:'b',amount:9n,percent:75},{categoryId:'a',amount:3n,percent:25}])
+  assert.deepEqual(categoryBreakdown(entries,'JPY'),[])
+})

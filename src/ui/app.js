@@ -1,7 +1,7 @@
 import {update} from '../db.js'
-import {amount,category,check,currencies,decimal,id,initial,localDate} from '../lib/model.js'
+import {amount,category,check,currencies,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
-import {groupExpenses,monthlyLedger,shiftMonth} from '../lib/ledger.js'
+import {groupExpenses,monthlyLedger,shiftMonth,currencyTotals,categoryBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -51,7 +51,20 @@ function showCategoryField() {
   $('#inlineCat').hidden=f.category.value !== '+'
   f.newCategory.required=!$('#inlineCat').hidden
 }
+for(const [name,color] of Object.entries(themes)) {
+  const button=node('button',name)
+  button.style.setProperty('--swatch',color)
+  on(button,'click',()=>save(data=>{data.settings.theme=name}))
+  $('#themes').append(button)
+}
+on($('#toggleTotals'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
 function render() {
+  document.documentElement.style.setProperty('--accent',themes[state.settings.theme])
+  for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.textContent===state.settings.theme))
+  const hidden=state.settings.totalsHidden
+  $('#toggleTotals').setAttribute('aria-label',hidden?'Show totals':'Hide totals')
+  $('#toggleTotals').classList.toggle('masked',hidden)
+  $('#monthTotals').hidden=hidden
   const selected=f.category.value
   f.category.replaceChildren(...state.categories.map(c=>new Option(categoryLabel(c),c.id)),new Option('＋ New category','+'))
   if ([...f.category.options].some(o=>o.value===selected)) f.category.value=selected
@@ -70,6 +83,26 @@ function render() {
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
 const monthFormat=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'})
+const openDays=new Map()
+const dayFormat=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})
+function dayGroup(date,expenses,names,searching,fullDay) {
+  const details=node('details'), summary=node('summary'), heading=node('span')
+  details.className='day-group'
+  details.open=searching || (openDays.get(date) ?? date===localDate())
+  heading.append(node('strong',dayFormat.format(new Date(date+'T00:00:00Z'))),
+    node('small',fullDay.length+(fullDay.length===1?' expense':' expenses')))
+  summary.append(heading)
+  if(!state.settings.totalsHidden) {
+    const amounts=node('span'); amounts.className='day-amounts'
+    for(const [code,n] of [...currencyTotals(fullDay)].sort(([a],[b])=>a.localeCompare(b)))
+      amounts.append(node('b',code+' '+decimal(n,code)))
+    summary.append(amounts)
+  }
+  details.append(summary)
+  for(const e of expenses) details.append(expenseRow(e,names.get(e.categoryId)))
+  details.addEventListener('toggle',()=>{if(!searching && details.isConnected) openDays.set(date,details.open)})
+  return details
+}
 function renderRecords() {
   if(!state) return
   const view=$('#viewBy').value, query=$('#search').value
@@ -77,6 +110,7 @@ function renderRecords() {
   $('#monthLabel').textContent=monthFormat.format(new Date(selectedMonth+'-01T00:00:00Z'))
   $('#prevMonth').disabled=selectedMonth==='0000-01'
   $('#nextMonth').disabled=selectedMonth==='9999-12'
+  renderAnalytics(records,totals)
   if(!totals.size) totals.set(state.settings.currency,0n)
   $('#monthTotals').replaceChildren(...[...totals.keys()].sort().map(currency=>{
     const item=node('div')
@@ -85,7 +119,10 @@ function renderRecords() {
   }))
   const groups=groupExpenses({expenses:records,categories:state.categories},view,query)
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
+  const searching=Boolean(query.trim())
+  const fullDays=view==='day' && searching ? new Map(groupExpenses({expenses:records,categories:state.categories},'day')) : null
   const sections=groups.map(([key,expenses])=>{
+    if(view==='day') return dayGroup(key,expenses,names,searching,fullDays?.get(key) ?? expenses)
     const section=node('section')
     if(view==='category') section.append(node('h3',names.get(expenses[0].categoryId)))
     for(const expense of expenses) section.append(expenseRow(expense,names.get(expense.categoryId)))
@@ -117,7 +154,40 @@ function expenseRow(e,categoryName) {
   actions.append(node('b',value),buttons); row.append(info,actions)
   return row
 }
-for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1]]) {
+let chartCurrency=''
+$('#chartCurrency').addEventListener('change',e=>{chartCurrency=e.target.value; renderRecords()})
+function renderAnalytics(records,totals) {
+  $('#analyticsMonth').textContent=$('#monthLabel').textContent
+  $('#analyticsPrev').disabled=$('#prevMonth').disabled
+  $('#analyticsNext').disabled=$('#nextMonth').disabled
+  const codes=[...totals.keys()].sort()
+  $('#analyticsEmpty').hidden=!!codes.length
+  $('#breakdown').hidden=!codes.length
+  $('#currencyFilter').hidden=codes.length<2
+  if(!codes.length) return
+  const code=codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0]
+  const select=$('#chartCurrency')
+  select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=code
+  const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
+  const slices=categoryBreakdown(records,code), stops=[], rows=[]
+  const palette=['var(--accent)','#e19742','#6986c5','#c86582','#749658','#9276ac','#45a6a1','#a77750']
+  let start=0
+  for(const [index,slice] of slices.entries()){
+    const color=palette[index] ?? 'hsl('+Math.round(index*137.508)%360+' 52% 48%)'
+    const end=start+slice.percent
+    stops.push(color+' '+start+'% '+end+'%'); start=end
+    const row=node('li'), label=node('span',names.get(slice.categoryId)), value=node('span')
+    row.style.setProperty('--slice',color)
+    if(!state.settings.totalsHidden) value.append(node('b',code+' '+decimal(slice.amount,code)))
+    const percent=slice.percent<0.1?'<0.1':String(Number(slice.percent.toFixed(1)))
+    value.append(node('small',percent+'%'))
+    row.append(label,value); rows.push(row)
+  }
+  $('#pie').style.background='conic-gradient('+stops.join(', ')+')'
+  $('#categorySummary').replaceChildren(...rows)
+  $('#chartTotal').textContent=state.settings.totalsHidden?code:'Total spent · '+code+' '+decimal(totals.get(code),code)
+}
+for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1],['#analyticsPrev',-1],['#analyticsNext',1]]) {
   $(button).addEventListener('click',()=>{
     selectedMonth=shiftMonth(selectedMonth,step)
     renderRecords()
