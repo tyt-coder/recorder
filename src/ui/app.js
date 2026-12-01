@@ -145,8 +145,9 @@ function dayGroup(date,expenses,names,searching,fullDay) {
       amounts.append(node('b',code+' '+decimal(n,code)))
     summary.append(amounts)
   }
-  details.append(summary)
-  for(const e of expenses) details.append(expenseRow(e,names.get(e.categoryId),false))
+  const list=node('div'); list.className='day-records'
+  details.append(summary,list)
+  for(const e of expenses) list.append(expenseRow(e,names.get(e.categoryId),false))
   details.addEventListener('toggle',()=>{if(!searching && details.isConnected) openDays.set(date,details.open)})
   return details
 }
