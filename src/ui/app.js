@@ -80,6 +80,31 @@ on($('#addRecord'),'click',()=>{
   if(!state) return
   resetEntry(); editor.showModal()
 })
+const sheetHead=$('.editor-head')
+let drag=null
+function resetDrag() {
+  drag=null
+  editor.style.removeProperty('transform')
+}
+sheetHead.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary || event.button!==0 || event.target.closest('button')) return
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY}
+  sheetHead.setPointerCapture(event.pointerId)
+})
+sheetHead.addEventListener('pointermove',event=>{
+  if(event.pointerId!==drag?.id) return
+  const distance=Math.max(0,event.clientY-drag.y)
+  editor.style.transform='translateY('+distance+'px)'
+})
+sheetHead.addEventListener('pointerup',event=>{
+  if(event.pointerId!==drag?.id) return
+  const dy=event.clientY-drag.y
+  const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
+  resetDrag()
+  if(dismiss) editor.close()
+})
+sheetHead.addEventListener('lostpointercapture',resetDrag)
+editor.addEventListener('close',resetDrag)
 on($('#cancelEdit'),'click',()=>editor.close())
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
 editor.addEventListener('close',()=>{
@@ -161,7 +186,9 @@ function render() {
   picker.replaceChildren(...available.map(c=>new Option(c,c)))
   if(available.includes(pending)) picker.value=pending
   $('#enableCurrency').hidden=!available.length
-  $('#reminder').hidden=Date.now()-(state.settings.lastExport ?? state.settings.created)<30*86400000
+  const lastBackup=state.settings.lastBackup
+  $('#lastBackup').textContent=lastBackup==='unknown'?'Unknown — no JSON backup recorded by this version':lastBackup===null?'No backup yet':new Date(lastBackup).toLocaleString()
+  $('#reminder').hidden=Date.now()-(typeof lastBackup==='number'?lastBackup:state.settings.created)<30*86400000
   renderRecords()
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
@@ -430,9 +457,13 @@ on($('#defaultCurrency'),'change',async e=>{
 async function exportFile(json) {
   const now=Date.now(), snapshot=structuredClone(state)
   snapshot.settings.lastExport=now
+  if(json) snapshot.settings.lastBackup=now
   const file=new File([json?JSON.stringify(snapshot,null,2):csv(snapshot)],'recorder-'+localDate()+(json?'.json':'.csv'),{type:json?'application/json':'text/csv;charset=utf-8'})
   if(await deliver(file)) {
-    await save(data=>{data.settings.lastExport=now}); notice('Export ready.')
+    await save(data=>{
+      data.settings.lastExport=now
+      if(json) data.settings.lastBackup=now
+    }); notice('Export ready.')
   }
 }
 on($('#excel'),'click',()=>exportFile(false))

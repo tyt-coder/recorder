@@ -171,13 +171,28 @@ test('pending, partial and full reimbursements update all spending totals in the
 })
 test('version 3 ledgers and CSV imports preserve original purchase amounts without a claim',()=>{
   const old=fixture()
-  old.version=3
+  old.version=old.settings.version=3
+  delete old.settings.lastBackup
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,4)
+  assert.equal(upgraded.version,5)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:3,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
   assert.equal(copy.expenses[0].amount,old.expenses[0].amount)
+})
+
+test('migrates an ambiguous export date without treating it as a JSON backup',()=>{
+  const old=fixture()
+  old.version=4; old.settings.version=3; old.settings.lastExport=12345
+  delete old.settings.lastBackup
+  const restored=restore(JSON.stringify(old))
+  assert.equal(initial().settings.lastBackup,null)
+  assert.equal(restored.settings.lastBackup,'unknown')
+  assert.equal(restored.settings.lastExport,12345)
+  restored.settings.lastBackup=12346
+  assert.deepEqual(restore(JSON.stringify(restored)),restored)
+  restored.settings.lastBackup='yesterday'
+  assert.throws(()=>validate(restored))
 })
