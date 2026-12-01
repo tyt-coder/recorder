@@ -142,3 +142,11 @@ test('name suggestions prefer exact names, use frequency and resolve category ti
   assert.deepEqual(nameSuggestions([...history,entry('Coffee','work','11')],'Coffee')[0],{name:'Coffee',categoryId:'work'})
   assert.deepEqual(nameSuggestions(history,'   '),[])
 })
+
+import {spendingComparison} from '../src/lib/ledger.js'
+test('monthly comparison uses the same currency and elapsed days across the year boundary',()=>{
+  const entries=[['2026-12-01','MYR',200],['2026-12-05','MYR',500],['2027-01-01','MYR',350],['2027-01-02','MYR',400],['2026-12-01','SGD',1000]].map(([date,currency,amount])=>({date,currency,amount}))
+  assert.deepEqual(spendingComparison(entries,'2027-01','MYR','2027-01-01'),{difference:150n,partial:true,hasPrior:true})
+  assert.deepEqual(spendingComparison(entries,'2027-01','MYR','2027-02-01'),{difference:50n,partial:false,hasPrior:true})
+  assert.equal(spendingComparison(entries,'2027-01','USD','2027-01-01').hasPrior,false)
+})

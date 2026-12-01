@@ -58,9 +58,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #pie {width:min(190px,70%);aspect-ratio:1;border-radius:50%}
 #chartTotal {margin:12px 0 0;font-weight:700}
 #categorySummary {list-style:none;padding:0;margin:10px 0 0}
-#categorySummary li {display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
-#categorySummary li::before {content:'';background:var(--slice);width:12px;height:12px;border-radius:50%}
-#categorySummary li>span:last-child {text-align:right}
+#categorySummary li {border-bottom:1px solid var(--line)}
+#categorySummary summary {display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;overflow-wrap:anywhere}
+#categorySummary summary::before {content:'';background:var(--slice);width:12px;height:12px;border-radius:50%}
+#categorySummary summary>span:last-child {text-align:right}
 @media(max-width:450px){header>div{flex-wrap:wrap}header nav{gap:0}.tab{padding-inline:8px}.analytics-controls .month-picker{width:100%}}
 
 #entry {max-width:800px;margin-inline:auto;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
@@ -138,3 +139,10 @@ h3,b,strong {font-weight:700}
 
 #records h3 {display:flex;align-items:center;gap:8px;font-weight:500}
 #records h3 small {display:inline;margin-left:6px;font-size:12px;font-weight:400}
+
+#categorySummary summary {grid-template-columns:12px minmax(0,1fr) auto 12px;list-style:none}
+#categorySummary summary::-webkit-details-marker{display:none}
+#categorySummary summary::after{content:"›";color:var(--muted)}
+#categorySummary details[open]>summary::after{transform:rotate(90deg)}
+.analytics-purchase{display:flex;justify-content:space-between;gap:10px;padding:6px 0 6px 24px;font-size:14px;border-top:1px solid var(--wash)}
+#chartComparison{margin-top:4px;text-align:center}

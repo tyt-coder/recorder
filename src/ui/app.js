@@ -1,7 +1,7 @@
 import {update} from '../db.js'
 import {amount,category,check,currencies,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
-import {groupExpenses,monthlyLedger,shiftMonth,nameSuggestions,currencyTotals,categoryBreakdown} from '../lib/ledger.js'
+import {groupExpenses,monthlyLedger,shiftMonth,nameSuggestions,currencyTotals,categoryBreakdown,spendingComparison} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -237,6 +237,19 @@ function expenseRow(e,categoryName,showDate=true) {
 }
 let chartCurrency=''
 $('#chartCurrency').addEventListener('change',e=>{chartCurrency=e.target.value; renderRecords()})
+function categoryColor(id) {
+  let hash=2166136261
+  for(const letter of id) hash=Math.imul(hash^letter.charCodeAt(0),16777619)
+  return 'hsl('+((hash>>>0)%360)+' 48% 70%)'
+}
+function comparisonText(code) {
+  const {difference,hasPrior,partial}=spendingComparison(state.expenses,selectedMonth,code,localDate())
+  const period=partial?'the same period last month':'the previous month'
+  if(!hasPrior) return 'No '+code+' expenses recorded for '+period+'.'
+  if(difference===0n) return 'Same spending as '+period
+  const change=decimal(difference<0n?-difference:difference,code)
+  return code+' '+change+(difference>0n?' more than ':' less than ')+period
+}
 function renderAnalytics(records,totals) {
   $('#analyticsMonth').textContent=$('#monthLabel').textContent
   $('#analyticsPrev').disabled=$('#prevMonth').disabled
@@ -250,12 +263,12 @@ function renderAnalytics(records,totals) {
   const select=$('#chartCurrency')
   select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=code
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
+  const expanded=new Set([...$('#categorySummary').querySelectorAll('details[open]')].map(d=>d.dataset.key))
   const slices=categoryBreakdown(records,code), stops=[], rows=[]
-  const palette=['var(--accent)','#e19742','#6986c5','#c86582','#749658','#9276ac','#45a6a1','#a77750']
+  const groups=new Map(groupExpenses({expenses:records.filter(e=>e.currency===code),categories:state.categories},'category').map(([,items])=>[items[0].categoryId,items]))
   let start=0
-  for(const [index,slice] of slices.entries()){
-    const baseColor=palette[index] ?? 'hsl('+Math.round(index*137.508)%360+' 52% 48%)'
-    const color='color-mix(in srgb,'+baseColor+' 66%,white)'
+  for(const slice of slices){
+    const color=categoryColor(slice.categoryId)
     const end=start+slice.percent
     stops.push(color+' '+start+'% '+end+'%'); start=end
     const row=node('li'), label=node('span',names.get(slice.categoryId)), value=node('span')
@@ -263,10 +276,25 @@ function renderAnalytics(records,totals) {
     if(!state.settings.totalsHidden) value.append(node('b',code+' '+decimal(slice.amount,code)))
     const percent=slice.percent<0.1?'<0.1':String(Number(slice.percent.toFixed(1)))
     value.append(node('small',percent+'%'))
-    row.append(label,value); rows.push(row)
+    const details=node('details'), summary=node('summary'), purchases=groups.get(slice.categoryId)
+    const key=selectedMonth+'/'+code+'/'+slice.categoryId
+    details.dataset.key=key
+    details.open=expanded.has(key)
+    label.append(node('small',purchases.length+(purchases.length===1?' expense':' expenses')))
+    summary.append(label,value); details.append(summary)
+    for(const e of purchases) {
+      const purchase=node('div'), info=node('span',e.name)
+      purchase.className='analytics-purchase'
+      info.append(node('small',[e.date,e.time].filter(Boolean).join(' · ')))
+      purchase.append(info,node('span',code+' '+decimal(e.amount,code)))
+      details.append(purchase)
+    }
+    row.append(details); rows.push(row)
   }
   $('#pie').style.background='conic-gradient('+stops.join(', ')+')'
   $('#categorySummary').replaceChildren(...rows)
+  $('#chartComparison').hidden=state.settings.totalsHidden
+  $('#chartComparison').textContent=state.settings.totalsHidden?'':comparisonText(code)
   $('#chartTotal').textContent=state.settings.totalsHidden?code:'Total spent · '+code+' '+decimal(totals.get(code),code)
 }
 for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1],['#analyticsPrev',-1],['#analyticsNext',1]]) {

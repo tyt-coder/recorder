@@ -66,3 +66,17 @@ export function nameSuggestions(expenses, input) {
       name:item.name,categoryId:[...item.categories].sort((a,b)=>b[1]-a[1])[0][0]
     }))
 }
+
+export function spendingComparison(expenses,month,currency,today) {
+  const previous=shiftMonth(month,-1)
+  const partial=month===today.slice(0,7)
+  const cutoff=partial?today.slice(8):'31'
+  let current=0n, prior=0n, hasPrior=false
+  for(const e of expenses) {
+    if(e.currency!==currency || e.date.slice(8)>cutoff) continue
+    const period=e.date.slice(0,7)
+    if(period===month) current+=BigInt(e.amount)
+    if(period===previous) {prior+=BigInt(e.amount); hasPrior=true}
+  }
+  return {difference:current-prior,hasPrior,partial}
+}
