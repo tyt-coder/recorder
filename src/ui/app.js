@@ -1,7 +1,7 @@
 import {update} from '../db.js'
 import {amount,category,check,currencies,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
-import {groupExpenses,monthlyLedger,shiftMonth,nameSuggestions,currencyTotals,categoryBreakdown,spendingComparison} from '../lib/ledger.js'
+import {groupExpenses,monthlyLedger,shiftMonth,nameSuggestions,currencyTotals,netExpense,categoryBreakdown,spendingComparison} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -9,9 +9,48 @@ const editor=$('#editor')
 let selectedMonth=localDate().slice(0,7)
 let state, timer, editing
 const categoryLabel = c => [c.emoji,c.name].filter(Boolean).join(' ')
+function syncClaimFields() {
+  const active=Boolean(f.claimMode.value), partial=f.claimMode.value==='partial'
+  $('#expectedField').hidden=!partial
+  f.expected.required=partial
+  $('#receivedToggle').hidden=!active
+  $('#receivedField').hidden=!active || !f.claimed.checked
+  f.received.required=!$('#receivedField').hidden
+  $('#claimPanel summary').textContent=active?'Claim details':'Add claim'
+}
+function loadClaim(e) {
+  const c=e?.claim
+  f.claimMode.value=c?.mode ?? ''
+  f.expected.value=c?decimal(c.expected,e.currency):''
+  f.claimed.checked=c?.received!=null
+  f.received.value=f.claimed.checked?decimal(c.received,e.currency):''
+  $('#claimPanel').open=Boolean(c)
+  syncClaimFields()
+}
+f.claimMode.addEventListener('change',()=>{
+  if(!f.claimMode.value) f.claimed.checked=false
+  syncClaimFields()
+})
+f.claimed.addEventListener('change',()=>{
+  if(f.claimed.checked && !f.received.value) f.received.value=f.claimMode.value==='full'?f.amount.value:f.expected.value
+  syncClaimFields()
+})
+function readClaim(values,gross) {
+  if(!values.claimMode) return null
+  const expected=values.claimMode==='full'?gross:amount(values.expected.trim(),values.currency)
+  const received=values.claimed?amount(values.received.trim(),values.currency):null
+  check(expected<=gross && (received??0)<=gross,'Claim amounts cannot exceed the purchase amount.')
+  return {mode:values.claimMode,expected,received}
+}
+const pendingFilter=$('#pendingFilter')
+on(pendingFilter,'click',()=>{
+  pendingFilter.setAttribute('aria-pressed',String(pendingFilter.getAttribute('aria-pressed')!=='true'))
+  renderRecords()
+})
 function resetEntry() {
   editing=null
   form.reset()
+  loadClaim(null)
   $('#suggestions').replaceChildren()
   const now=new Date()
   f.date.value=localDate(now)
@@ -25,6 +64,7 @@ function resetEntry() {
 }
 function editExpense(e) {
   editing=e
+  loadClaim(e)
   $('#suggestions').replaceChildren()
   f.name.value=e.name; f.amount.value=decimal(e.amount,e.currency)
   f.currency.value=e.currency; f.category.value=e.categoryId
@@ -159,17 +199,22 @@ function renderRecords() {
   $('#monthLabel').textContent=monthFormat.format(new Date(selectedMonth+'-01T00:00:00Z'))
   $('#prevMonth').disabled=selectedMonth==='0000-01'
   $('#nextMonth').disabled=selectedMonth==='9999-12'
-  renderAnalytics(records,totals)
+  renderAnalytics(records.filter(e=>netExpense(e)>0),new Map([...totals].filter(([,n])=>n>0n)))
+  const pending=state.expenses.filter(e=>e.claim?.received===null)
+  const pendingOnly=pendingFilter.getAttribute('aria-pressed')==='true'
+  pendingFilter.hidden=!pending.length && !pendingOnly
+  pendingFilter.textContent='Pending claims ('+pending.length+') · All months'
+  const visibleRecords=pendingOnly?pending:records
   if(!totals.size) totals.set(state.settings.currency,0n)
   $('#monthTotals').replaceChildren(...[...totals.keys()].sort().map(currency=>{
     const item=node('div')
     item.append(node('small',currency),node('strong',decimal(totals.get(currency),currency)))
     return item
   }))
-  const groups=groupExpenses({expenses:records,categories:state.categories},view,query)
+  const groups=groupExpenses({expenses:visibleRecords,categories:state.categories},view,query)
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
   const searching=Boolean(query.trim())
-  const fullGroups=searching ? new Map(groupExpenses({expenses:records,categories:state.categories},view)) : null
+  const fullGroups=searching ? new Map(groupExpenses({expenses:visibleRecords,categories:state.categories},view)) : null
   const sections=groups.map(([key,expenses])=>{
     const fullGroup=fullGroups?.get(key) ?? expenses
     if(view==='day') return dayGroup(key,expenses,names,searching,fullGroup)
@@ -178,7 +223,7 @@ function renderRecords() {
     for(const expense of expenses) section.append(expenseRow(expense,names.get(expense.categoryId)))
     return section
   })
-  const empty=records.length?'No matching expenses.':'No expenses this month.'
+  const empty=visibleRecords.length?'No matching expenses.':pendingOnly?'No pending claims.':'No expenses this month.'
   $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
 }
 async function deleteRecord(e) {
@@ -210,7 +255,14 @@ function expenseRow(e,categoryName,showDate=true) {
   del.hidden=true
   face.setAttribute('aria-label','Edit '+e.name+', '+value+', '+e.date)
   info.append(node('span',e.name),node('small',[showDate?e.date:null,e.time,categoryName].filter(Boolean).join(' · ')))
-  face.append(info,node('b',value))
+  if(e.claim) {
+    const pending=e.claim.received===null
+    const label=pending?'Pending claim':'Claimed'
+    const claimAmount=e.currency+' '+decimal(e.claim.received ?? e.claim.expected,e.currency)
+    const badge=node('small',label+' · '+claimAmount+(pending?'':' · Paid '+value))
+    badge.className='claim-note'; info.append(badge)
+  }
+  face.append(info,node('b',e.currency+' '+decimal(netExpense(e),e.currency)))
   let start=null, swiped=false
   face.addEventListener('pointerdown',event=>{
     if(!event.isPrimary || event.button!==0) return
@@ -258,6 +310,7 @@ function renderAnalytics(records,totals) {
   $('#analyticsEmpty').hidden=!!codes.length
   $('#breakdown').hidden=!codes.length
   $('#currencyFilter').hidden=codes.length<2
+  $('#analyticsEmpty').textContent=state.expenses.some(e=>e.date.startsWith(selectedMonth))?'No spending after reimbursements this month.':'No expenses this month.'
   if(!codes.length) return
   const code=codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0]
   const select=$('#chartCurrency')
@@ -286,7 +339,7 @@ function renderAnalytics(records,totals) {
       const purchase=node('div'), info=node('span',e.name)
       purchase.className='analytics-purchase'
       info.append(node('small',[e.date,e.time].filter(Boolean).join(' · ')))
-      purchase.append(info,node('span',code+' '+decimal(e.amount,code)))
+      purchase.append(info,node('span',code+' '+decimal(netExpense(e),code)))
       details.append(purchase)
     }
     row.append(details); rows.push(row)
@@ -345,10 +398,13 @@ on($('#enableCurrency'),'submit',async e=>{
 on(form,'submit',async()=>{
   const values=Object.fromEntries(new FormData(form)), original=editing
   const chosen=values.category==='+'?category(values.newCategory,values.newEmoji):null
-  const record={version:2,id:original?.id ?? id(),name:values.name.trim(),
+  const record={version:3,id:original?.id ?? id(),name:values.name.trim(),
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
-  if(original && !confirm('Save changes to '+original.name+'?')) return
+  record.claim=readClaim(values,record.amount)
+  const claiming=record.claim?.received!=null && original?.claim?.received!==record.claim.received
+  if(claiming && !confirm('Confirm '+record.currency+' '+decimal(record.claim.received,record.currency)+' received for '+record.name+'?')) return
+  if(original && !claiming && !confirm('Save changes to '+original.name+'?')) return
   await save(data=>{
     if(chosen) data.categories.push(chosen)
     if(!original) {data.expenses.push(record); return}

@@ -31,13 +31,17 @@ export const themes = {
 }
 const appearance = {theme:'Teal', totalsHidden:false}
 export function initial() {
-  return {version:3,categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+  return {version:4,categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
     settings:{version:3,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
 export function migrate(data) {
+  if (data?.version === 3) {
+    validateVersion(data,3)
+    return validate({...data,version:4,expenses:data.expenses.map(e=>({...e,version:3,claim:null}))})
+  }
   if (data?.version === 2) {
     validateVersion(data,2)
-    return validate({...data,version:3,settings:{...data.settings,...appearance,version:3}})
+    return migrate({...data,version:3,settings:{...data.settings,...appearance,version:3}})
   }
   if (data?.version !== 1) return validate(data)
   validateVersion(data,1)
@@ -48,14 +52,14 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,3)
+export const validate = data => validateVersion(data,4)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
   check(data?.version === version && Array.isArray(data.categories) && Array.isArray(data.expenses),'Unsupported backup format.')
   const s = data.settings
-  check(s?.version === version && timestamp(s.created) && (s.lastExport === null || timestamp(s.lastExport)), 'Invalid settings.')
-  if(version===3) check(Object.hasOwn(themes,s.theme) && typeof s.totalsHidden==='boolean','Invalid appearance settings.')
+  check(s?.version === Math.min(version,3) && timestamp(s.created) && (s.lastExport === null || timestamp(s.lastExport)), 'Invalid settings.')
+  if(version>=3) check(Object.hasOwn(themes,s.theme) && typeof s.totalsHidden==='boolean','Invalid appearance settings.')
   const recordVersion=Math.min(version,2)
   digits(s.currency)
   if(version>=2) {
@@ -69,10 +73,16 @@ function validateVersion(data,version) {
     names.add(c.name.toLowerCase()); cats.add(c.id)
   }
   for (const e of data.expenses) {
-    check(e?.version === recordVersion && validText(e.id) && !ids.has(e.id) && validText(e.name) && typeof e.note === 'string' && cats.has(e.categoryId),'Invalid expense or category reference.')
+    check(e?.version === (version===4?3:recordVersion) && validText(e.id) && !ids.has(e.id) && validText(e.name) && typeof e.note === 'string' && cats.has(e.categoryId),'Invalid expense or category reference.')
     check(typeof e.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) && new Date(e.date+'T00:00:00Z').toJSON()?.slice(0,10) === e.date,'Invalid expense date.')
     check(Number.isSafeInteger(e.amount) && e.amount > 0,'Invalid expense amount.')
     if(version>=2) check(typeof e.time === "string" && (e.time === "" || /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(e.time)) && s.enabled.includes(e.currency),"Invalid expense time or currency.")
+    if(version===4 && e.claim!==null) {
+      const c=e.claim
+      check(c && ['full','partial'].includes(c.mode) && Number.isSafeInteger(c.expected) && c.expected>0 && c.expected<=e.amount,'Claim must be within the purchase amount.')
+      check(c.mode!=='full' || c.expected===e.amount,'Full claim must match the purchase.')
+      check(c.received===null || (Number.isSafeInteger(c.received) && c.received>0 && c.received<=e.amount),'Received amount must be within the purchase amount.')
+    }
     digits(e.currency); ids.add(e.id)
   }
   return data

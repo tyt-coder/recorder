@@ -13,7 +13,7 @@ test('minor units preserve precision for zero, two and three digits',()=>{
 function fixture(){
   const data=initial()
   data.settings.enabled.push('USD')
-  data.expenses.push({version:2,time:'12:45',id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
+  data.expenses.push({version:3,claim:null,time:'12:45',id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
   return data
 }
 test('full backup restores every field and rejects invalid records',()=>{
@@ -82,7 +82,7 @@ test('legacy ledger migrates with original IDs, currency preferences and unknown
   const result=restore(JSON.stringify(data))
   assert.deepEqual(result.settings.enabled,['MYR','SGD','JPY','USD'])
   assert.equal(result.settings.currency,'JPY')
-  assert.deepEqual(result.expenses[0],{...data.expenses[0],version:2,time:''})
+  assert.deepEqual(result.expenses[0],{...data.expenses[0],version:3,claim:null,time:''})
   assert.equal(result.categories[0].id,data.categories[0].id)
   result.categories[0].emoji='🍲';result.expenses[0].time='00:05'
   assert.deepEqual(restore(JSON.stringify(result)),result)
@@ -103,10 +103,11 @@ test('new currency defaults, date-only CSV imports, and invalid time rejection',
 test('v2 backups gain appearance defaults and preserve theme and privacy on restore',()=>{
   const data=fixture()
   data.version=data.settings.version=2
+  for(const e of data.expenses){e.version=2;delete e.claim}
   delete data.settings.theme
   delete data.settings.totalsHidden
   const updated=restore(JSON.stringify(data))
-  assert.deepEqual(updated.expenses,data.expenses)
+  assert.deepEqual(updated.expenses,data.expenses.map(e=>({...e,version:3,claim:null})))
   assert.equal(updated.settings.theme,'Teal')
   assert.equal(updated.settings.totalsHidden,false)
   updated.settings.theme='Indigo'; updated.settings.totalsHidden=true
@@ -149,4 +150,34 @@ test('monthly comparison uses the same currency and elapsed days across the year
   assert.deepEqual(spendingComparison(entries,'2027-01','MYR','2027-01-01'),{difference:150n,partial:true,hasPrior:true})
   assert.deepEqual(spendingComparison(entries,'2027-01','MYR','2027-02-01'),{difference:50n,partial:false,hasPrior:true})
   assert.equal(spendingComparison(entries,'2027-01','USD','2027-01-01').hasPrior,false)
+})
+
+test('pending, partial and full reimbursements update all spending totals in the purchase month',()=>{
+  const data=fixture(), e=data.expenses[0]
+  const original=e.amount
+  e.claim={mode:'partial',expected:499,received:null}
+  assert.equal(currencyTotals([e]).get('USD'),BigInt(original))
+  e.claim.received=399
+  assert.equal(monthlyLedger([e],'2024-02').totals.get('USD'),900n)
+  assert.equal(categoryBreakdown([e],'USD')[0].amount,900n)
+  assert.equal(spendingComparison([e],'2024-02','USD','2024-03-01').difference,900n)
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  e.claim={mode:'full',expected:original,received:original}
+  assert.equal(currencyTotals([e]).get('USD'),0n)
+  assert.deepEqual(categoryBreakdown([e],'USD'),[])
+  assert.throws(()=>validate({...data,expenses:[{...e,claim:{...e.claim,received:original+1}}]}))
+  e.claim=null
+  assert.equal(currencyTotals([e]).get('USD'),BigInt(original))
+})
+test('version 3 ledgers and CSV imports preserve original purchase amounts without a claim',()=>{
+  const old=fixture()
+  old.version=3
+  old.expenses[0].version=2
+  delete old.expenses[0].claim
+  const upgraded=restore(JSON.stringify(old))
+  assert.equal(upgraded.version,4)
+  assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:3,claim:null})
+  const copy=importCSV(initial(),csv(upgraded))
+  assert.equal(copy.expenses[0].claim,null)
+  assert.equal(copy.expenses[0].amount,old.expenses[0].amount)
 })

@@ -146,3 +146,5 @@ h3,b,strong {font-weight:700}
 #categorySummary details[open]>summary::after{transform:rotate(90deg)}
 .analytics-purchase{display:flex;justify-content:space-between;gap:10px;padding:6px 0 6px 24px;font-size:14px;border-top:1px solid var(--wash)}
 #chartComparison{margin-top:4px;text-align:center}
+
+.claim-fields {display:grid;gap:10px;padding:10px 0}#receivedToggle {display:flex;align-items:center;gap:8px}#receivedToggle input{width:auto}.claim-note {color:var(--accent)}#pendingFilter {margin:8px 0 0;font-size:13px}#pendingFilter[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}

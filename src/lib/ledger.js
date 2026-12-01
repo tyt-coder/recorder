@@ -24,10 +24,12 @@ export function monthlyLedger(expenses, month) {
   return {records, totals:currencyTotals(records)}
 }
 
+export const netExpense = e => e.amount - (e.claim?.received ?? 0)
+
 export function currencyTotals(records) {
   const totals = new Map()
   for (const e of records) {
-    totals.set(e.currency, (totals.get(e.currency) ?? 0n) + BigInt(e.amount))
+    totals.set(e.currency, (totals.get(e.currency) ?? 0n) + BigInt(netExpense(e)))
   }
   return totals
 }
@@ -37,7 +39,8 @@ export function categoryBreakdown(records,currency) {
   let total=0n
   for(const e of records) {
     if(e.currency!==currency) continue
-    const amount=BigInt(e.amount)
+    const amount=BigInt(netExpense(e))
+    if(amount===0n) continue
     amounts.set(e.categoryId,(amounts.get(e.categoryId) ?? 0n)+amount)
     total+=amount
   }
@@ -75,8 +78,8 @@ export function spendingComparison(expenses,month,currency,today) {
   for(const e of expenses) {
     if(e.currency!==currency || e.date.slice(8)>cutoff) continue
     const period=e.date.slice(0,7)
-    if(period===month) current+=BigInt(e.amount)
-    if(period===previous) {prior+=BigInt(e.amount); hasPrior=true}
+    if(period===month) current+=BigInt(netExpense(e))
+    if(period===previous) {prior+=BigInt(netExpense(e)); hasPrior=true}
   }
   return {difference:current-prior,hasPrior,partial}
 }
