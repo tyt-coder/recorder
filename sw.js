@@ -1,9 +1,10 @@
 const prefix='recorder:'+self.registration.scope+':'
-const cacheName=prefix+'v22'
+const cacheName=prefix+'v23'
 const assets=['./','./index.html','./style.css','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./src/ui/app.js','./src/ui/share.js','./src/lib/ledger.js','./src/lib/model.js','./src/lib/files.js','./src/db.js']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
-  await cache.addAll(assets)
+  // Refresh every file together so an older HTTP-cached module cannot enter the new release.
+  await cache.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))
   await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
