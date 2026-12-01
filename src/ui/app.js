@@ -132,19 +132,20 @@ const dayLabel=date=>{
   const [,month,day]=date.split('-')
   return Number(month)+'/'+Number(day)+' '+weekdayFormat.format(new Date(date+'T00:00:00Z'))
 }
+function groupHeader(tag,label,records) {
+  const header=node(tag), heading=node('span'), amounts=node('span')
+  heading.append(node('span',label),node('small',records.length+(records.length===1?' expense':' expenses')))
+  amounts.className='day-amounts'
+  for(const [code,n] of [...currencyTotals(records)].sort(([a],[b])=>a.localeCompare(b)))
+    amounts.append(node('b',code+' '+decimal(n,code)))
+  header.append(heading,amounts)
+  return header
+}
 function dayGroup(date,expenses,names,searching,fullDay) {
-  const details=node('details'), summary=node('summary'), heading=node('span')
+  const details=node('details')
   details.className='day-group'
   details.open=searching || (openDays.get(date) ?? true)
-  heading.append(node('span',dayLabel(date)),
-    node('small',fullDay.length+(fullDay.length===1?' expense':' expenses')))
-  summary.append(heading)
-  if(!state.settings.totalsHidden) {
-    const amounts=node('span'); amounts.className='day-amounts'
-    for(const [code,n] of [...currencyTotals(fullDay)].sort(([a],[b])=>a.localeCompare(b)))
-      amounts.append(node('b',code+' '+decimal(n,code)))
-    summary.append(amounts)
-  }
+  const summary=groupHeader('summary',dayLabel(date),fullDay)
   const list=node('div'); list.className='day-records'
   details.append(summary,list)
   for(const e of expenses) list.append(expenseRow(e,names.get(e.categoryId),false))
@@ -168,11 +169,12 @@ function renderRecords() {
   const groups=groupExpenses({expenses:records,categories:state.categories},view,query)
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
   const searching=Boolean(query.trim())
-  const fullDays=view==='day' && searching ? new Map(groupExpenses({expenses:records,categories:state.categories},'day')) : null
+  const fullGroups=searching ? new Map(groupExpenses({expenses:records,categories:state.categories},view)) : null
   const sections=groups.map(([key,expenses])=>{
-    if(view==='day') return dayGroup(key,expenses,names,searching,fullDays?.get(key) ?? expenses)
+    const fullGroup=fullGroups?.get(key) ?? expenses
+    if(view==='day') return dayGroup(key,expenses,names,searching,fullGroup)
     const section=node('section')
-    if(view==='category') section.append(node('h3',names.get(expenses[0].categoryId)))
+    if(view==='category') section.append(groupHeader('h3',names.get(expenses[0].categoryId),fullGroup))
     for(const expense of expenses) section.append(expenseRow(expense,names.get(expense.categoryId)))
     return section
   })
