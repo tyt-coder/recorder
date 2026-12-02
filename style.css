@@ -1,5 +1,5 @@
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{background:white;color:var(--accent);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 0 0}header>div,main{max-width:1080px;margin:auto;padding:18px max(20px,env(safe-area-inset-right)) 18px max(20px,env(safe-area-inset-left))}header>div,nav,.row{display:flex;align-items:center;gap:8px}header>div,.row{justify-content:space-between}header strong{font-size:25px;font-weight:700}.mark{color:var(--accent)}button,select,input,textarea{font:inherit;color:inherit}button{background:var(--wash);border:1px solid var(--line);border-radius:7px;padding:9px 13px;cursor:pointer}.tab{background:transparent;color:var(--ink);border:0}.tab[aria-current]{background:var(--tint)}main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}h1,h2{font-weight:700;line-height:1.1}h1{font-size:clamp(36px,5vw,60px);margin:28px 0}h2{font-size:27px;margin:0 0 20px}.columns{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start}article{min-width:0;background:#ffffff;border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,30px);margin-bottom:16px}label{display:grid;gap:5px;font-weight:500;font-size:14px}form{display:grid;gap:13px}input,select,textarea{width:100%;min-width:0;background:white;border:1px solid var(--line);border-radius:6px;padding:9px;font-size:16px}textarea{margin-top:7px}.pair{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}.primary{background:var(--accent);color:white;font-weight:500}summary{cursor:pointer}.row{border-bottom:1px solid var(--line);padding:11px 0;overflow-wrap:anywhere}.row>div{min-width:0}.row span,small{display:block;font-size:14px;color:var(--muted)}.row b{white-space:nowrap}h2 small{display:inline}.cat{display:grid;gap:6px;margin-bottom:12px;grid-template-columns:1fr auto auto}.cat select{grid-column:1/-1}hr{border:0;border-top:1px solid var(--line);margin:22px 0}#status:not(:empty){position:fixed;bottom:env(safe-area-inset-bottom);left:50%;transform:translateX(-50%);border-radius:8px;background:var(--accent);color:white;padding:12px 20px;width:max-content;max-width:92vw}#reminder{background:#f3e6b5;padding:10px}[hidden]{display:none!important}@media(max-width:700px){.columns{display:block}header>div{padding-block:10px}h1{margin:18px 0}.cat button{padding:7px}}
-.record-tools{display:flex;flex-wrap:wrap;gap:10px}.record-tools label:first-child{flex:1 1 180px}#records h3{margin:22px 0 0;font-size:16px}.expense-actions{display:grid;justify-items:end;gap:4px}.expense-actions button{color:#793930;background:transparent;font-size:14px}
+.record-tools{display:flex;flex-wrap:wrap;gap:10px}.record-tools label:first-child{flex:1 1 180px}.expense-actions{display:grid;justify-items:end;gap:4px}.expense-actions button{color:#793930;background:transparent;font-size:14px}
 
 .monthly {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;
@@ -40,16 +40,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #themes button[aria-pressed="true"] {outline:2px solid var(--accent);outline-offset:-2px;background:var(--wash);font-weight:500}
 .primary {border-color:var(--accent)}
 
-.day-records {border:1px solid #e5e5e5;border-radius:12px;overflow:hidden;background:white}
+.day-records {overflow:hidden;border:1px solid #e5e5e5;border-radius:12px}
 .day-records .record-item:first-child {border-top:0}
-.day-group summary {display:flex;align-items:center;gap:10px;min-height:60px;padding:12px 14px;list-style:none;background:white;color:#303030}
+.day-group summary {display:flex;align-items:center;gap:10px;min-height:60px;padding:12px 14px;list-style:none;background:transparent;color:#303030}
 .day-group summary::-webkit-details-marker {display:none}
 .day-group summary::before {content:'›';color:#666;font-size:22px}
 .day-group[open]>summary::before {transform:rotate(90deg)}
 .day-amounts {margin-left:auto;text-align:right;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .day-amounts b {display:block;color:inherit}
 .day-group summary:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
-.day-group .record-item {margin:0 12px 0 26px;border:0;border-top:1px solid #ededed;background:white}
+.day-group .record-item {margin:0 0 0 18px;border:0;border-top:1px solid #e6e8e8;background:transparent}
 .day-group .record-face {padding:11px 2px}
 .analytics-card {max-width:760px;margin-inline:auto}
 .analytics-controls {display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -65,7 +65,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:450px){header>div{flex-wrap:wrap}header nav{gap:0}.tab{padding-inline:8px}.analytics-controls .month-picker{width:100%}}
 
 #entry {max-width:800px;margin-inline:auto;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
-.ledger-list {background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,26px)}
+.ledger-list {background:transparent}
 #addRecord {position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--accent);color:white;font-size:36px;line-height:1;box-shadow:0 4px 16px #0003;z-index:2}
 #editor {
   position:fixed; inset:auto 0 0; margin:0 auto;
@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .editor-head h2 {margin:0}.editor-head button {min-height:44px}
 #deleteInEditor {color:#96372e}
 .record-item {position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-.record-face {position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;text-align:left;border:0;border-radius:0;background:white;padding:11px 8px;touch-action:pan-y;transition:transform .16s ease;overflow-wrap:anywhere}
+.record-face {position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;text-align:left;border:0;border-radius:0;background:var(--page);padding:11px 8px;touch-action:pan-y;transition:transform .16s ease;overflow-wrap:anywhere}
 .record-face>span {min-width:0}.record-face b {text-align:right}.record-face small {color:var(--muted)}
 .record-face:focus-visible {outline-offset:-3px}
 .record-item.revealed .record-face {transform:translateX(-84px)}
@@ -121,13 +121,13 @@ h3,b,strong {font-weight:700}
 .spending {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line)}
 #monthTotals {justify-content:flex-end}
 #monthTotals strong {font-size:21px;font-weight:500}
-.ledger-list {padding:11px}
+.ledger-list {padding:0 3px}
 .record-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .record-tools label {gap:2px;font-size:12px}
 .record-tools input,.record-tools select {padding:5px 7px}
-.day-group {margin-top:11px;border-radius:12px}
-.day-group summary {min-height:44px;padding:5px 3px;font-size:12px;color:var(--muted)}
-.day-group summary>span:first-of-type small {display:inline;margin-left:6px;font-size:12px}
+.day-group {margin-top:14px}
+.day-group summary {min-height:44px;padding:5px 3px;font-size:14px;color:var(--ink)}
+.day-group summary>span:first-of-type small {display:inline;margin-left:6px;font-size:12px;color:var(--muted)}
 .record-face,.day-group .record-face {min-height:47px;padding:4px 6px;font-size:15px;line-height:1.3}
 .record-face small {font-size:12px}
 .record-face b,.day-amounts b,#chartTotal,#categorySummary b {font-weight:400}
@@ -137,8 +137,6 @@ h3,b,strong {font-weight:700}
 .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:450px){header>div{gap:3px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}header strong{font-size:21px}.tab{font-size:14px;padding-inline:6px}#entry .monthly{padding-block:0}}
 
-#records h3 {display:flex;align-items:center;gap:8px;font-weight:500}
-#records h3 small {display:inline;margin-left:6px;font-size:12px;font-weight:400}
 
 #categorySummary summary {grid-template-columns:12px minmax(0,1fr) auto 12px;list-style:none}
 #categorySummary summary::-webkit-details-marker{display:none}

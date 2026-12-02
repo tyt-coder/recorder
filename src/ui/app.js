@@ -210,7 +210,7 @@ function render() {
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
 const monthFormat=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'})
-const openDays=new Map()
+const openGroups=new Map()
 const weekdayFormat=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'})
 const dayLabel=(date,includeYear)=>{
   const [year,month,day]=date.split('-')
@@ -225,15 +225,15 @@ function groupHeader(tag,label,records) {
   header.append(heading,amounts)
   return header
 }
-function dayGroup(date,expenses,names,searching,fullDay) {
+function ledgerGroup(groupId,label,expenses,names,searching,fullGroup,showDate) {
   const details=node('details')
   details.className='day-group'
-  details.open=searching || (openDays.get(date) ?? true)
-  const summary=groupHeader('summary',dayLabel(date,searching),fullDay)
+  details.open=searching || (openGroups.get(groupId) ?? true)
+  const summary=groupHeader('summary',label,fullGroup)
   const list=node('div'); list.className='day-records'
   details.append(summary,list)
-  for(const e of expenses) list.append(expenseRow(e,names.get(e.categoryId),false))
-  details.addEventListener('toggle',()=>{if(!searching && details.isConnected) openDays.set(date,details.open)})
+  for(const e of expenses) list.append(expenseRow(e,names.get(e.categoryId),showDate))
+  details.addEventListener('toggle',()=>{if(!searching && details.isConnected) openGroups.set(groupId,details.open)})
   return details
 }
 function renderRecords() {
@@ -261,11 +261,11 @@ function renderRecords() {
   const fullGroups=searching ? new Map(groupExpenses({expenses:visibleRecords,categories:state.categories},view)) : null
   const sections=groups.map(([key,expenses])=>{
     const fullGroup=fullGroups?.get(key) ?? expenses
-    if(view==='day') return dayGroup(key,expenses,names,searching,fullGroup)
-    const section=node('section')
-    if(view==='category') section.append(groupHeader('h3',names.get(expenses[0].categoryId),fullGroup))
-    for(const expense of expenses) section.append(expenseRow(expense,names.get(expense.categoryId)))
-    return section
+    const byDate=view==='day'
+    const categoryId=expenses[0].categoryId
+    const label=byDate?dayLabel(key,searching || pendingOnly):names.get(categoryId)
+    const groupId=byDate?'date:'+key:'category:'+categoryId
+    return ledgerGroup(groupId,label,expenses,names,searching,fullGroup,!byDate)
   })
   const empty=visibleRecords.length?'No matching expenses.':pendingOnly?'No pending claims.':'No expenses this month.'
   $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
@@ -459,7 +459,7 @@ on(form,'submit',async()=>{
     check(JSON.stringify(data.expenses[index])===JSON.stringify(original),'Expense changed or was deleted. Reopen it to edit.')
     data.expenses[index]=record
   })
-  editor.close(); openDays.set(record.date,true)
+  editor.close(); openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
   selectedMonth=record.date.slice(0,7); resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
   notice(original?'Changes saved.':'Expense saved.')

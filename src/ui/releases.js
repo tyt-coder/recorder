@@ -1,5 +1,8 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [30,"2026-12-02","Clearer date and category headings"],
+  [29,"2026-12-02","Unboxed group headings above outlined expense lists"],
+  [28,"2026-12-02","Borderless ledger and consistent date and category groups"],
   [27,"2026-12-02","Last-used amounts and all-month Ledger search"],
   [26,"2026-12-02","Bottom navigation, clearer charts and version history"],
   [25,"2026-12-01","Backup timestamp and sheet dismissal"],
