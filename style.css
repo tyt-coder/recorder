@@ -153,3 +153,15 @@ h3,b,strong {font-weight:700}
 .editor-head {position:relative;justify-content:flex-start;padding-top:15px;touch-action:none;user-select:none}
 .editor-head::before {content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:38px;height:4px;border-radius:4px;background:var(--line)}
 #cancelEdit {display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;color:var(--muted);font-size:24px;line-height:1}
+
+:root {--nav-height:calc(57px + env(safe-area-inset-bottom))}
+.bottom-nav {position:fixed;inset:auto 0 0;z-index:4;display:flex;justify-content:center;gap:5px;height:var(--nav-height);padding:6px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:white;border-top:1px solid var(--line)}
+.bottom-nav .tab {flex:1;max-width:200px;min-height:44px}
+main {padding-bottom:calc(var(--nav-height) + 18px)}
+#addRecord {bottom:calc(var(--nav-height) + 12px)}
+main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
+.ledger-filters {margin:6px 0 12px}
+#versionHistory {margin:8px 0}
+#versionHistory summary {padding:6px 0;color:var(--accent)}
+#versionHistory ul {list-style:none;margin:0;padding:0}
+#versionHistory li {padding:6px 0;border-top:1px solid var(--line)}

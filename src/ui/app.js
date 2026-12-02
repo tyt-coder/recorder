@@ -1,3 +1,4 @@
+import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
@@ -169,6 +170,14 @@ for(const [name,color] of Object.entries(themes)) {
   $('#themes').append(button)
 }
 on($('#toggleTotals'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
+const releaseDate=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
+const formatRelease=([version,date])=>'Version '+version+' · '+(date?releaseDate.format(new Date(date+'T00:00:00Z')):'Date unknown')
+$('#releaseStamp').textContent=formatRelease(releases[0])
+for(const release of releases) {
+  const item=node('li')
+  item.append(node('span',formatRelease(release)),node('small',release[2]))
+  $('#versionHistory ul').append(item)
+}
 function render() {
   document.documentElement.style.setProperty('--accent',themes[state.settings.theme])
   for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.textContent===state.settings.theme))
@@ -316,10 +325,9 @@ function expenseRow(e,categoryName,showDate=true) {
 }
 let chartCurrency=''
 $('#chartCurrency').addEventListener('change',e=>{chartCurrency=e.target.value; renderRecords()})
-function categoryColor(id) {
-  let hash=2166136261
-  for(const letter of id) hash=Math.imul(hash^letter.charCodeAt(0),16777619)
-  return 'hsl('+((hash>>>0)%360)+' 48% 70%)'
+const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7','#ba5346','#487a91']
+function categoryColors(categories) {
+  return new Map(categories.map((c,i)=>[c.id,chartPalette[i] ?? 'hsl('+Math.round(i*137.508)%360+' 56% '+(i%2?42:56)+'%)']))
 }
 function comparisonText(code) {
   const {difference,hasPrior,partial}=spendingComparison(state.expenses,selectedMonth,code,localDate())
@@ -346,11 +354,15 @@ function renderAnalytics(records,totals) {
   const expanded=new Set([...$('#categorySummary').querySelectorAll('details[open]')].map(d=>d.dataset.key))
   const slices=categoryBreakdown(records,code), stops=[], rows=[]
   const groups=new Map(groupExpenses({expenses:records.filter(e=>e.currency===code),categories:state.categories},'category').map(([,items])=>[items[0].categoryId,items]))
+  const colors=categoryColors(state.categories)
   let start=0
   for(const slice of slices){
-    const color=categoryColor(slice.categoryId)
+    const color=colors.get(slice.categoryId)
     const end=start+slice.percent
-    stops.push(color+' '+start+'% '+end+'%'); start=end
+    const gap=slices.length>1?Math.min(0.22,slice.percent/6):0
+    stops.push(color+' '+start+'% '+(end-gap)+'%')
+    if(gap) stops.push('white '+(end-gap)+'% '+end+'%')
+    start=end
     const row=node('li'), label=node('span',names.get(slice.categoryId)), value=node('span')
     row.style.setProperty('--slice',color)
     if(!state.settings.totalsHidden) value.append(node('b',code+' '+decimal(slice.amount,code)))
