@@ -153,7 +153,15 @@ f.name.addEventListener('input',()=>{
     button.append(node('span',choice.name),node('span',categoryLabel(c)))
     on(button,'click',()=>{
       f.name.value=choice.name; f.category.value=c.id
-      showCategoryField(); $('#suggestions').replaceChildren()
+      showCategoryField()
+      const value=decimal(choice.amount,choice.currency)
+      const reuse=node('button','Use last amount · '+choice.currency+' '+value)
+      reuse.type='button'
+      on(reuse,'click',()=>{
+        f.amount.value=value; f.currency.value=choice.currency
+        $('#suggestions').replaceChildren()
+      })
+      $('#suggestions').replaceChildren(reuse)
       f.amount.focus()
     })
     return button
@@ -204,9 +212,9 @@ function render() {
 const monthFormat=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'})
 const openDays=new Map()
 const weekdayFormat=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'})
-const dayLabel=date=>{
-  const [,month,day]=date.split('-')
-  return Number(month)+'/'+Number(day)+' '+weekdayFormat.format(new Date(date+'T00:00:00Z'))
+const dayLabel=(date,includeYear)=>{
+  const [year,month,day]=date.split('-')
+  return Number(month)+'/'+Number(day)+(includeYear?'/'+year:'')+' '+weekdayFormat.format(new Date(date+'T00:00:00Z'))
 }
 function groupHeader(tag,label,records) {
   const header=node(tag), heading=node('span'), amounts=node('span')
@@ -221,7 +229,7 @@ function dayGroup(date,expenses,names,searching,fullDay) {
   const details=node('details')
   details.className='day-group'
   details.open=searching || (openDays.get(date) ?? true)
-  const summary=groupHeader('summary',dayLabel(date),fullDay)
+  const summary=groupHeader('summary',dayLabel(date,searching),fullDay)
   const list=node('div'); list.className='day-records'
   details.append(summary,list)
   for(const e of expenses) list.append(expenseRow(e,names.get(e.categoryId),false))
@@ -240,7 +248,8 @@ function renderRecords() {
   const pendingOnly=pendingFilter.getAttribute('aria-pressed')==='true'
   pendingFilter.hidden=!pending.length && !pendingOnly
   pendingFilter.textContent='Pending claims ('+pending.length+') · All months'
-  const visibleRecords=pendingOnly?pending:records
+  const searching=Boolean(query.trim())
+  const visibleRecords=pendingOnly?pending:searching?state.expenses:records
   if(!totals.size) totals.set(state.settings.currency,0n)
   $('#monthTotals').replaceChildren(...[...totals.keys()].sort().map(currency=>{
     const item=node('div')
@@ -249,7 +258,6 @@ function renderRecords() {
   }))
   const groups=groupExpenses({expenses:visibleRecords,categories:state.categories},view,query)
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
-  const searching=Boolean(query.trim())
   const fullGroups=searching ? new Map(groupExpenses({expenses:visibleRecords,categories:state.categories},view)) : null
   const sections=groups.map(([key,expenses])=>{
     const fullGroup=fullGroups?.get(key) ?? expenses
