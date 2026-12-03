@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [39,"2026-12-03","Breathing room for payment color bar"],
   [38,"2026-12-03","Payment types, spending breakdowns and Ledger note previews"],
   [37,"2026-12-03","Calendar icon for date range selection"],
   [36,"2026-12-03","Shared Ledger and Analytics date ranges"],
