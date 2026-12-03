@@ -1,8 +1,8 @@
 import {releases} from './releases.js'
 import {update} from '../db.js'
-import {amount,category,check,currencies,themes,decimal,id,initial,localDate} from '../lib/model.js'
+import {amount,category,check,currencies,paymentType,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
-import {groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,categoryBreakdown} from '../lib/ledger.js'
+import {groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -52,6 +52,7 @@ on(pendingFilter,'click',()=>{
 function resetEntry() {
   editing=null
   form.reset()
+  f.payment.value=state.settings.defaultPayment ?? ''
   loadClaim(null)
   $('#suggestions').replaceChildren()
   const now=new Date()
@@ -66,6 +67,7 @@ function resetEntry() {
 }
 function editExpense(e) {
   editing=e
+  f.payment.value=e.paymentId ?? ''
   loadClaim(e)
   $('#suggestions').replaceChildren()
   f.name.value=e.name; f.amount.value=decimal(e.amount,e.currency)
@@ -187,6 +189,38 @@ for(const release of releases) {
   item.append(node('span',formatRelease(release)),node('small',release[2]))
   $('#versionHistory ul').append(item)
 }
+let paymentsById=new Map()
+function renderPayments() {
+  paymentsById=new Map(state.paymentTypes.map(p=>[p.id,p]))
+  const selected=f.payment.value
+  for(const select of [f.payment,$('#defaultPayment')]) {
+    select.replaceChildren(new Option('Unspecified',''),...state.paymentTypes.map(p=>new Option(p.name,p.id)))
+  }
+  f.payment.value=selected
+  $('#defaultPayment').value=state.settings.defaultPayment ?? ''
+  $('#paymentTypes').replaceChildren(...state.paymentTypes.map(p=>{
+    const row=node('div'), input=node('input'), rename=node('button','Rename')
+    row.className='payment-setting'; row.style.setProperty('--payment',p.color)
+    input.value=p.name; input.setAttribute('aria-label','Payment name for '+p.name)
+    on(rename,'click',async()=>{
+      const name=input.value.trim()
+      if(name===p.name || !confirm('Rename '+p.name+' to '+name+'?')) return
+      await save(data=>{const item=data.paymentTypes.find(type=>type.id===p.id)
+        check(item,'Payment type no longer exists.'); item.name=name})
+    })
+    row.append(input,rename); return row
+  }))
+}
+on($('#addPayment'),'submit',async e=>{
+  const input=e.target.elements.name
+  await save(data=>{data.paymentTypes.push(paymentType(input.value,data.paymentTypes.length))})
+  input.value=''
+})
+on($('#defaultPayment'),'change',async e=>{
+  const selected=e.target.value || null
+  if(!confirm('Change the default payment type for new expenses?')) {renderPayments();return}
+  await save(data=>{data.settings.defaultPayment=selected})
+})
 function render() {
   document.documentElement.style.setProperty('--accent',themes[state.settings.theme])
   for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.textContent===state.settings.theme))
@@ -195,6 +229,7 @@ function render() {
   $('#toggleTotals').classList.toggle('masked',hidden)
   $('#monthTotals').hidden=hidden
   renderChips()
+  renderPayments()
   const enabled=state.settings.enabled, current=f.currency.value
   for(const select of [f.currency,$('#defaultCurrency')]) select.replaceChildren(...enabled.map(c=>new Option(c,c)))
   f.currency.value=enabled.includes(current)?current:state.settings.currency
@@ -265,16 +300,22 @@ function renderRecords() {
     item.append(node('small',currency),node('strong',decimal(totals.get(currency),currency)))
     return item
   }))
-  const groups=groupExpenses({expenses:visibleRecords,categories:state.categories},view,query)
+  const groups=groupExpenses({expenses:visibleRecords,categories:state.categories,paymentTypes:state.paymentTypes},view,query)
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
-  const fullGroups=searching ? new Map(groupExpenses({expenses:visibleRecords,categories:state.categories},view)) : null
+  const fullGroups=searching ? new Map(groupExpenses({expenses:visibleRecords,categories:state.categories,paymentTypes:state.paymentTypes},view)) : null
   const sections=groups.map(([key,expenses])=>{
     const fullGroup=fullGroups?.get(key) ?? expenses
     const byDate=view==='day'
-    const categoryId=expenses[0].categoryId
-    const label=byDate?dayLabel(key,searching || pendingOnly || !calendar):names.get(categoryId)
-    const groupId=byDate?'date:'+key:'category:'+categoryId
-    return ledgerGroup(groupId,label,expenses,names,searching,fullGroup,!byDate)
+    const first=expenses[0], paymentView=view==='payment'
+    const label=byDate?dayLabel(key,searching || pendingOnly || !calendar):paymentView?key:names.get(first.categoryId)
+    const groupId=byDate?'date:'+key:view+':'+(paymentView?first.paymentId:first.categoryId)
+    const group=ledgerGroup(groupId,label,expenses,names,searching,fullGroup,!byDate)
+    const payment=paymentView && paymentsById.get(first.paymentId)
+    if(payment) {
+      const title=group.querySelector('summary>span:first-of-type')
+      title.classList.add('payment-heading'); title.style.setProperty('--payment',payment.color)
+    }
+    return group
   })
   const empty=visibleRecords.length?'No matching expenses.':pendingOnly?'No pending claims.':'No expenses in this period.'
   $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
@@ -302,12 +343,16 @@ function revealDelete(row,show) {
   }
 }
 function expenseRow(e,categoryName,showDate=true) {
+  const payment=paymentsById.get(e.paymentId), view=$('#viewBy').value
   const row=node('div'), face=node('button'), info=node('span'), del=node('button','Delete')
   const value=e.currency+' '+decimal(e.amount,e.currency)
   row.className='record-item'; face.className='record-face'; del.className='delete-record'
   del.hidden=true
-  face.setAttribute('aria-label','Edit '+e.name+', '+value+', '+e.date)
-  info.append(node('span',e.name),node('small',[showDate?e.date:null,e.time,categoryName].filter(Boolean).join(' · ')))
+  face.setAttribute('aria-label',['Edit '+e.name,value,e.date,payment?.name].filter(Boolean).join(', '))
+  if(payment && view!=='payment') {face.classList.add('has-payment');face.style.setProperty('--payment',payment.color)}
+  const meta=node('small',[showDate?e.date:null,e.time,view==='category'?null:categoryName,e.note.trim()].filter(Boolean).join(' · '))
+  meta.className='record-meta'
+  info.append(node('span',e.name),meta)
   if(e.claim) {
     const pending=e.claim.received===null
     const label=pending?'Pending claim':'Claimed'
@@ -340,6 +385,7 @@ function expenseRow(e,categoryName,showDate=true) {
   on(del,'click',()=>deleteRecord(e))
   row.append(del,face); return row
 }
+$('#chartGroup').addEventListener('change',renderRecords)
 let chartCurrency=''
 $('#chartCurrency').addEventListener('change',e=>{chartCurrency=e.target.value; renderRecords()})
 const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7','#ba5346','#487a91']
@@ -367,26 +413,31 @@ function renderAnalytics(records,totals) {
   const code=codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0]
   const select=$('#chartCurrency')
   select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=code
-  const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
+  const mode=$('#chartGroup').value, byPayment=mode==='payment'
+  const field=byPayment?'paymentId':'categoryId'
+  const names=byPayment?new Map(state.paymentTypes.map(p=>[p.id,p.name])):new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
+  names.set(null,'Unspecified')
+  $('#categorySummary').setAttribute('aria-label','Spending by '+(byPayment?'payment type':'category'))
   const expanded=new Set([...$('#categorySummary').querySelectorAll('details[open]')].map(d=>d.dataset.key))
-  const slices=categoryBreakdown(records,code), stops=[], rows=[]
-  const groups=new Map(groupExpenses({expenses:records.filter(e=>e.currency===code),categories:state.categories},'category').map(([,items])=>[items[0].categoryId,items]))
-  const colors=categoryColors(state.categories)
+  const slices=spendingBreakdown(records,code,field), stops=[], rows=[]
+  const groups=new Map(groupExpenses({expenses:records.filter(e=>e.currency===code),categories:state.categories,paymentTypes:state.paymentTypes},mode).map(([,items])=>[items[0][field],items]))
+  const colors=byPayment?new Map(state.paymentTypes.map(p=>[p.id,p.color])):categoryColors(state.categories)
+  colors.set(null,'#788187')
   let start=0
   for(const slice of slices){
-    const color=colors.get(slice.categoryId)
+    const color=colors.get(slice.id)
     const end=start+slice.percent
     const gap=slices.length>1?Math.min(0.22,slice.percent/6):0
     stops.push(color+' '+start+'% '+(end-gap)+'%')
     if(gap) stops.push('white '+(end-gap)+'% '+end+'%')
     start=end
-    const row=node('li'), label=node('span',names.get(slice.categoryId)), value=node('span')
+    const row=node('li'), label=node('span',names.get(slice.id)), value=node('span')
     row.style.setProperty('--slice',color)
     if(!state.settings.totalsHidden) value.append(node('b',code+' '+decimal(slice.amount,code)))
     const percent=slice.percent<0.1?'<0.1':String(Number(slice.percent.toFixed(1)))
     value.append(node('small',percent+'%'))
-    const details=node('details'), summary=node('summary'), purchases=groups.get(slice.categoryId)
-    const key=range.start+'/'+range.end+'/'+code+'/'+slice.categoryId
+    const details=node('details'), summary=node('summary'), purchases=groups.get(slice.id)
+    const key=range.start+'/'+range.end+'/'+code+'/'+mode+'/'+slice.id
     details.dataset.key=key
     details.open=expanded.has(key)
     label.append(node('small',purchases.length+(purchases.length===1?' expense':' expenses')))
@@ -395,6 +446,7 @@ function renderAnalytics(records,totals) {
       const purchase=node('div'), info=node('span',e.name)
       purchase.className='analytics-purchase'
       info.append(node('small',[e.date,e.time].filter(Boolean).join(' · ')))
+      if(byPayment && e.claim?.received) info.append(node('small','Paid '+code+' '+decimal(e.amount,code)))
       purchase.append(info,node('span',code+' '+decimal(netExpense(e),code)))
       details.append(purchase)
     }
@@ -508,7 +560,7 @@ on($('#enableCurrency'),'submit',async e=>{
 on(form,'submit',async()=>{
   const values=Object.fromEntries(new FormData(form)), original=editing
   const chosen=values.category==='+'?category(values.newCategory,values.newEmoji):null
-  const record={version:3,id:original?.id ?? id(),name:values.name.trim(),
+  const record={version:4,paymentId:values.payment || null,id:original?.id ?? id(),name:values.name.trim(),
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
   record.claim=readClaim(values,record.amount)

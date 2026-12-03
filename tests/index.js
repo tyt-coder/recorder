@@ -13,7 +13,7 @@ test('minor units preserve precision for zero, two and three digits',()=>{
 function fixture(){
   const data=initial()
   data.settings.enabled.push('USD')
-  data.expenses.push({version:3,claim:null,time:'12:45',id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
+  data.expenses.push({version:4,paymentId:null,claim:null,time:'12:45',id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
   return data
 }
 test('full backup restores every field and rejects invalid records',()=>{
@@ -82,7 +82,7 @@ test('legacy ledger migrates with original IDs, currency preferences and unknown
   const result=restore(JSON.stringify(data))
   assert.deepEqual(result.settings.enabled,['MYR','SGD','JPY','USD'])
   assert.equal(result.settings.currency,'JPY')
-  assert.deepEqual(result.expenses[0],{...data.expenses[0],version:3,claim:null,time:''})
+  assert.deepEqual(result.expenses[0],{...data.expenses[0],version:4,paymentId:null,claim:null,time:''})
   assert.equal(result.categories[0].id,data.categories[0].id)
   result.categories[0].emoji='🍲';result.expenses[0].time='00:05'
   assert.deepEqual(restore(JSON.stringify(result)),result)
@@ -107,7 +107,7 @@ test('v2 backups gain appearance defaults and preserve theme and privacy on rest
   delete data.settings.theme
   delete data.settings.totalsHidden
   const updated=restore(JSON.stringify(data))
-  assert.deepEqual(updated.expenses,data.expenses.map(e=>({...e,version:3,claim:null})))
+  assert.deepEqual(updated.expenses,data.expenses.map(e=>({...e,version:4,paymentId:null,claim:null})))
   assert.equal(updated.settings.theme,'Teal')
   assert.equal(updated.settings.totalsHidden,false)
   updated.settings.theme='Indigo'; updated.settings.totalsHidden=true
@@ -176,8 +176,8 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,5)
-  assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:3,claim:null})
+  assert.equal(upgraded.version,6)
+  assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:4,paymentId:null,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
   assert.equal(copy.expenses[0].amount,old.expenses[0].amount)
@@ -185,7 +185,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
 
 test('migrates an ambiguous export date without treating it as a JSON backup',()=>{
   const old=fixture()
-  old.version=4; old.settings.version=3; old.settings.lastExport=12345
+  old.version=4; old.settings.version=3; old.expenses[0].version=3; old.settings.lastExport=12345
   delete old.settings.lastBackup
   const restored=restore(JSON.stringify(old))
   assert.equal(initial().settings.lastBackup,null)
@@ -212,4 +212,28 @@ test('custom comparisons use adjacent equal-length periods and net same-currency
     {...entry('2024-03-01',100),claim:{received:15}},entry('2024-03-02',5),entry('2024-03-02',999,'SGD'),entry('2024-03-03',999)]
   assert.deepEqual(compareRange(expenses,range,'MYR','2024-03-01'),{difference:40n,partial:false,hasPrior:true})
   assert.equal(compareRange(expenses,calendarMonth('2024-03'),'MYR','2024-03-01').partial,true)
+})
+
+import {spendingBreakdown} from '../src/lib/ledger.js'
+test('payment migration, backup and CSV preserve ledger compatibility',()=>{
+  const old=fixture()
+  old.version=5;old.settings.version=4;old.expenses[0].version=3
+  delete old.settings.defaultPayment;delete old.paymentTypes;delete old.expenses[0].paymentId
+  const data=restore(JSON.stringify(old))
+  assert.equal(data.expenses[0].paymentId,null)
+  assert.equal(data.settings.defaultPayment,null)
+  const card=data.paymentTypes.find(p=>p.name==='Credit card')
+  data.expenses[0].paymentId=data.settings.defaultPayment=card.id
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  assert.equal(importCSV(initial(),csv(data)).expenses[0].paymentId,null)
+  data.expenses[0].paymentId='missing'
+  assert.throws(()=>validate(data))
+})
+test('payment groups include unspecified purchases and use reimbursed net spending per currency',()=>{
+  const data=fixture(), e=data.expenses[0], cash=data.paymentTypes[0]
+  data.expenses.push({...e,id:'b',paymentId:cash.id,claim:{mode:'partial',expected:299,received:299}},
+    {...e,id:'c',currency:'MYR',paymentId:cash.id})
+  assert.deepEqual(groupExpenses(data,'payment').map(([key,items])=>[key,items.length]),[['Cash',2],['Unspecified',1]])
+  const amounts=spendingBreakdown(data.expenses,'USD','paymentId')
+  assert.deepEqual(amounts.map(s=>[s.id,s.amount]),[[null,1299n],[cash.id,1000n]])
 })

@@ -1,16 +1,17 @@
 export function groupExpenses(data, view, search = '') {
   const names = new Map(data.categories.map(c => [c.id, c.name]))
+  const payments=new Map((data.paymentTypes ?? []).map(p=>[p.id,p.name]))
   const query = search.trim().toLocaleLowerCase()
   const groups = new Map()
   const newestFirst = data.expenses.slice().reverse().sort((a,b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
   for (const expense of newestFirst) {
     const category = names.get(expense.categoryId)
     if (query && ![expense.name, expense.note, category].some(value => value.toLocaleLowerCase().includes(query))) continue
-    const key = view === 'category' ? category : view === 'day' ? expense.date : expense.date.slice(0,7)
+    const key = view === 'payment' ? payments.get(expense.paymentId) ?? 'Unspecified' : view === 'category' ? category : view === 'day' ? expense.date : expense.date.slice(0,7)
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key).push(expense)
   }
-  return view === 'category' ? [...groups].sort(([a],[b]) => a.localeCompare(b)) : [...groups]
+  return (view === 'category' || view === 'payment') ? [...groups].sort(([a],[b]) => a.localeCompare(b)) : [...groups]
 }
 
 export function shiftMonth(month, step) {
@@ -35,17 +36,20 @@ export function currencyTotals(records) {
 }
 
 export function categoryBreakdown(records,currency) {
+  return spendingBreakdown(records,currency,"categoryId").map(({id:categoryId,...slice})=>({categoryId,...slice}))
+}
+export function spendingBreakdown(records,currency,field) {
   const amounts=new Map()
   let total=0n
   for(const e of records) {
     if(e.currency!==currency) continue
     const amount=BigInt(netExpense(e))
     if(amount===0n) continue
-    amounts.set(e.categoryId,(amounts.get(e.categoryId) ?? 0n)+amount)
+    amounts.set(e[field],(amounts.get(e[field]) ?? 0n)+amount)
     total+=amount
   }
-  return [...amounts].map(([categoryId,amount])=>({
-    categoryId, amount, percent:Number(amount)/Number(total)*100
+  return [...amounts].map(([id,amount])=>({
+    id, amount, percent:Number(amount)/Number(total)*100
   })).sort((a,b)=>a.amount===b.amount?0:a.amount>b.amount?-1:1)
 }
 
