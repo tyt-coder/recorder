@@ -430,11 +430,30 @@ function categoryRow(c) {
   })
   return row
 }
+async function refreshStorageInfo() {
+  const storage=navigator.storage
+  const [estimate,persistence]=await Promise.allSettled([
+    Promise.resolve().then(()=>storage?.estimate?.()),
+    Promise.resolve().then(()=>storage?.persisted?.())
+  ])
+  const bytes=estimate.value?.usage
+  let usage='Usage unavailable'
+  if(Number.isFinite(bytes) && bytes>=0) {
+    const units=['B','KB','MB','GB','TB']
+    let size=bytes, unit=0
+    while(size>=1000 && unit<units.length-1){size/=1000; unit++}
+    usage='About '+size.toLocaleString(undefined,{maximumFractionDigits:1})+' '+units[unit]+' used'
+  }
+  const granted=persistence.value
+  const status=granted===true?'granted':granted===false?'not granted':'unknown'
+  $('#storageInfo').textContent=usage+' · Persistent storage '+status
+}
 for(const btn of document.querySelectorAll('.tab')) on(btn,'click',()=>{
   for(const tab of document.querySelectorAll('.tab')){
     const active=tab===btn
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')
     $('#'+tab.dataset.page).hidden=!active
+    if(active && tab.dataset.page==='settings') refreshStorageInfo()
   }
 })
 on($('#enableCurrency'),'submit',async e=>{
