@@ -2,12 +2,12 @@ import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
-import {groupExpenses,monthlyLedger,shiftMonth,nameSuggestions,currencyTotals,netExpense,categoryBreakdown,spendingComparison} from '../lib/ledger.js'
+import {groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,categoryBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 const editor=$('#editor')
-let selectedMonth=localDate().slice(0,7)
+let range=calendarMonth(localDate().slice(0,7))
 let state, timer, editing
 const categoryLabel = c => [c.emoji,c.name].filter(Boolean).join(' ')
 function syncClaimFields() {
@@ -45,6 +45,7 @@ function readClaim(values,gross) {
 }
 const pendingFilter=$('#pendingFilter')
 on(pendingFilter,'click',()=>{
+  $('#filterScope').value='all'
   pendingFilter.setAttribute('aria-pressed',String(pendingFilter.getAttribute('aria-pressed')!=='true'))
   renderRecords()
 })
@@ -239,17 +240,25 @@ function ledgerGroup(groupId,label,expenses,names,searching,fullGroup,showDate) 
 function renderRecords() {
   if(!state) return
   const view=$('#viewBy').value, query=$('#search').value
-  const {records,totals}=monthlyLedger(state.expenses,selectedMonth)
-  $('#monthLabel').textContent=monthFormat.format(new Date(selectedMonth+'-01T00:00:00Z'))
-  $('#prevMonth').disabled=selectedMonth==='0000-01'
-  $('#nextMonth').disabled=selectedMonth==='9999-12'
+  const records=state.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
+  const calendar=range.kind==='month'
+  const label=calendar?monthFormat.format(new Date(range.start+'T00:00:00Z')):range.start+' – '+range.end
+  $('#monthLabel').textContent=label
+  for(const id of ['#prevMonth','#nextMonth','#analyticsPrev','#analyticsNext']) $(id).hidden=!calendar
+  $('#prevMonth').disabled=range.start==='0000-01-01'
+  $('#nextMonth').disabled=range.end==='9999-12-31'
   renderAnalytics(records.filter(e=>netExpense(e)>0),new Map([...totals].filter(([,n])=>n>0n)))
   const pending=state.expenses.filter(e=>e.claim?.received===null)
   const pendingOnly=pendingFilter.getAttribute('aria-pressed')==='true'
   pendingFilter.hidden=!pending.length && !pendingOnly
-  pendingFilter.textContent='Pending claims ('+pending.length+') · All months'
+  pendingFilter.textContent='Pending claims ('+pending.length+')'
   const searching=Boolean(query.trim())
-  const visibleRecords=pendingOnly?pending:searching?state.expenses:records
+  const filtering=searching || pendingOnly
+  $('#scopeLabel').hidden=!filtering
+  if(!filtering) $('#filterScope').value='all'
+  $('#filterScope').options[1].textContent=label
+  const source=filtering && $('#filterScope').value==='all'?state.expenses:records
+  const visibleRecords=pendingOnly?source.filter(e=>e.claim?.received===null):source
   if(!totals.size) totals.set(state.settings.currency,0n)
   $('#monthTotals').replaceChildren(...[...totals.keys()].sort().map(currency=>{
     const item=node('div')
@@ -263,11 +272,11 @@ function renderRecords() {
     const fullGroup=fullGroups?.get(key) ?? expenses
     const byDate=view==='day'
     const categoryId=expenses[0].categoryId
-    const label=byDate?dayLabel(key,searching || pendingOnly):names.get(categoryId)
+    const label=byDate?dayLabel(key,searching || pendingOnly || !calendar):names.get(categoryId)
     const groupId=byDate?'date:'+key:'category:'+categoryId
     return ledgerGroup(groupId,label,expenses,names,searching,fullGroup,!byDate)
   })
-  const empty=visibleRecords.length?'No matching expenses.':pendingOnly?'No pending claims.':'No expenses this month.'
+  const empty=visibleRecords.length?'No matching expenses.':pendingOnly?'No pending claims.':'No expenses in this period.'
   $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
 }
 async function deleteRecord(e) {
@@ -338,8 +347,8 @@ function categoryColors(categories) {
   return new Map(categories.map((c,i)=>[c.id,chartPalette[i] ?? 'hsl('+Math.round(i*137.508)%360+' 56% '+(i%2?42:56)+'%)']))
 }
 function comparisonText(code) {
-  const {difference,hasPrior,partial}=spendingComparison(state.expenses,selectedMonth,code,localDate())
-  const period=partial?'the same period last month':'the previous month'
+  const {difference,hasPrior,partial}=compareRange(state.expenses,range,code,localDate())
+  const period=range.kind!=='month'?'the preceding period':partial?'the same period last month':'the previous month'
   if(!hasPrior) return 'No '+code+' expenses recorded for '+period+'.'
   if(difference===0n) return 'Same spending as '+period
   const change=decimal(difference<0n?-difference:difference,code)
@@ -353,7 +362,7 @@ function renderAnalytics(records,totals) {
   $('#analyticsEmpty').hidden=!!codes.length
   $('#breakdown').hidden=!codes.length
   $('#currencyFilter').hidden=codes.length<2
-  $('#analyticsEmpty').textContent=state.expenses.some(e=>e.date.startsWith(selectedMonth))?'No spending after reimbursements this month.':'No expenses this month.'
+  $('#analyticsEmpty').textContent=state.expenses.some(e=>withinRange(e.date,range))?'No spending after reimbursements in this period.':'No expenses in this period.'
   if(!codes.length) return
   const code=codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0]
   const select=$('#chartCurrency')
@@ -377,7 +386,7 @@ function renderAnalytics(records,totals) {
     const percent=slice.percent<0.1?'<0.1':String(Number(slice.percent.toFixed(1)))
     value.append(node('small',percent+'%'))
     const details=node('details'), summary=node('summary'), purchases=groups.get(slice.categoryId)
-    const key=selectedMonth+'/'+code+'/'+slice.categoryId
+    const key=range.start+'/'+range.end+'/'+code+'/'+slice.categoryId
     details.dataset.key=key
     details.open=expanded.has(key)
     label.append(node('small',purchases.length+(purchases.length===1?' expense':' expenses')))
@@ -397,9 +406,44 @@ function renderAnalytics(records,totals) {
   $('#chartComparison').textContent=state.settings.totalsHidden?'':comparisonText(code)
   $('#chartTotal').textContent=state.settings.totalsHidden?code:'Total spent · '+code+' '+decimal(totals.get(code),code)
 }
+const rangeForm=$('#rangeForm'), fields=rangeForm.elements
+function showRangeDates() {
+  const custom=fields.preset.value==='custom'
+  $('#rangeDates').hidden=!custom
+  fields.from.disabled=fields.through.disabled=!custom
+}
+function openRangePicker() {
+  const month=localDate().slice(0,7)
+  fields.preset.value=range.kind==='rolling'?'rolling':
+    range.kind==='month' && range.start.startsWith(month)?'this':
+    range.kind==='month' && range.start.startsWith(shiftMonth(month,-1))?'last':'custom'
+  fields.from.value=range.start; fields.through.value=range.end
+  fields.through.setCustomValidity('')
+  showRangeDates(); $('#rangeDialog').showModal()
+}
+for(const label of ['#monthLabel','#analyticsMonth']) on($(label),'click',openRangePicker)
+fields.preset.addEventListener('change',()=>{fields.through.setCustomValidity('');showRangeDates()})
+rangeForm.addEventListener('input',()=>fields.through.setCustomValidity(''))
+on($('#cancelRange'),'click',()=>$('#rangeDialog').close())
+on(rangeForm,'submit',()=>{
+  const today=localDate(), month=today.slice(0,7)
+  switch(fields.preset.value) {
+    case 'this': range=calendarMonth(month); break
+    case 'last': range=calendarMonth(shiftMonth(month,-1)); break
+    case 'rolling': range=lastThirtyDays(today); break
+    case 'custom':
+      if(fields.from.value>fields.through.value) {
+        fields.through.setCustomValidity('End date must be on or after the start date.')
+        fields.through.reportValidity(); return
+      }
+      range={kind:'custom',start:fields.from.value,end:fields.through.value}; break
+  }
+  $('#rangeDialog').close(); renderRecords()
+})
+$('#filterScope').addEventListener('change',renderRecords)
 for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1],['#analyticsPrev',-1],['#analyticsNext',1]]) {
   $(button).addEventListener('click',()=>{
-    selectedMonth=shiftMonth(selectedMonth,step)
+    range=calendarMonth(shiftMonth(range.start.slice(0,7),step))
     renderRecords()
   })
 }
@@ -479,7 +523,7 @@ on(form,'submit',async()=>{
     data.expenses[index]=record
   })
   editor.close(); openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
-  selectedMonth=record.date.slice(0,7); resetEntry()
+  resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
   notice(original?'Changes saved.':'Expense saved.')
 })

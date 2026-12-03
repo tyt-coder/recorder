@@ -165,3 +165,5 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 #versionHistory summary {padding:6px 0;color:var(--accent)}
 #versionHistory ul {list-style:none;margin:0;padding:0}
 #versionHistory li {padding:6px 0;border-top:1px solid var(--line)}
+
+.month-picker .range-label {width:auto;height:auto;min-height:44px;font:inherit;color:inherit;padding:4px;max-width:100%;white-space:normal}.range-label::after{content:"⌄";font-size:14px;margin-left:5px;color:var(--muted)}.month-picker h2{min-width:0}#scopeLabel {margin-top:8px}#rangeDialog {width:min(420px,94vw);border:1px solid var(--line);border-radius:16px;color:var(--ink);padding:22px}#rangeDialog h2{margin:0}#rangeDialog::backdrop{background:#17212b60}

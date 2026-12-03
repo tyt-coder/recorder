@@ -83,3 +83,32 @@ export function spendingComparison(expenses,month,currency,today) {
   }
   return {difference:current-prior,hasPrior,partial}
 }
+
+const dayMilliseconds=86400000
+function dayNumber(date) {return Date.parse(date+'T00:00:00Z')/dayMilliseconds}
+function dateFromDay(day) {return new Date(day*dayMilliseconds).toISOString().split('T')[0]}
+
+export function calendarMonth(month) {
+  const start=month+'-01', end=new Date(start+'T00:00:00Z')
+  end.setUTCMonth(end.getUTCMonth()+1,0)
+  return {kind:'month',start,end:end.toISOString().split('T')[0]}
+}
+
+export function lastThirtyDays(today) {
+  return {kind:'rolling',start:dateFromDay(dayNumber(today)-29),end:today}
+}
+
+export const withinRange=(date,range)=>date>=range.start && date<=range.end
+
+export function compareRange(expenses,range,currency,today) {
+  if(range.kind==='month') return spendingComparison(expenses,range.start.slice(0,7),currency,today)
+  const first=dayNumber(range.start), length=dayNumber(range.end)-first+1
+  let difference=0n, hasPrior=false
+  for(const e of expenses) {
+    if(e.currency!==currency) continue
+    const day=dayNumber(e.date)
+    if(day>=first && day<first+length) difference+=BigInt(netExpense(e))
+    if(day>=first-length && day<first) {difference-=BigInt(netExpense(e)); hasPrior=true}
+  }
+  return {difference,hasPrior,partial:false}
+}

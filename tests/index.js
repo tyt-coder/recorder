@@ -196,3 +196,20 @@ test('migrates an ambiguous export date without treating it as a JSON backup',()
   restored.settings.lastBackup='yesterday'
   assert.throws(()=>validate(restored))
 })
+
+import {calendarMonth,lastThirtyDays,withinRange,compareRange} from '../src/lib/ledger.js'
+test('range presets include both endpoints across months and years',()=>{
+  assert.deepEqual(calendarMonth('2024-02'),{kind:'month',start:'2024-02-01',end:'2024-02-29'})
+  const range=lastThirtyDays('2026-01-05')
+  assert.equal(range.start,'2025-12-07')
+  for(const date of [range.start,range.end]) assert.ok(withinRange(date,range))
+  for(const date of ['2025-12-06','2026-01-06']) assert.ok(!withinRange(date,range))
+})
+test('custom comparisons use adjacent equal-length periods and net same-currency amounts',()=>{
+  const range={kind:'custom',start:'2024-03-01',end:'2024-03-02'}
+  const entry=(date,amount,currency='MYR')=>({date,amount,currency})
+  const expenses=[entry('2024-02-27',999),entry('2024-02-28',20),entry('2024-02-29',30),
+    {...entry('2024-03-01',100),claim:{received:15}},entry('2024-03-02',5),entry('2024-03-02',999,'SGD'),entry('2024-03-03',999)]
+  assert.deepEqual(compareRange(expenses,range,'MYR','2024-03-01'),{difference:40n,partial:false,hasPrior:true})
+  assert.equal(compareRange(expenses,calendarMonth('2024-03'),'MYR','2024-03-01').partial,true)
+})
