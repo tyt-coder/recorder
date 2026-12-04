@@ -62,7 +62,7 @@ export function nameSuggestions(expenses, input) {
   const names=new Map()
   for(const e of matches) {
     const key=e.name.trim().toLocaleLowerCase()
-    if(!names.has(key)) names.set(key,{key,name:e.name.trim(),amount:e.amount,currency:e.currency,count:0,categories:new Map()})
+    if(!names.has(key)) names.set(key,{key,name:e.name.trim(),amount:e.amount,currency:e.currency,paymentId:e.paymentId ?? null,count:0,categories:new Map()})
     const item=names.get(key)
     item.count++
     item.categories.set(e.categoryId,(item.categories.get(e.categoryId) ?? 0)+1)
@@ -70,7 +70,7 @@ export function nameSuggestions(expenses, input) {
   const rank=key=>key===query?0:key.startsWith(query)?1:2
   return [...names.values()].sort((a,b)=>rank(a.key)-rank(b.key) || b.count-a.count)
     .slice(0,4).map(item=>({
-      name:item.name,amount:item.amount,currency:item.currency,categoryId:[...item.categories].sort((a,b)=>b[1]-a[1])[0][0]
+      name:item.name,amount:item.amount,currency:item.currency,paymentId:item.paymentId,categoryId:[...item.categories].sort((a,b)=>b[1]-a[1])[0][0]
     }))
 }
 

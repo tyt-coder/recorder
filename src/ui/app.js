@@ -158,10 +158,12 @@ f.name.addEventListener('input',()=>{
       f.name.value=choice.name; f.category.value=c.id
       showCategoryField()
       const value=decimal(choice.amount,choice.currency)
-      const reuse=node('button','Use last amount · '+choice.currency+' '+value)
+      const payment=state.paymentTypes.find(type=>type.id===choice.paymentId)
+      const reuse=node('button','Use last · '+choice.currency+' '+value+(payment?' · '+payment.name:''))
       reuse.type='button'
       on(reuse,'click',()=>{
         f.amount.value=value; f.currency.value=choice.currency
+        if(payment) f.payment.value=payment.id
         $('#suggestions').replaceChildren()
       })
       $('#suggestions').replaceChildren(reuse)

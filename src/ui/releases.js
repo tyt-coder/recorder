@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [46,"2026-12-04","Compact portrait expense editor and reuse of the last amount and payment type"],
   [45,"2026-12-04","Native iOS Financial theme follows system appearance"],
   [44,"2026-12-04","Added Graphite & Mint dark theme"],
   [43,"2026-12-04","Simplified theme picker to three palettes"],
