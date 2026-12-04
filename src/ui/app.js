@@ -1,6 +1,6 @@
 import {releases} from './releases.js'
 import {update} from '../db.js'
-import {amount,category,check,currencies,paymentType,themes,decimal,id,initial,localDate} from '../lib/model.js'
+import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
 import {groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
@@ -189,6 +189,7 @@ for(const release of releases) {
   item.append(node('span',formatRelease(release)),node('small',release[2]))
   $('#versionHistory ul').append(item)
 }
+$('#paymentColors').replaceChildren(...paymentColors.map(color=>new Option(color,color)))
 let paymentsById=new Map()
 function renderPayments() {
   paymentsById=new Map(state.paymentTypes.map(p=>[p.id,p]))
@@ -199,16 +200,19 @@ function renderPayments() {
   f.payment.value=selected
   $('#defaultPayment').value=state.settings.defaultPayment ?? ''
   $('#paymentTypes').replaceChildren(...state.paymentTypes.map(p=>{
-    const row=node('div'), input=node('input'), rename=node('button','Rename')
-    row.className='payment-setting'; row.style.setProperty('--payment',p.color)
+    const row=node('div'), input=node('input'), color=node('input'), apply=node('button','Save')
+    row.className='payment-setting'
+    color.type='color'; color.value=p.color; color.setAttribute('list','paymentColors')
+    color.setAttribute('aria-label','Color for '+p.name)
     input.value=p.name; input.setAttribute('aria-label','Payment name for '+p.name)
-    on(rename,'click',async()=>{
-      const name=input.value.trim()
-      if(name===p.name || !confirm('Rename '+p.name+' to '+name+'?')) return
+    on(apply,'click',async()=>{
+      const name=input.value.trim(), chosen=color.value
+      if(name===p.name && chosen===p.color) return
+      if(!confirm('Save changes to '+p.name+'?')) return
       await save(data=>{const item=data.paymentTypes.find(type=>type.id===p.id)
-        check(item,'Payment type no longer exists.'); item.name=name})
+        check(item,'Payment type no longer exists.'); item.name=name; item.color=chosen})
     })
-    row.append(input,rename); return row
+    row.append(color,input,apply); return row
   }))
 }
 on($('#addPayment'),'submit',async e=>{

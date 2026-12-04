@@ -170,10 +170,12 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 
 .record-meta {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .record-face>b {flex-shrink:0}
-.record-face.has-payment::before,.payment-heading::before,.payment-setting::before {content:"";width:3px;height:20px;border-radius:3px;background:var(--payment)}
+.record-face.has-payment::before,.payment-heading::before {content:"";width:3px;height:20px;border-radius:3px;background:var(--payment)}
 .record-face.has-payment::before {position:absolute;left:0;top:50%;transform:translateY(-50%)}
 .payment-heading {display:flex;align-items:center;gap:6px}
-.payment-setting {display:grid;grid-template-columns:3px minmax(0,1fr) auto;align-items:center;gap:9px;margin:8px 0}
+.payment-setting {display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:9px;margin:8px 0}
 #chartGroup {display:inline-block;width:auto;color:var(--accent);font:inherit;padding:4px 8px}
 .day-records .record-face.has-payment { padding-left: 12px; }
 .record-face.has-payment::before { left: 0; top: 10px; bottom: 10px; height: auto; width: 4px; transform: none; border-radius: 999px; opacity: .9; }
+
+.payment-setting input[type=color] {width:44px;height:44px;padding:5px;cursor:pointer;border-radius:10px}

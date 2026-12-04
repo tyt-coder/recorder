@@ -30,9 +30,9 @@ export const themes = {
   "Indigo": "#494d99"
 }
 const appearance = {theme:'Teal', totalsHidden:false}
+export const paymentColors=['#126039','#064ca0','#89256f','#a84b00','#006e80','#ac2537','#696000']
 export function paymentType(name,index) {
-  const colors=['#257859','#3269a8','#8251a3','#a76225','#177b83','#b34b66','#737b20']
-  return {version:1,id:id(),name:name.trim(),color:colors[index] ?? customPaymentColor(index)}
+  return {version:1,id:id(),name:name.trim(),color:paymentColors[index] ?? customPaymentColor(index)}
 }
 function customPaymentColor(index) {
   const n=Math.imul(index+1,2654435761) >>> 0
