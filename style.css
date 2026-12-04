@@ -179,3 +179,18 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .record-face.has-payment::before { left: 0; top: 10px; bottom: 10px; height: auto; width: 4px; transform: none; border-radius: 999px; opacity: .9; }
 
 .payment-setting input[type=color] {width:44px;height:44px;padding:5px;cursor:pointer;border-radius:10px}
+
+/* Ivory surfaces carry the layout. Cobalt and gold mark actions and totals. */
+:root[data-theme="Ivory & Cobalt"] {
+  --page:#faf7f0; --ink:#272923; --muted:#5c5a52;
+  --wash:#f5f1e8; --tint:#eee8db; --line:#dbd6c9;
+  --gold:#f6c324;
+}
+[data-theme="Ivory & Cobalt"] :is(header,.bottom-nav,#editor,#rangeDialog,.monthly,.analytics-card,#settings article) {
+  background:var(--page);
+}
+[data-theme="Ivory & Cobalt"] :is(header,.mark,#versionHistory summary,.claim-note) {color:var(--ink)}
+[data-theme="Ivory & Cobalt"] .bottom-nav .tab[aria-current] {background:var(--accent);color:white}
+[data-theme="Ivory & Cobalt"] #addRecord {background:var(--gold);color:var(--ink)}
+[data-theme="Ivory & Cobalt"] #chartTotal {color:var(--accent)}
+[data-theme="Ivory & Cobalt"] #reminder {background:var(--wash)}

@@ -175,7 +175,9 @@ function showCategoryField() {
   f.newCategory.required=!$('#inlineCat').hidden
 }
 for(const [name,color] of Object.entries(themes)) {
-  const button=node('button',name)
+  const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
+  const button=node('button',label)
+  button.dataset.themeKey=name
   button.style.setProperty('--swatch',color)
   on(button,'click',()=>save(data=>{data.settings.theme=name}))
   $('#themes').append(button)
@@ -226,8 +228,10 @@ on($('#defaultPayment'),'change',async e=>{
   await save(data=>{data.settings.defaultPayment=selected})
 })
 function render() {
+  document.documentElement.dataset.theme=state.settings.theme
+  document.querySelector('meta[name=theme-color]').content=state.settings.theme==='Ivory & Cobalt'?'#faf7f0':'#ffffff'
   document.documentElement.style.setProperty('--accent',themes[state.settings.theme])
-  for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.textContent===state.settings.theme))
+  for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.dataset.themeKey===state.settings.theme))
   const hidden=state.settings.totalsHidden
   $('#toggleTotals').setAttribute('aria-label',hidden?'Show totals':'Hide totals')
   $('#toggleTotals').classList.toggle('masked',hidden)

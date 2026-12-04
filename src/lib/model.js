@@ -22,6 +22,7 @@ export function category(name,emoji='') { return {version:2,id:id(),name:name.tr
 export const themes = {
   "Teal": "#086d70",
   "Blue": "#275da4",
+  "Ivory & Cobalt": "#1a429a",
   "Rose": "#a33862",
   "Lavender": "#7244a3",
   "Amber": "#8a560c",
