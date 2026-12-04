@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [43,"2026-12-04","Simplified theme picker to three palettes"],
   [42,"2026-12-04","Ivory & Cobalt palette and original Teal and Blue theme labels"],
   [41,"2026-12-04","Editable payment colors and a higher-contrast palette"],
   [40,"2026-12-03","Minor UI fix"],

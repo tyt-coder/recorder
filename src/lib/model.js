@@ -22,14 +22,9 @@ export function category(name,emoji='') { return {version:2,id:id(),name:name.tr
 export const themes = {
   "Teal": "#086d70",
   "Blue": "#275da4",
-  "Ivory & Cobalt": "#1a429a",
-  "Rose": "#a33862",
-  "Lavender": "#7244a3",
-  "Amber": "#8a560c",
-  "Coral": "#a24430",
-  "Forest": "#35683d",
-  "Indigo": "#494d99"
+  "Ivory & Cobalt": "#1a429a"
 }
+const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo'])
 const appearance = {theme:'Teal', totalsHidden:false}
 export const paymentColors=['#126039','#064ca0','#89256f','#a84b00','#006e80','#ac2537','#696000']
 export function paymentType(name,index) {
@@ -45,6 +40,9 @@ export function initial() {
     settings:{version:5,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
 export function migrate(data) {
+  if (retiredThemes.has(data?.settings?.theme)) {
+    data = {...data,settings:{...data.settings,theme:appearance.theme}}
+  }
   if (data?.version === 5) {
     validateVersion(data,5)
     return validate({...data,version:6,paymentTypes:defaultPayments(),
