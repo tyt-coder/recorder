@@ -227,10 +227,16 @@ on($('#defaultPayment'),'change',async e=>{
   if(!confirm('Change the default payment type for new expenses?')) {renderPayments();return}
   await save(data=>{data.settings.defaultPayment=selected})
 })
+function syncThemeColor() {
+  const root=document.documentElement
+  const canvas=getComputedStyle(root).getPropertyValue('--bg-canvas').trim()
+  document.querySelector('meta[name=theme-color]').content=canvas || ({'Ivory & Cobalt':'#faf7f0','Graphite & Mint':'#171b1d'})[root.dataset.theme] || '#ffffff'
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',syncThemeColor)
 function render() {
   document.documentElement.dataset.theme=state.settings.theme
-  document.querySelector('meta[name=theme-color]').content=state.settings.theme==='Ivory & Cobalt'?'#faf7f0':'#ffffff'
-  document.documentElement.style.setProperty('--accent',themes[state.settings.theme])
+  syncThemeColor()
+  document.documentElement.style.setProperty('--accent',state.settings.theme==='Native iOS Financial'?'var(--accent-primary)':themes[state.settings.theme])
   for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.dataset.themeKey===state.settings.theme))
   const hidden=state.settings.totalsHidden
   $('#toggleTotals').setAttribute('aria-label',hidden?'Show totals':'Hide totals')
@@ -366,7 +372,7 @@ function expenseRow(e,categoryName,showDate=true) {
     const label=pending?'Pending claim':'Claimed'
     const claimAmount=e.currency+' '+decimal(e.claim.received ?? e.claim.expected,e.currency)
     const badge=node('small',label+' · '+claimAmount+(pending?'':' · Paid '+value))
-    badge.className='claim-note'; info.append(badge)
+    badge.className=pending?'claim-note':'claim-note reimbursed'; info.append(badge)
   }
   face.append(info,node('b',e.currency+' '+decimal(netExpense(e),e.currency)))
   let start=null, swiped=false

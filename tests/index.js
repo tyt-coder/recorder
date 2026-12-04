@@ -110,7 +110,7 @@ test('v2 backups gain appearance defaults and preserve theme and privacy on rest
   assert.deepEqual(updated.expenses,data.expenses.map(e=>({...e,version:4,paymentId:null,claim:null})))
   assert.equal(updated.settings.theme,'Teal')
   assert.equal(updated.settings.totalsHidden,false)
-  updated.settings.theme='Blue'; updated.settings.totalsHidden=true
+  updated.settings.theme='Graphite & Mint'; updated.settings.totalsHidden=true
   assert.deepEqual(restore(JSON.stringify(updated)),updated)
   for (const theme of ['Rose','Lavender','Amber','Coral','Forest','Indigo']) {
     const old = {...updated,settings:{...updated.settings,theme}}

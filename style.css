@@ -194,3 +194,56 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 [data-theme="Ivory & Cobalt"] #addRecord {background:var(--gold);color:var(--ink)}
 [data-theme="Ivory & Cobalt"] #chartTotal {color:var(--accent)}
 [data-theme="Ivory & Cobalt"] #reminder {background:var(--wash)}
+
+:root[data-theme="Graphite & Mint"] {
+  color-scheme:dark;
+  --page:#171b1d; --surface:#242a2d; --ink:#edf2ef; --muted:#b4bfb9;
+  --wash:#2b3335; --tint:#33443c; --line:#455052;
+}
+[data-theme="Graphite & Mint"] :where(header,.bottom-nav,article,.monthly,.day-records,.record-face,#editor,#rangeDialog,input,select,textarea,.money-input) {background:var(--surface)}
+[data-theme="Graphite & Mint"] :is(#editor,#rangeDialog,#themes button,#categoryChips span,#suggestions button) {background:var(--surface)}
+[data-theme="Graphite & Mint"] #categoryChips input:checked+span {background:var(--tint)}
+[data-theme="Graphite & Mint"] .day-group summary,
+[data-theme="Graphite & Mint"] .day-group summary::before {color:var(--muted)}
+[data-theme="Graphite & Mint"] .day-records .record-item + .record-item::before {background:var(--line)}
+[data-theme="Graphite & Mint"] :is(header,.mark) {color:var(--ink)}
+[data-theme="Graphite & Mint"] :is(.primary,#addRecord) {color:var(--page)}
+[data-theme="Graphite & Mint"] #chartTotal {color:var(--accent)}
+[data-theme="Graphite & Mint"] #deleteInEditor {color:#ffa69e}
+[data-theme="Graphite & Mint"] #reminder {background:var(--wash)}
+
+:root[data-theme="Native iOS Financial"] {
+  color-scheme:light dark;
+  --bg-canvas:#F2F2F7; --bg-card:#FFFFFF; --bg-elevated:#E5E5EA;
+  --border-subtle:rgba(60,60,67,.12);
+  --accent-primary:#007AFF; --accent-tint:rgba(0,122,255,.12);
+  --text-primary:#1C1C1E; --text-secondary:#636366; --text-muted:#8E8E93;
+  --semantic-expense:#FF3B30; --semantic-income:#34C759; --semantic-warning:#FF9500;
+  --page:var(--bg-canvas); --ink:var(--text-primary); --muted:var(--text-secondary);
+  --wash:var(--bg-elevated); --line:var(--border-subtle); --tint:var(--accent-tint);
+  accent-color:var(--accent-primary);
+}
+@media (prefers-color-scheme:dark) {
+  :root[data-theme="Native iOS Financial"] {
+    --bg-canvas:#000000; --bg-card:#1C1C1E; --bg-elevated:#2C2C2E;
+    --border-subtle:rgba(84,84,88,.35);
+    --accent-primary:#0A84FF; --accent-tint:rgba(10,132,255,.18);
+    --text-primary:#FFFFFF; --text-secondary:#AEAEB2;
+    --semantic-expense:#FF453A; --semantic-income:#30D158; --semantic-warning:#FF9F0A;
+  }
+}
+[data-theme="Native iOS Financial"] header {background:var(--bg-canvas);color:var(--text-primary)}
+[data-theme="Native iOS Financial"] :is(.bottom-nav,.monthly,.analytics-card,#settings article,.day-records,.record-face,#editor,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button) {
+  background:var(--bg-card);
+}
+[data-theme="Native iOS Financial"] .day-records {border:1px solid var(--border-subtle)}
+[data-theme="Native iOS Financial"] .day-records .record-item + .record-item::before {background:var(--border-subtle)}
+[data-theme="Native iOS Financial"] .day-group summary::before {color:var(--text-muted)}
+[data-theme="Native iOS Financial"] .record-face b {color:var(--text-primary);font-variant-numeric:tabular-nums}
+[data-theme="Native iOS Financial"] :is(.primary,#addRecord,.tab[aria-current],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true]) {
+  background:var(--accent-primary);color:#fff;
+}
+[data-theme="Native iOS Financial"] #themes button[aria-pressed=true]::before {outline:1px solid white}
+[data-theme="Native iOS Financial"] .record-face .claim-note {color:var(--text-secondary)}
+[data-theme="Native iOS Financial"] .reimbursed::before {content:"";display:inline-block;width:.55em;height:.55em;margin-right:.4em;border-radius:50%;background:var(--semantic-income)}
+[data-theme="Native iOS Financial"] #reminder {background:var(--bg-card);border-inline-start:3px solid var(--semantic-warning)}
