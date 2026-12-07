@@ -45,7 +45,7 @@ export function importCSV(current,text) {
     let c = next.categories.find(c=>c.name.toLowerCase() === cname.toLowerCase())
     if (!c) {c=category(cname); next.categories.push(c)}
     if (!next.settings.enabled.includes(currency)) next.settings.enabled.push(currency)
-    next.expenses.push({version:4,paymentId:null,claim:null,time:'',id:id(),date,name:unsafe(name),categoryId:c.id,currency,amount:amount(value,currency),note:unsafe(note)})
+    next.expenses.push({version:5,accountId:null,paymentId:null,claim:null,time:'',id:id(),date,name:unsafe(name),categoryId:c.id,currency,amount:amount(value,currency),note:unsafe(note)})
   }
   return validate(next)
 }

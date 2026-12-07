@@ -1,3 +1,4 @@
+import {validateAccounts} from './accounts.js'
 export const currencies = Intl.supportedValuesOf('currency')
 export const id = () => crypto.randomUUID()
 export const localDate = (d = new Date()) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
@@ -38,16 +39,20 @@ function customPaymentColor(index) {
 }
 const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map(paymentType)
 export function initial() {
-  return {version:6,paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+  return {version:7,accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
     settings:{version:5,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
 export function migrate(data) {
   if (retiredThemes.has(data?.settings?.theme)) {
     data = {...data,settings:{...data.settings,theme:appearance.theme}}
   }
+  if (data?.version === 6) {
+    validateVersion(data,6)
+    return validate({...data,version:7,accounts:[],goals:[],transfers:[],expenses:data.expenses.map(e=>({...e,version:5,accountId:null}))})
+  }
   if (data?.version === 5) {
     validateVersion(data,5)
-    return validate({...data,version:6,paymentTypes:defaultPayments(),
+    return migrate({...data,version:6,paymentTypes:defaultPayments(),
       expenses:data.expenses.map(e=>({...e,version:4,paymentId:null})),
       settings:{...data.settings,version:5,defaultPayment:null}})
   }
@@ -72,13 +77,13 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,6)
+export const validate = data => validateVersion(data,7)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
   check(data?.version === version && Array.isArray(data.categories) && Array.isArray(data.expenses),'Unsupported backup format.')
   const s = data.settings
-  check(s?.version === (version>=5?version-1:Math.min(version,3)) && timestamp(s.created) && (s.lastExport === null || timestamp(s.lastExport)), 'Invalid settings.')
+  check(s?.version === (version>=5?Math.min(5,version-1):Math.min(version,3)) && timestamp(s.created) && (s.lastExport === null || timestamp(s.lastExport)), 'Invalid settings.')
   if(version>=5) check(s.lastBackup===null || s.lastBackup==='unknown' || (timestamp(s.lastBackup) && s.lastBackup<=8640000000000000),'Invalid backup timestamp.')
   if(version>=3) check(Object.hasOwn(themes,s.theme) && typeof s.totalsHidden==='boolean','Invalid appearance settings.')
   const paymentIds=new Set()
@@ -104,7 +109,7 @@ function validateVersion(data,version) {
     names.add(c.name.toLowerCase()); cats.add(c.id)
   }
   for (const e of data.expenses) {
-    check(e?.version === (version===6?4:version>=4?3:recordVersion) && validText(e.id) && !ids.has(e.id) && validText(e.name) && typeof e.note === 'string' && cats.has(e.categoryId),'Invalid expense or category reference.')
+    check(e?.version === (version===7?5:version===6?4:version>=4?3:recordVersion) && validText(e.id) && !ids.has(e.id) && validText(e.name) && typeof e.note === 'string' && cats.has(e.categoryId),'Invalid expense or category reference.')
     check(typeof e.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) && new Date(e.date+'T00:00:00Z').toJSON()?.slice(0,10) === e.date,'Invalid expense date.')
     check(Number.isSafeInteger(e.amount) && e.amount > 0,'Invalid expense amount.')
     if(version>=2) check(typeof e.time === "string" && (e.time === "" || /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(e.time)) && s.enabled.includes(e.currency),"Invalid expense time or currency.")
@@ -117,5 +122,6 @@ function validateVersion(data,version) {
     if(version>=6) check(e.paymentId===null || paymentIds.has(e.paymentId),"Invalid expense payment type.")
     digits(e.currency); ids.add(e.id)
   }
+  if(version===7) validateAccounts(data)
   return data
 }

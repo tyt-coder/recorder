@@ -13,7 +13,7 @@ test('minor units preserve precision for zero, two and three digits',()=>{
 function fixture(){
   const data=initial()
   data.settings.enabled.push('USD')
-  data.expenses.push({version:4,paymentId:null,claim:null,time:'12:45',id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
+  data.expenses.push({version:5,accountId:null,paymentId:null,claim:null,time:'12:45',id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
   return data
 }
 test('full backup restores every field and rejects invalid records',()=>{
@@ -82,7 +82,7 @@ test('legacy ledger migrates with original IDs, currency preferences and unknown
   const result=restore(JSON.stringify(data))
   assert.deepEqual(result.settings.enabled,['MYR','SGD','JPY','USD'])
   assert.equal(result.settings.currency,'JPY')
-  assert.deepEqual(result.expenses[0],{...data.expenses[0],version:4,paymentId:null,claim:null,time:''})
+  assert.deepEqual(result.expenses[0],{...data.expenses[0],version:5,accountId:null,paymentId:null,claim:null,time:''})
   assert.equal(result.categories[0].id,data.categories[0].id)
   result.categories[0].emoji='🍲';result.expenses[0].time='00:05'
   assert.deepEqual(restore(JSON.stringify(result)),result)
@@ -107,7 +107,7 @@ test('v2 backups gain appearance defaults and preserve theme and privacy on rest
   delete data.settings.theme
   delete data.settings.totalsHidden
   const updated=restore(JSON.stringify(data))
-  assert.deepEqual(updated.expenses,data.expenses.map(e=>({...e,version:4,paymentId:null,claim:null})))
+  assert.deepEqual(updated.expenses,data.expenses.map(e=>({...e,version:5,accountId:null,paymentId:null,claim:null})))
   assert.equal(updated.settings.theme,'Teal')
   assert.equal(updated.settings.totalsHidden,false)
   updated.settings.theme='Graphite & Mint'; updated.settings.totalsHidden=true
@@ -180,8 +180,8 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,6)
-  assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:4,paymentId:null,claim:null})
+  assert.equal(upgraded.version,7)
+  assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
   assert.equal(copy.expenses[0].amount,old.expenses[0].amount)
@@ -240,4 +240,34 @@ test('payment groups include unspecified purchases and use reimbursed net spendi
   assert.deepEqual(groupExpenses(data,'payment').map(([key,items])=>[key,items.length]),[['Cash',2],['Unspecified',1]])
   const amounts=spendingBreakdown(data.expenses,'USD','paymentId')
   assert.deepEqual(amounts.map(s=>[s.id,s.amount]),[[null,1299n],[cash.id,1000n]])
+})
+
+import {balances,balanceText} from '../src/lib/accounts.js'
+test('v6 migrates without charging old expenses to a new account',()=>{
+  const old=fixture()
+  old.version=6;old.expenses[0].version=4
+  delete old.expenses[0].accountId
+  for(const key of ['accounts','goals','transfers']) delete old[key]
+  const next=restore(JSON.stringify(old))
+  assert.equal(next.version,7)
+  assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
+  assert.deepEqual(next.accounts,[])
+})
+test('transfers move money once, goals follow balances and backups restore all links',()=>{
+  const data=fixture(),purchase=data.expenses[0]
+  data.accounts=['bank','savings'].map((id,i)=>({version:1,id,name:id,currency:'USD',opening:i?0:50000,paymentIds:[]}))
+  data.goals.push({version:1,id:'goal',name:'Travel',accountId:'savings',target:100000})
+  purchase.accountId='bank';purchase.claim={mode:'partial',expected:200,received:200}
+  const transfer={version:1,id:'t',from:'bank',to:'savings',amount:2500,date:'2026-12-07'}
+  data.transfers.push(transfer)
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  assert.deepEqual([...balances(data).values()],[46401n,2500n])
+  assert.equal(currencyTotals(data.expenses).get('USD'),1099n)
+  transfer.amount=3000
+  assert.deepEqual([...balances(data).values()],[45901n,3000n])
+  transfer.to='bank';assert.throws(()=>validate(data));transfer.to='savings'
+  data.accounts[1].currency='MYR';assert.throws(()=>restore(JSON.stringify(data)))
+  data.transfers=[]
+  assert.deepEqual([...balances(data).values()],[48901n,0n])
+  assert.equal(balanceText(-12n,'KWD'),'KWD -0.012')
 })

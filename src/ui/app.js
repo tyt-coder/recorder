@@ -1,3 +1,4 @@
+import {accountsScreen} from './accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
@@ -49,6 +50,18 @@ on(pendingFilter,'click',()=>{
   pendingFilter.setAttribute('aria-pressed',String(pendingFilter.getAttribute('aria-pressed')!=='true'))
   renderRecords()
 })
+const accountScreen=accountsScreen(()=>state,change=>save(change))
+function accountOptions(preferred=f.account.value) {
+  const accounts=state.accounts.filter(a=>a.currency===f.currency.value)
+  $('#expenseAccountField').hidden=!state.accounts.length
+  f.account.replaceChildren(new Option('Untracked',''),...accounts.map(a=>new Option(a.name,a.id)))
+  f.account.value=accounts.some(a=>a.id===preferred)?preferred:''
+}
+function paymentAccount() {
+  return state.accounts.find(a=>a.currency===f.currency.value && a.paymentIds.includes(f.payment.value))?.id
+}
+f.currency.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
+f.payment.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 function resetEntry() {
   editing=null
   form.reset()
@@ -59,6 +72,7 @@ function resetEntry() {
   f.date.value=localDate(now)
   f.time.value=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')
   f.currency.value=state.settings.currency
+  accountOptions(paymentAccount() ?? '')
   $('#saveExpense').textContent='Save expense'
   $('#deleteInEditor').hidden=true
   $('#editorTitle').textContent='Add expense'
@@ -72,6 +86,7 @@ function editExpense(e) {
   $('#suggestions').replaceChildren()
   f.name.value=e.name; f.amount.value=decimal(e.amount,e.currency)
   f.currency.value=e.currency; f.category.value=e.categoryId
+  accountOptions(e.accountId)
   f.date.value=e.date; f.time.value=e.time; f.note.value=e.note
   showCategoryField()
   form.querySelector('details').open=Boolean(e.note)
@@ -164,6 +179,7 @@ f.name.addEventListener('input',()=>{
       on(reuse,'click',()=>{
         f.amount.value=value; f.currency.value=choice.currency
         if(payment) f.payment.value=payment.id
+        accountOptions(paymentAccount() ?? f.account.value)
         $('#suggestions').replaceChildren()
       })
       $('#suggestions').replaceChildren(reuse)
@@ -249,6 +265,8 @@ function render() {
   const enabled=state.settings.enabled, current=f.currency.value
   for(const select of [f.currency,$('#defaultCurrency')]) select.replaceChildren(...enabled.map(c=>new Option(c,c)))
   f.currency.value=enabled.includes(current)?current:state.settings.currency
+  accountOptions()
+  accountScreen()
   $('#defaultCurrency').value=state.settings.currency
   const available=currencies.filter(c=>!enabled.includes(c))
   const picker=$('#enableCurrency').elements.code, pending=picker.value
@@ -576,7 +594,7 @@ on($('#enableCurrency'),'submit',async e=>{
 on(form,'submit',async()=>{
   const values=Object.fromEntries(new FormData(form)), original=editing
   const chosen=values.category==='+'?category(values.newCategory,values.newEmoji):null
-  const record={version:4,paymentId:values.payment || null,id:original?.id ?? id(),name:values.name.trim(),
+  const record={version:5,accountId:values.account || null,paymentId:values.payment || null,id:original?.id ?? id(),name:values.name.trim(),
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
   record.claim=readClaim(values,record.amount)
