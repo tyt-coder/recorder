@@ -488,11 +488,17 @@ function expenseRow(e,categoryName,showDate=true) {
     const badge=node('small',label+' · '+claimAmount+(pending?'':' · Paid '+value))
     badge.className=pending?'claim-note':'claim-note reimbursed'; info.append(badge)
   }
-  face.append(info,node('b',e.currency+' '+decimal(netExpense(e),e.currency)))
+  face.append(info,amountNode('',e.currency,decimal(netExpense(e),e.currency)))
   const pending=e.claim && e.claim.received===null
   return swipeRow(face,()=>editExpense(e),{
     leading:[swipeAction('duplicate','Duplicate',()=>duplicateExpense(e))],
     trailing:[pending?swipeAction('claimed','Claimed',()=>markClaimed(e)):null,swipeAction('remove','Delete',()=>deleteRecord(e))].filter(Boolean)})
+}
+// A Ledger amount with a quieter currency code, so the figures line up and scan quickly.
+function amountNode(sign,code,figure) {
+  const b=node('b'), unit=node('span',sign+code+' ')
+  unit.className='code'; b.append(unit,figure)
+  return b
 }
 // Money in or a transfer, shown in the Ledger and edited in the account dialog.
 function movementRow(entry,showDate=true) {
@@ -507,7 +513,7 @@ function movementRow(entry,showDate=true) {
   const meta=node('small',[showDate?r.date:null,r.time,kindLabel].filter(Boolean).join(' · '))
   meta.className='record-meta'
   info.append(node('span',title),meta)
-  face.append(info,node('b',(deposit?'+':'')+value))
+  face.append(info,crossing?node('b',value):amountNode(deposit?'+':'',entry.currency,decimal(r.amount,entry.currency)))
   return swipeRow(face,()=>accountScreen.open(collection,r),{
     leading:[swipeAction('duplicate','Duplicate',()=>accountScreen.open(collection,null,null,r))],
     trailing:[swipeAction('remove','Delete',async()=>{

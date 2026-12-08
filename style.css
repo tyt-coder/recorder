@@ -612,3 +612,15 @@ html,body {overflow-x:clip}
 .stat-tile strong.long {font-size:clamp(13px,3.9vw,16px);letter-spacing:-.01em}
 .stat-tile.largest {grid-template-columns:minmax(40%,1fr) auto}
 .stat-tile.largest strong {max-width:none}
+
+/* Ledger readability: visible hairlines aligned with the text, a firmer name, quieter details,
+   and amounts in tabular figures with a muted currency code. */
+.day-records .record-item + .record-item::before {inset:0 16px auto 14px;z-index:2;background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.day-group .record-face,.day-records .record-face.has-payment {min-height:56px;padding:8px 16px 8px 14px;gap:14px}
+.record-face.has-payment::before {top:12px;bottom:12px}
+.record-face>span>span:first-child {font-weight:500}
+.record-face .record-meta {margin-top:1px}
+.record-face>b {font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.01em}
+.record-face>b .code {font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0}
+.record-face.money-in>b,.record-face.money-in>b .code {color:var(--accent)}
+.record-face.transfer>b {color:var(--muted)}

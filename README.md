@@ -47,7 +47,7 @@ Recorder is portrait only. iOS doesn't let a web app lock its orientation, so if
 
 ## Ledger
 
-The Ledger is the main screen. It lists your expenses, money in and transfers for the selected period.
+The Ledger is the main screen. It lists your expenses, money in and transfers for the selected period. Each entry shows its name, time and category, with a coloured bar for the payment type. Money in is shown in the accent colour with a +, transfers in grey.
 
 | Control | What it does |
 |---|---|
