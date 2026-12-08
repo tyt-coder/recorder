@@ -117,7 +117,7 @@ Different currencies are never added together. The eye icon hides the totals and
 Tap **Add account** and enter:
 - **Name**
 - **Type**: 🏦 Bank, 💵 Cash, 📱 E-wallet, 🐷 Savings or 💳 Credit card
-- **Opening balance** and **currency**. Use a minus sign for money owed, for example `-320.50` on a credit card.
+- **Opening balance** and **currency**. For money you owe, such as a credit card balance, tap **±** to make it negative (for example −320.50). **Fix balance** has the same button.
 - **Default account for**: optionally tick payment types (for example *Debit card*). The account is then picked automatically when you use that payment type on an expense.
 
 The currency can't be changed later.
