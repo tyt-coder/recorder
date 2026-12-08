@@ -414,3 +414,34 @@ test('cross-currency transfers move the sent and received amounts, derive the ra
   assert.throws(()=>validate({...data,transfers:[{...data.transfers[0],received:999}]}))
   assert.equal(canTransfer({accounts:[data.accounts[0],data.accounts[1]]}),true)
 })
+
+import {investmentPerformance,netWorth} from '../src/lib/accounts.js'
+test('investment accounts split from cash, net worth stays per currency, and gains come from value updates',()=>{
+  const data=initial()
+  data.settings.enabled.push('USD')
+  const account=(id,type,currency,opening)=>({version:2,id,name:id,currency,opening,paymentIds:[],type,archived:false})
+  data.accounts=[account('bank','bank','MYR',500000),account('card','credit','MYR',-32050),account('fund','savings','MYR',1000000),account('us','investment','USD',0)]
+  data.transfers.push({version:2,id:'t',from:'bank',to:'us',amount:100000,received:21340,date:'2026-12-01'})
+  // An existing savings account switches to investment and keeps its history.
+  data.accounts[2].type='investment'; validate(data)
+  data.adjustments.push({version:1,id:'up',accountId:'fund',amount:150000,date:'2026-11-30'},{version:1,id:'down',accountId:'fund',amount:-30000,date:'2026-12-08'})
+  data.adjustments.push({version:1,id:'drop',accountId:'us',amount:-1340,date:'2026-12-08'})
+  validate(data)
+  const worth=netWorth(data)
+  assert.deepEqual([...worth.cash],[['MYR',367950n]])
+  assert.deepEqual([...worth.investments],[['MYR',1120000n],['USD',20000n]])
+  assert.deepEqual([...worth.net],[['MYR',1487950n],['USD',20000n]])
+  // Opening = amount invested, then updates: MYR 10,000 in, worth 11,200, +12%.
+  assert.deepEqual(investmentPerformance(data,'fund'),{value:1120000n,invested:1000000n,gain:120000n,percent:12,updated:'2026-12-08'})
+  // Cross-currency contribution counts at the amount received; losses are negative.
+  const us=investmentPerformance(data,'us')
+  assert.deepEqual([us.value,us.invested,us.gain,us.updated],[20000n,21340n,-1340n,'2026-12-08'])
+  assert.equal(us.percent.toFixed(2),'-6.28')
+  assert.deepEqual(investmentPerformance({...data,adjustments:[]},'us'),{value:21340n,invested:21340n,gain:0n,percent:0,updated:null})
+  // Nothing invested: no percentage.
+  data.accounts.push(account('empty','investment','MYR',0)); validate(data)
+  assert.equal(investmentPerformance(data,'empty').percent,null)
+  // Archived accounts leave every total.
+  data.accounts[3].archived=true
+  assert.deepEqual([...netWorth(data).investments],[['MYR',1120000n]])
+})

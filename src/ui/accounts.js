@@ -1,5 +1,5 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
-import {accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,monthFlow,transferRate} from '../lib/accounts.js'
+import {accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,investmentPerformance,monthFlow,netWorth,transferRate} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
 function element(tag,text) {
@@ -104,25 +104,28 @@ export function accountsScreen(read,save,app) {
   const detail=$('#accountDetail')
   let kind,original,target,shown
   const hidden=()=>read().settings.totalsHidden
+  // On investment accounts a balance fix is a market value update.
+  const investing=accountId=>read().accounts.find(a=>a.id===accountId)?.type==='investment'
+  const titleOf=key=>key==='adjustments' && investing(target)?'value update':titles[key]
   const money=(value,currency)=>hidden()?currency+' ••••':balanceText(value,currency)
   function open(key,record=null,accountId=null) {
     const data=read()
     kind=key; original=record; target=accountId ?? record?.accountId
     $('#accountFields').replaceChildren(); $('#accountError').textContent=''
     $('#removeAccountItem').hidden=!record
-    $('#accountTitle').textContent=(record?'Edit ':'New ')+titles[key]
+    $('#accountTitle').textContent=(record?'Edit ':'New ')+titleOf(key)
     const switcher=$('#accountKinds')
     if(record || !['deposits','transfers'].includes(key)) switcher.hidden=true
     else kindSwitch(switcher,data,key.slice(0,-1),next=>{
       if(next==='expense') {dialog.close(); app.addExpense()}
       else open(next+'s')
     })
-    $('#saveAccount').textContent=record?'Save changes':'Save '+titles[key]
+    $('#saveAccount').textContent=record?'Save changes':'Save '+titleOf(key)
     // New entries only offer active accounts; an edited entry keeps the account it already uses.
     const usable=activeAccounts(data,[record?.accountId,record?.from,record?.to].filter(Boolean))
     if(key==='accounts') {
       field('Account name','label',record?.name)
-      field('Type','type',record?.type ?? 'bank',Object.entries(accountTypes).map(([key,[label,icon]])=>[key,icon+' '+label]))
+      const typeField=field('Type','type',record?.type ?? 'bank',Object.entries(accountTypes).map(([key,[label,icon]])=>[key,icon+' '+label]))
       const currency=element('select')
       currency.name='currency'; currency.setAttribute('aria-label','Account currency')
       currency.replaceChildren(...data.settings.enabled.map(c=>new Option(c,c)))
@@ -132,7 +135,11 @@ export function accountsScreen(read,save,app) {
       currency.disabled=locked
       moneyField('Opening balance','opening',record?plain(BigInt(record.opening),record.currency):'0',currency,true)
       const owed=element('small','Tap ± for money you owe, such as a credit card balance.'); owed.className='field-hint'
-      $('#accountFields').append(owed)
+      const invest=element('small','For an investment you already hold, enter the amount you put in. Then open the account and tap Update value with today’s value, so the gain shows.')
+      invest.className='field-hint'
+      const showHint=()=>{const investment=typeField.value==='investment'; owed.hidden=investment; invest.hidden=!investment || Boolean(record)}
+      showHint(); typeField.addEventListener('change',showHint)
+      $('#accountFields').append(owed,invest)
       if(locked) {
         const hint=element('small','The currency can’t change because this account has entries or a goal. To use another currency, add a new account and archive this one.')
         hint.className='field-hint'; $('#accountFields').append(hint)
@@ -155,10 +162,11 @@ export function accountsScreen(read,save,app) {
       }
     } else if(key==='adjustments') {
       const account=data.accounts.find(a=>a.id===target)
-      if(record) moneyField('Adjustment (tap ± to lower the balance)','change',plain(BigInt(record.amount),account.currency),account.currency,true)
+      const investment=account.type==='investment'
+      if(record) moneyField(investment?'Market change (tap ± for a loss)':'Adjustment (tap ± to lower the balance)','change',plain(BigInt(record.amount),account.currency),account.currency,true)
       else {
-        moneyField('Actual balance','actual','',account.currency,true)
-        const hint=element('small','The app shows '+balanceText(balances(data).get(account.id),account.currency)+'. The difference is recorded as a balance fix.')
+        moneyField(investment?'Current value':'Actual balance','actual','',account.currency,true)
+        const hint=element('small','The app shows '+balanceText(balances(data).get(account.id),account.currency)+'. The difference is recorded as '+(investment?'a market change.':'a balance fix.'))
         hint.className='field-hint'; $('#accountFields').append(hint)
       }
       field('Date','date',record?.date ?? localDate(),null,'date')
@@ -257,7 +265,7 @@ export function accountsScreen(read,save,app) {
   }
   async function submit(remove) {
     try {
-      if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titles[kind]+'?')) return
+      if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titleOf(kind)+'?')) return
       await store(kind,original,remove?null:build(read()))
       dialog.close()
     } catch(error) {$('#accountError').textContent=error.message}
@@ -289,7 +297,7 @@ export function accountsScreen(read,save,app) {
         const fromCurrency=currencyOf(data,r.from), toCurrency=currencyOf(data,r.to)
         return [(entry.delta<0?'To ':'From ')+others.get(entry.other),'Transfer'+(fromCurrency===toCurrency?'':' · '+rateText(r.amount,fromCurrency,r.received,toCurrency).split(' · ')[0])]
       },
-      adjustment:()=>['Balance fix','Correction']
+      adjustment:()=>account.type==='investment'?['Market change','Value update']:['Balance fix','Correction']
     }[entry.kind]()
     row.className='record-item'; face.className='record-face'; face.type='button'; amounts.className='history-amounts'
     info.append(element('span',title),element('small',meta))
@@ -305,6 +313,19 @@ export function accountsScreen(read,save,app) {
     }
     row.append(face); return row
   }
+  // Invested, gain and last update for an investment account.
+  function performance(data,account) {
+    const p=investmentPerformance(data,account.id), box=element('dl'), c=account.currency
+    box.className='performance'
+    const sign=p.gain>0n?'+':p.gain<0n?'−':''
+    const gain=hidden()?'••••':sign+c+' '+plain(p.gain<0n?-p.gain:p.gain,c)+(p.percent===null?'':' · '+(p.percent>0?'+':'')+p.percent.toFixed(1)+'%')
+    for(const [term,value,cls] of [['Invested',money(p.invested,c)],['Gain',gain,p.gain>0n?'gain':p.gain<0n?'loss':''],['Last updated',p.updated ?? 'Not yet']]) {
+      const dt=element('dt',term), dd=element('dd',value)
+      if(cls) dd.className=cls
+      box.append(dt,dd)
+    }
+    return box
+  }
   function renderDetail() {
     const data=read(), account=data.accounts.find(a=>a.id===shown)
     if(!account) {if(detail.open) detail.close(); return}
@@ -316,8 +337,9 @@ export function accountsScreen(read,save,app) {
     const flows=element('div'); flows.className='detail-flow'
     flows.append(element('span','This month'),element('span','In '+(hidden()?'••••':(flow.in?'+':'')+plain(flow.in,account.currency))),element('span','Out '+(hidden()?'••••':(flow.out?'−':'')+plain(flow.out,account.currency))))
     summary.append(label,element('strong',money(balance,account.currency)),flows)
+    if(account.type==='investment') summary.append(performance(data,account))
     const actions=element('div'); actions.className='detail-actions'
-    const fix=element('button','Fix balance'), up=element('button','Move up'), down=element('button','Move down')
+    const fix=element('button',account.type==='investment'?'Update value':'Fix balance'), up=element('button','Move up'), down=element('button','Move down')
     for(const b of [fix,up,down]) b.type='button'
     const peers=data.accounts.filter(a=>a.archived===account.archived), position=peers.indexOf(account)
     up.disabled=position===0; down.disabled=position===peers.length-1
@@ -359,6 +381,14 @@ export function accountsScreen(read,save,app) {
     $('#accountTotals').replaceChildren(...sums.map(([currency,total])=>{
       const item=element('div'); item.append(element('small',currency),element('strong',masked?'••••':plain(total,currency)))
       return item
+    }))
+    // With investment accounts, the headline is net worth, with cash and investments below it.
+    const worth=netWorth(data,totals), split=worth.investments.size>0
+    $('#accountTotalLabel').textContent=split?'Net worth':'Total balance'
+    $('#worthBreakdown').hidden=!split
+    $('#worthBreakdown').replaceChildren(...[['Cash',worth.cash],['Investments',worth.investments]].map(([label,map])=>{
+      const row=element('div'), values=element('span',[...map].sort(([a],[b])=>a.localeCompare(b)).map(([c,v])=>masked?c+' ••••':balanceText(v,c)).join(' · ') || '—')
+      row.append(element('span',label),values); return row
     }))
     $('#newGoal').disabled=!activeAccounts(data).some(a=>!data.goals.some(g=>g.accountId===a.id))
     const list=(selector,items,empty)=>$(selector).replaceChildren(...(items.length?items:[element('p',empty)]))

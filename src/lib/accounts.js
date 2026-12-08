@@ -1,6 +1,6 @@
 import {check,decimal,digits} from './model.js'
 
-export const accountTypes={bank:['Bank','🏦'],cash:['Cash','💵'],ewallet:['E-wallet','📱'],savings:['Savings','🐷'],credit:['Credit card','💳']}
+export const accountTypes={bank:['Bank','🏦'],cash:['Cash','💵'],ewallet:['E-wallet','📱'],savings:['Savings','🐷'],credit:['Credit card','💳'],investment:['Investment','📈']}
 export function balances(data) {
   const totals=new Map(data.accounts.map(a=>[a.id,BigInt(a.opening)]))
   for(const adj of data.adjustments ?? []) totals.set(adj.accountId,totals.get(adj.accountId)+BigInt(adj.amount))
@@ -116,4 +116,22 @@ export function accountInUse(data,accountId) {
 // Derived from the two amounts the user entered; never stored or fetched.
 export function transferRate(sent,fromCurrency,received,toCurrency) {
   return (received/10**digits(toCurrency))/(sent/10**digits(fromCurrency))
+}
+// Cash (every non-investment account, credit cards subtracting), investments and net worth, each per currency.
+export function netWorth(data,totals=balances(data)) {
+  const result={cash:new Map(),investments:new Map(),net:new Map()}
+  const add=(map,currency,value)=>map.set(currency,(map.get(currency) ?? 0n)+value)
+  for(const a of data.accounts) if(!a.archived) {
+    add(a.type==='investment'?result.investments:result.cash,a.currency,totals.get(a.id))
+    add(result.net,a.currency,totals.get(a.id))
+  }
+  return result
+}
+// For an investment account, market changes are its balance fixes. Gain is their total and
+// invested is the rest of the value, so value = invested + gain exactly.
+export function investmentPerformance(data,accountId,totals=balances(data)) {
+  const changes=data.adjustments.filter(a=>a.accountId===accountId)
+  const value=totals.get(accountId), gain=changes.reduce((sum,a)=>sum+BigInt(a.amount),0n), invested=value-gain
+  return {value,invested,gain,percent:invested>0n?Number(gain)/Number(invested)*100:null,
+    updated:changes.reduce((latest,a)=>a.date>latest?a.date:latest,'') || null}
 }

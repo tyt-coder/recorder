@@ -338,4 +338,15 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .sign-toggle {flex:0 0 auto;min-width:40px;min-height:36px;padding:0 8px;border:0;border-radius:6px;background:var(--wash);color:var(--accent);font-size:18px;font-weight:600;line-height:1}
 .sign-toggle[aria-pressed=true] {background:var(--accent);color:white}
 [data-theme="Graphite & Mint"] .sign-toggle[aria-pressed=true] {color:var(--page)}
+#worthBreakdown {display:grid;gap:2px;padding:6px 0 4px;border-top:1px solid var(--line);font-size:14px}
+#worthBreakdown div {display:flex;justify-content:space-between;gap:12px}
+#worthBreakdown span:first-child {color:var(--muted)}
+#worthBreakdown span:last-child {text-align:right;font-variant-numeric:tabular-nums}
+.performance {display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--wash);font-size:14px}
+.performance dt {color:var(--muted)}
+.performance dd {margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.performance .gain {color:#1d7a46}
+.performance .loss {color:#b4462f}
+[data-theme="Graphite & Mint"] .performance .gain {color:#8bd9b5}
+[data-theme="Graphite & Mint"] .performance .loss {color:#ffa69e}
 
