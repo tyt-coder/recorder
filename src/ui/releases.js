@@ -1,5 +1,8 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [68,"2026-12-08","Sliding highlights on the tab bar, the entry type switch and the Ledger chips; pages slide in from the side"],
+  [67,"2026-12-08","Swipe right to duplicate an entry; swipe left to mark a claim received or delete, with redesigned swipe actions"],
+  [66,"2026-12-08","Swipe haptics removed: iPhone only allows ticks on taps"],
   [65,"2026-12-08","Haptic ticks on the tab bar, Add account, and every Save, Apply and Add button"],
   [64,"2026-12-08","Swipe haptics play when the finger lifts, which iPhone may allow"],
   [63,"2026-12-08","Haptic ticks play during the tap (the + button too), so iPhone allows them"],

@@ -61,7 +61,9 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 **Editing and deleting**
 
 - Tap an entry to edit it.
-- Swipe an entry left to show **Delete**. Every change and deletion asks you to confirm.
+- **Swipe right** on an entry for **Duplicate**: a new entry like it, dated now, ready to save. Handy for the same coffee every morning. Claims aren't copied.
+- **Swipe left** for **Delete** and, on an expense with a pending claim, **Claimed**, which records the full claim as received. The actions slide in over the amount, so the name stays readable. Tap the row, or anywhere else, to close them.
+- Every change and deletion asks you to confirm. Tapping an action gives a haptic tick (the swipe itself can't, as iOS only allows ticks on taps).
 
 Money in is shown with a **+** in your theme colour. A transfer shows *From → To*.
 
@@ -210,7 +212,7 @@ Settings is a short list. Tap a row to open its sheet.
 
 | Row | What you can do |
 |---|---|
-| **Appearance** | Choose a theme: OG-Teal, OG-Blue, Ivory & Cobalt, Graphite & Mint (dark), Native iOS Financial (follows your iPhone's light or dark mode), or Sage & Linen. Turn **Haptic feedback** on or off: a light tick when you tap **+**, switch tabs in the bottom bar, tap **Add account**, tap any **Save**, **Apply** or **Add** button, swipe a row to delete, or swipe a sheet closed (iPhone with iOS 18 or later; saved on this device only, not in backups). |
+| **Appearance** | Choose a theme: OG-Teal, OG-Blue, Ivory & Cobalt, Graphite & Mint (dark), Native iOS Financial (follows your iPhone's light or dark mode), or Sage & Linen. Turn **Haptic feedback** on or off: a light tick when you tap **+**, switch tabs in the bottom bar, tap **Add account**, tap any **Save**, **Apply** or **Add** button, or tap a swipe action (Duplicate, Claimed, Delete) (iPhone with iOS 18 or later; swipes can't tick, as iOS only allows it on taps; saved on this device only, not in backups). Highlights slide instead of jumping: the selected tab in the bottom bar, the Ledger's type chips and the Expense / Money in / Transfer switch, and pages slide in from the side you tapped toward. With **Reduce Motion** on in iOS Settings, they change at once. |
 | **Currencies** | Set the **default currency** for new expenses and accounts. Add more currencies to choose from. |
 | **Payment types** | Set the default payment type. Rename payment types and change their colours, which also mark entries in the Ledger. Add new ones. |
 | **Categories** | Rename categories, set an emoji, add new ones, or delete unused ones. A category that is still used by an expense can't be deleted: change those expenses first. |

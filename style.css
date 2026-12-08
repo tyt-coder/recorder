@@ -106,14 +106,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .editor-head h2 {margin:0 auto 0 0;font-size:21px}.editor-head button {min-height:44px}
 .sheet-delete {color:#96372e}
 .record-item {position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-.record-face {position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;text-align:left;border:0;border-radius:0;background:white;padding:11px 8px;touch-action:pan-y;transition:transform .16s ease;overflow-wrap:anywhere}
+.record-face {position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;text-align:left;border:0;border-radius:0;background:white;padding:11px 8px;touch-action:pan-y;transform:translateX(max(0px,var(--x,0px)));transition:transform .34s cubic-bezier(.2,.9,.25,1);overflow-wrap:anywhere;z-index:1}
 .record-face>span {min-width:0}.record-face b {text-align:right}.record-face small {color:var(--muted)}
 .record-face:focus-visible {outline-offset:-3px}
-.record-item.revealed .record-face {transform:translateX(-84px)}
-.delete-record {position:absolute;inset:0 0 0 auto;width:84px;border:0;border-radius:0;background:#a23a39;color:white}
+.record-item.dragging :is(.record-face,.swipe-actions) {transition:none}
+/* Swipe actions: Duplicate sits under the row and shows as the row slides right; Claimed and Delete
+   slide in over the amount from the right. Past their width they stretch, like iOS. */
+.swipe-actions {position:absolute;top:0;bottom:0;display:flex;gap:4px;padding:4px;background:var(--bg-card,var(--surface,#fff));transition:transform .34s cubic-bezier(.2,.9,.25,1),width .34s cubic-bezier(.2,.9,.25,1)}
+.swipe-actions.leading {left:0;width:max(var(--lead-w),var(--x,0px))}
+.swipe-actions.trailing {right:0;z-index:2;width:max(var(--trail-w),calc(-1 * var(--x,0px)));transform:translateX(calc(100% + min(0px,var(--x,0px))));box-shadow:-12px 0 16px -12px rgb(0 0 0 / 28%)}
+.record-item:not(.open) .swipe-actions {visibility:hidden}
+.swipe-action {flex:1 1 72px;min-width:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:12px;padding:6px 4px;color:#fff;font-size:12.5px;font-weight:600;letter-spacing:.01em;line-height:1.1;-webkit-tap-highlight-color:transparent}
+.swipe-action svg {flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.swipe-action:active {filter:brightness(.88)}
+.swipe-action:focus-visible {outline:2px solid #fff;outline-offset:-4px}
+.swipe-action.duplicate {background:#2a62c2}
+.swipe-action.claimed {background:#1c7646}
+.swipe-action.remove {background:#c22f2a}
 #status:not(:empty) {z-index:3;bottom:calc(78px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--accent) 87%,transparent);backdrop-filter:blur(10px);box-shadow:0 3px 14px #0002;pointer-events:none}
 dialog #status:not(:empty) {position:absolute;bottom:calc(60px + env(safe-area-inset-bottom));margin:0}
-@media(prefers-reduced-motion:reduce){.record-face{transition:none}}
+@media(prefers-reduced-motion:reduce){.record-face,.swipe-actions{transition:none}}
 
 .money-input {display:flex;align-items:center;padding:0 4px;border:1px solid var(--line);border-radius:10px;background:white;margin-top:2px}
 .money-input:focus-within {outline:2px solid var(--accent)}
@@ -412,3 +424,25 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .haptics-setting {display:flex;align-items:flex-start;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:16px}
 .haptics-setting input {width:auto;flex:none;margin-top:3px}
 .haptics-setting small {display:block;margin-top:2px}
+.day-records .record-item.open::before {opacity:0}
+/* Sliding highlight for single-choice groups (glide.js): the tab bar, the entry type switch and the
+   Ledger type chips. A soft spring with a slight overshoot; colours cross-fade. */
+.glides {isolation:isolate}
+.glides > .glider {position:absolute;left:0;top:0;z-index:0;box-sizing:border-box;pointer-events:none;
+  transition:transform .46s cubic-bezier(.32,1.28,.48,1),width .46s cubic-bezier(.32,1.28,.48,1),height .46s cubic-bezier(.32,1.28,.48,1),background-color .3s ease,border-color .3s ease}
+.glides > .glider.instant {transition:none}
+.glides > :not(.glider) {position:relative;z-index:1;background:transparent !important;transition:color .3s ease}
+.glides > :is([aria-pressed=true],[aria-current]) {border-color:transparent !important;box-shadow:none !important}
+/* Pages enter from the side of the tab you moved to; fields fade in when the entry type changes. */
+@keyframes page-from-right {from {opacity:0;transform:translateX(22px)}}
+@keyframes page-from-left {from {opacity:0;transform:translateX(-22px)}}
+@keyframes fields-in {from {opacity:0;transform:translateY(6px)}}
+.page-in.from-right {animation:page-from-right .38s cubic-bezier(.2,.9,.25,1)}
+.page-in.from-left {animation:page-from-left .38s cubic-bezier(.2,.9,.25,1)}
+.fields-in,.sheet.switching .sheet-form {animation:fields-in .3s cubic-bezier(.2,.9,.25,1)}
+/* Other state changes cross-fade instead of snapping. */
+:is(#themes button,#pendingFilter,.sign-toggle,#categoryChips span,.settings-row,.account-row) {transition:background-color .25s ease,color .25s ease,border-color .25s ease,outline-color .25s ease}
+@media(prefers-reduced-motion:reduce) {
+  .glides > .glider {transition:none}
+  .page-in,.fields-in,.sheet.switching .sheet-form {animation:none}
+}

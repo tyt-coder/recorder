@@ -1,5 +1,6 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
 import {frequencies,ruleFrom} from '../lib/recurring.js'
+import {glide} from './glide.js'
 import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,formatMoney,investmentPerformance,monthFlow,netWorth,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
@@ -114,6 +115,8 @@ const dateLabel=date=>{const [y,m,d]=date.split('-');return Number(m)+'/'+Number
 
 const titles={accounts:'account',goals:'savings goal',transfers:'transfer',deposits:'money in',adjustments:'balance fix'}
 // Switch between adding an expense, money in or a transfer. `choose` receives 'expense', 'deposit' or 'transfer'.
+// The kind picked last, so the next switch (maybe in the other sheet) slides from it.
+let pickedFrom=null
 export function kindSwitch(container,data,active,choose) {
   const usable=activeAccounts(data).length>0
   const options=[['expense','Expense',true],['deposit','Money in',usable],['transfer','Transfer',canTransfer(data)]]
@@ -122,9 +125,12 @@ export function kindSwitch(container,data,active,choose) {
     const button=element('button',label)
     button.type='button'; button.disabled=!enabled; button.dataset.kind=key
     button.setAttribute('aria-pressed',String(key===active))
-    button.onclick=()=>{if(key!==active) choose(key)}
+    button.onclick=()=>{if(key!==active) {pickedFrom=active; choose(key)}}
     return button
   }))
+  const from=pickedFrom && container.querySelector('[data-kind="'+pickedFrom+'"]')
+  pickedFrom=null
+  glide(container,from)
 }
 
 // `app` gives: addExpense(), editExpense(expense), toggleHidden().
@@ -138,14 +144,19 @@ export function accountsScreen(read,save,app) {
   const investing=accountId=>read().accounts.find(a=>a.id===accountId)?.type==='investment'
   const titleOf=key=>key==='adjustments' && investing(target)?'value update':titles[key]
   const money=(value,currency)=>currency+' '+(hidden()?'••••':formatMoney(value,currency))
-  function open(key,record=null,accountId=null) {
-    const data=read()
+  // `copy` (money in or a transfer) prefills a new entry from an existing one, dated now.
+  function open(key,record=null,accountId=null,copy=null) {
+    const data=read(), source=record ?? copy
     kind=key; original=record; target=accountId ?? record?.accountId
     $('#accountFields').replaceChildren(); $('#accountError').textContent=''
+    // Switching Money in ↔ Transfer in an open sheet fades the new fields in.
+    const fields=$('#accountFields')
+    fields.classList.remove('fields-in')
+    if(dialog.open) {fields.offsetWidth; fields.classList.add('fields-in')}
     $('#removeAccountItem').hidden=!record
-    $('#accountTitle').textContent=(record?'Edit ':'New ')+titleOf(key)
+    $('#accountTitle').textContent=(record?'Edit ':copy?'Duplicate ':'New ')+titleOf(key)
     const switcher=$('#accountKinds')
-    if(record || !['deposits','transfers'].includes(key)) switcher.hidden=true
+    if(record || copy || !['deposits','transfers'].includes(key)) switcher.hidden=true
     else kindSwitch(switcher,data,key.slice(0,-1),next=>{
       if(next==='expense') dialog.switchTo($('#editor'),app.addExpense)
       else open(next+'s')
@@ -208,9 +219,9 @@ export function accountsScreen(read,save,app) {
       }
       when(record)
     } else if(key==='deposits') {
-      field('Source','source',record?.source).placeholder='Where did it come from?'
-      const code=moneyField('Amount','amount',record?decimal(record.amount,currencyOf(data,record.accountId)):'','')
-      const account=field('Receiving account','account',record?.accountId ?? target,choices(usable))
+      field('Source','source',source?.source).placeholder='Where did it come from?'
+      const code=moneyField('Amount','amount',source?decimal(source.amount,currencyOf(data,source.accountId)):'','')
+      const account=field('Receiving account','account',source?.accountId ?? target,choices(usable))
       const sync=()=>code.textContent=currencyOf(data,account.value)
       sync(); account.onchange=sync
       when(record)
@@ -223,12 +234,12 @@ export function accountsScreen(read,save,app) {
       const sync=()=>code.textContent=currencyOf(data,account.value)
       sync(); account.onchange=sync
     } else {
-      const sentCode=moneyField('Amount sent','amount',record?decimal(record.amount,currencyOf(data,record.from)):'','')
+      const sentCode=moneyField('Amount sent','amount',source?decimal(source.amount,currencyOf(data,source.from)):'','')
       const row=pair()
-      const from=field('From account','from',record?.from ?? (usable.some(a=>a.id===target)?target:null),choices(usable),'text',row)
+      const from=field('From account','from',source?.from ?? (usable.some(a=>a.id===target)?target:null),choices(usable),'text',row)
       const to=field('To account','to',null,[],'text',row)
       // Across currencies, ask what arrived too; the rate is worked out from the two amounts.
-      const receivedCode=moneyField('Amount received','received',record && record.received!==record.amount?decimal(record.received,currencyOf(data,record.to)):'','')
+      const receivedCode=moneyField('Amount received','received',source && source.received!==source.amount?decimal(source.received,currencyOf(data,source.to)):'','')
       const receivedField=receivedCode.closest('label'), rate=element('small'); rate.className='field-hint transfer-rate'
       receivedField.after(rate)
       function showRate() {
@@ -251,7 +262,7 @@ export function accountsScreen(read,save,app) {
         showRate()
       }
       destinations()
-      if(record) {to.value=record.to; showRate()}
+      if(source) {to.value=source.to; showRate()}
       from.onchange=destinations; to.onchange=showRate
       controls.namedItem('amount').oninput=controls.namedItem('received').oninput=showRate
       when(record)

@@ -7,7 +7,8 @@ import {ruleFrom} from '../lib/recurring.js'
 import {recurringUI} from './recurring.js'
 import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
-import {hapticsOn,setHaptics,tick,tickOnSwipe} from './haptics.js'
+import {hapticsOn,setHaptics,tick} from './haptics.js'
+import {glide} from './glide.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 const editor=$('#editor')
@@ -57,9 +58,10 @@ on(pendingFilter,'click',()=>{
 })
 const activeKind=()=>$('#typeFilter [aria-pressed=true]').dataset.kind
 function setKind(kind) {
-  for(const button of $('#typeFilter').children) button.setAttribute('aria-pressed',String(button.dataset.kind===kind))
+  for(const button of $('#typeFilter').querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.kind===kind))
+  glide($('#typeFilter'))
 }
-for(const button of $('#typeFilter').children) on(button,'click',()=>{
+for(const button of $('#typeFilter').querySelectorAll('button')) on(button,'click',()=>{
   setKind(button.dataset.kind)
   if(!['all','expense'].includes(button.dataset.kind)) pendingFilter.setAttribute('aria-pressed','false')
   renderRecords()
@@ -180,12 +182,10 @@ function draggableSheet(sheet) {
     const dy=event.clientY-drag.y
     const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
     // Dismissing slides on from where the finger let go.
-    if(dismiss) {if(event.pointerType!=='touch') tick(); drag=null; sheet.close()}
+    if(dismiss) {drag=null; sheet.close()}
     else resetDrag()
   })
   head.addEventListener('lostpointercapture',()=>{if(drag) resetDrag()})
-  // Same rule as pointerup above: far enough down, and more down than sideways.
-  tickOnSwipe(head,(dx,dy)=>dy>=72 && dy>Math.abs(dx))
 }
 for(const sheet of document.querySelectorAll('.sheet')) {animatedSheet(sheet); draggableSheet(sheet)}
 on($('#cancelEdit'),'click',()=>editor.close())
@@ -353,6 +353,8 @@ function render() {
   $('#reminder').hidden=Date.now()-(typeof lastBackup==='number'?lastBackup:state.settings.created)<7*86400000
   renderSettingsSummary()
   recurring.renderDue(); recurring.renderList()
+  // Re-read the highlights' colours, which follow the theme.
+  glide($('.bottom-nav')); glide($('#typeFilter'))
   renderRecords()
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
@@ -455,17 +457,6 @@ async function deleteRecord(e) {
   if(editor.open) editor.close()
   notice('Expense deleted.')
 }
-function revealDelete(row,show) {
-  const previous=$('.record-item.revealed')
-  if(previous) {
-    previous.classList.remove('revealed')
-    previous.querySelector('.delete-record').hidden=true
-  }
-  if(show) {
-    row.querySelector('.delete-record').hidden=false
-    row.classList.add('revealed')
-  }
-}
 function expenseRow(e,categoryName,showDate=true) {
   const payment=paymentsById.get(e.paymentId), view=$('#viewBy').value
   const face=node('button'), info=node('span')
@@ -484,7 +475,10 @@ function expenseRow(e,categoryName,showDate=true) {
     badge.className=pending?'claim-note':'claim-note reimbursed'; info.append(badge)
   }
   face.append(info,node('b',e.currency+' '+decimal(netExpense(e),e.currency)))
-  return swipeRow(face,()=>editExpense(e),()=>deleteRecord(e))
+  const pending=e.claim && e.claim.received===null
+  return swipeRow(face,()=>editExpense(e),{
+    leading:[swipeAction('duplicate','Duplicate',()=>duplicateExpense(e))],
+    trailing:[pending?swipeAction('claimed','Claimed',()=>markClaimed(e)):null,swipeAction('remove','Delete',()=>deleteRecord(e))].filter(Boolean)})
 }
 // Money in or a transfer, shown in the Ledger and edited in the account dialog.
 function movementRow(entry,showDate=true) {
@@ -500,42 +494,115 @@ function movementRow(entry,showDate=true) {
   meta.className='record-meta'
   info.append(node('span',title),meta)
   face.append(info,node('b',(deposit?'+':'')+value))
-  return swipeRow(face,()=>accountScreen.open(collection,r),async()=>{
-    if(await accountScreen.remove(collection,r)) notice(deposit?'Money in deleted.':'Transfer deleted.')
-  })
+  return swipeRow(face,()=>accountScreen.open(collection,r),{
+    leading:[swipeAction('duplicate','Duplicate',()=>accountScreen.open(collection,null,null,r))],
+    trailing:[swipeAction('remove','Delete',async()=>{
+      if(await accountScreen.remove(collection,r)) notice(deposit?'Money in deleted.':'Transfer deleted.')
+    })]})
 }
-function swipeRow(face,edit,remove) {
-  const row=node('div'), del=node('button','Delete')
-  row.className='record-item'; del.className='delete-record'
-  del.hidden=true
-  let start=null, swiped=false
+// Swipe actions. Swiping right pushes the row aside to show Duplicate; swiping left slides the
+// actions (Mark claimed, Delete) in over the amount, so the name and details stay readable.
+// Both follow the finger; let go past half the actions' width and they settle open.
+// iOS can't tick on a swipe, so the tick comes with the tap on an action.
+const actionIcons={
+  duplicate:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>',
+  claimed:'<circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/>',
+  remove:'<path d="M4.5 7h15M10 11v6m4-6v6M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/>'}
+function swipeAction(kind,label,run) {
+  const button=node('button'), icon=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  button.type='button'; button.className='swipe-action '+kind
+  icon.setAttribute('viewBox','0 0 24 24'); icon.setAttribute('aria-hidden','true'); icon.innerHTML=actionIcons[kind]
+  button.append(icon,node('span',label))
+  on(button,'click',()=>{tick(); closeSwipe(); return run()})
+  return button
+}
+let openSwipe=null
+function closeSwipe(except) {
+  if(openSwipe && openSwipe!==except) openSwipe.settle(0)
+}
+// A tap anywhere outside the open row closes it.
+document.addEventListener('pointerdown',event=>{
+  if(openSwipe && !openSwipe.row.contains(event.target)) closeSwipe()
+},true)
+function swipeRow(face,edit,{leading=[],trailing=[]}) {
+  const row=node('div'), lead=node('div'), trail=node('div')
+  row.className='record-item'; lead.className='swipe-actions leading'; trail.className='swipe-actions trailing'
+  lead.append(...leading); trail.append(...trailing)
+  // Tiles of 72px with 4px gaps and 4px padding around them.
+  const width=panel=>panel.childElementCount*76+4
+  row.style.setProperty('--lead-w',width(lead)+'px'); row.style.setProperty('--trail-w',width(trail)+'px')
+  const place=x=>{row.style.setProperty('--x',x+'px'); lead.inert=x<=0; trail.inert=x>=0}
+  let start=null, offset=0, swiped=false
+  const state={row,settle(x) {
+    offset=x
+    row.classList.remove('dragging'); row.classList.toggle('open',x!==0)
+    place(x)
+    if(x!==0) {closeSwipe(state); openSwipe=state} else if(openSwipe===state) openSwipe=null
+  }}
+  state.settle(0)
   face.addEventListener('pointerdown',event=>{
     if(!event.isPrimary || event.button!==0) return
-    start={x:event.clientX,y:event.clientY}
+    start={x:event.clientX,y:event.clientY,from:offset,horizontal:null,id:event.pointerId}
     swiped=false
-    face.setPointerCapture(event.pointerId)
   })
-  face.addEventListener('pointercancel',()=>{start=null})
-  face.addEventListener('pointerup',event=>{
-    if(!start) return
+  face.addEventListener('pointermove',event=>{
+    if(!start || event.pointerId!==start.id) return
     const dx=event.clientX-start.x, dy=event.clientY-start.y
-    start=null
-    if(Math.abs(dx)<36 || Math.abs(dx)<=Math.abs(dy)) return
-    swiped=true
-    if(dx<0 && !row.classList.contains('revealed') && event.pointerType!=='touch') tick()
-    revealDelete(row,dx<0)
+    // Decide once, after a little travel, whether this is a swipe or a scroll.
+    if(start.horizontal===null) {
+      if(Math.hypot(dx,dy)<8) return
+      start.horizontal=Math.abs(dx)>Math.abs(dy)
+      if(!start.horizontal) {start=null; return}
+      face.setPointerCapture(event.pointerId); row.classList.add('dragging','open')
+    }
+    const max=width(lead), min=-width(trail)
+    // Past the actions the row moves at a third of the finger's speed, like iOS.
+    let x=start.from+dx
+    if(x>max) x=max+(x-max)/3
+    if(x<min) x=min+(x-min)/3
+    if(!max && x>0) x/=4
+    if(!min && x<0) x/=4
+    place(x)
   })
+  function release(event) {
+    if(!start || event.pointerId!==start.id) return
+    const moved=start.horizontal
+    start=null
+    if(!moved) return
+    swiped=true
+    const x=parseFloat(row.style.getPropertyValue('--x')) || 0, max=width(lead), min=-width(trail)
+    state.settle(max && x>max/2?max:min && x<min/2?min:0)
+  }
+  face.addEventListener('pointerup',release)
+  face.addEventListener('pointercancel',event=>{if(start?.horizontal) release(event); start=null})
   on(face,'click',event=>{
     if(swiped && event.detail!==0){swiped=false; return}
-    if(row.classList.contains('revealed')) revealDelete(row,false)
-    else {revealDelete(row,false); edit()}
+    if(offset!==0) state.settle(0)
+    else {closeSwipe(); edit()}
   })
-  on(del,'click',remove)
-  // A left swipe that reveals Delete, as in pointerup above; the row's state is read as the swipe starts.
-  const reveal=(dx,dy,wasRevealed)=>!wasRevealed && dx<=-36 && Math.abs(dx)>Math.abs(dy)
-  reveal.start=()=>row.classList.contains('revealed')
-  tickOnSwipe(face,reveal)
-  row.append(del,face); return row
+  row.append(lead,trail,face); return row
+}
+// A new expense like an existing one, dated now; claims are never copied.
+function duplicateExpense(e) {
+  resetEntry()
+  f.name.value=e.name; f.currency.value=e.currency; f.amount.value=decimal(e.amount,e.currency)
+  f.category.value=e.categoryId; f.payment.value=e.paymentId ?? ''; f.note.value=e.note
+  accountOptions(e.accountId)
+  showCategoryField()
+  form.querySelector('details').open=Boolean(e.note)
+  $('#editorTitle').textContent='Duplicate expense'
+  $('#editorKinds').hidden=true
+  editor.showModal()
+}
+async function markClaimed(e) {
+  const claimed=e.currency+' '+decimal(e.claim.expected,e.currency)
+  if(!confirm('Mark '+claimed+' as received for '+e.name+'?')) return
+  await save(data=>{
+    const current=data.expenses.find(item=>item.id===e.id)
+    check(JSON.stringify(current)===JSON.stringify(e),'Expense changed. Reopen it before marking it claimed.')
+    current.claim={...current.claim,received:current.claim.expected}
+  })
+  notice('Claim received: '+claimed+'.')
 }
 $('#chartGroup').addEventListener('change',renderRecords)
 let chartCurrency=''
@@ -720,13 +787,24 @@ async function refreshStorageInfo() {
   const status=granted===true?'granted':granted===false?'not granted':'unknown'
   $('#storageInfo').textContent=usage+' · Persistent storage '+status
 }
-for(const btn of document.querySelectorAll('.tab')) on(btn,'click',()=>{
-  if(!btn.hasAttribute('aria-current')) tick()
-  for(const tab of document.querySelectorAll('.tab')){
+// Switching tabs slides the highlight along the bar and brings the page in from the side it is on.
+const tabs=[...document.querySelectorAll('.tab')]
+for(const btn of tabs) on(btn,'click',()=>{
+  const current=tabs.find(tab=>tab.hasAttribute('aria-current'))
+  if(btn===current) return
+  tick()
+  for(const tab of tabs){
     const active=tab===btn
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')
     $('#'+tab.dataset.page).hidden=!active
   }
+  glide($('.bottom-nav'))
+  const page=$('#'+btn.dataset.page)
+  page.classList.remove('page-in','from-left','from-right'); page.offsetWidth
+  page.classList.add('page-in',tabs.indexOf(btn)>tabs.indexOf(current)?'from-right':'from-left')
+})
+for(const page of document.querySelectorAll('main > section')) page.addEventListener('animationend',event=>{
+  if(event.target===page) page.classList.remove('page-in','from-left','from-right')
 })
 // Haptics are a device preference, kept outside the ledger. Toggling the switch itself ticks.
 $('#hapticsToggle').checked=hapticsOn()
