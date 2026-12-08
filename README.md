@@ -62,7 +62,7 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 
 - Tap an entry to edit it.
 - **Swipe right** on an entry for **Duplicate**: a new entry like it, dated now, ready to save. Handy for the same coffee every morning. Claims aren't copied.
-- **Swipe left** for **Delete** and, on an expense with a pending claim, **Claimed**, which records the full claim as received. The actions slide in over the amount, so the name stays readable. Tap the row, or anywhere else, to close them.
+- **Swipe left** for **Delete** and, on an expense with a pending claim, **Claimed**, which records the full claim as received. The row slides aside to show the actions, like swiping right. Tap the row, or anywhere else, to close them.
 - Every change and deletion asks you to confirm. Tapping an action gives a haptic tick (the swipe itself can't, as iOS only allows ticks on taps).
 
 Money in is shown with a **+** in your theme colour. A transfer shows *From → To*.

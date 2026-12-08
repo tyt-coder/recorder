@@ -106,18 +106,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .editor-head h2 {margin:0 auto 0 0;font-size:21px}.editor-head button {min-height:44px}
 .sheet-delete {color:#96372e}
 .record-item {position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
-.record-face {position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;text-align:left;border:0;border-radius:0;background:white;padding:11px 8px;touch-action:pan-y;transform:translateX(max(0px,var(--x,0px)));transition:transform .34s cubic-bezier(.2,.9,.25,1);overflow-wrap:anywhere;z-index:1}
+.record-face {position:relative;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;text-align:left;border:0;border-radius:0;background:white;padding:11px 8px;touch-action:pan-y;transform:translateX(var(--x,0px));transition:transform .34s cubic-bezier(.2,.9,.25,1);overflow-wrap:anywhere;z-index:1}
 .record-face>span {min-width:0}.record-face b {text-align:right}.record-face small {color:var(--muted)}
 .record-face:focus-visible {outline-offset:-3px}
 .record-item.dragging :is(.record-face,.swipe-actions) {transition:none}
 /* Swipe actions: Duplicate sits under the row and shows as the row slides right; Claimed and Delete
    slide in over the amount from the right. Past their width they stretch, like iOS. */
-.swipe-actions {position:absolute;top:0;bottom:0;display:flex;gap:4px;padding:4px;background:var(--bg-card,var(--surface,#fff));transition:transform .34s cubic-bezier(.2,.9,.25,1),width .34s cubic-bezier(.2,.9,.25,1)}
+.swipe-actions {position:absolute;top:0;bottom:0;z-index:0;display:flex;gap:6px;padding:4px 6px;background:var(--bg-card,var(--surface,#fff));transition:transform .34s cubic-bezier(.2,.9,.25,1),width .34s cubic-bezier(.2,.9,.25,1)}
 .swipe-actions.leading {left:0;width:max(var(--lead-w),var(--x,0px))}
-.swipe-actions.trailing {right:0;z-index:2;width:max(var(--trail-w),calc(-1 * var(--x,0px)));transform:translateX(calc(100% + min(0px,var(--x,0px))));box-shadow:-12px 0 16px -12px rgb(0 0 0 / 28%)}
+.swipe-actions.trailing {right:0;width:max(var(--trail-w),calc(-1 * var(--x,0px)))}
 .record-item:not(.open) .swipe-actions {visibility:hidden}
-.swipe-action {flex:1 1 72px;min-width:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:12px;padding:6px 4px;color:#fff;font-size:12.5px;font-weight:600;letter-spacing:.01em;line-height:1.1;-webkit-tap-highlight-color:transparent}
-.swipe-action svg {flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.swipe-action {flex:1 1 84px;min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:14px;padding:4px 12px;color:#fff;font-size:12px;font-weight:600;letter-spacing:.01em;line-height:1.1;-webkit-tap-highlight-color:transparent}
+.swipe-action svg {flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .swipe-action:active {filter:brightness(.88)}
 .swipe-action:focus-visible {outline:2px solid #fff;outline-offset:-4px}
 .swipe-action.duplicate {background:#2a62c2}
