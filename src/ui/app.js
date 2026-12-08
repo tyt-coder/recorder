@@ -211,11 +211,17 @@ function showCategoryField() {
   $('#inlineCat').hidden=f.category.value !== '+'
   f.newCategory.required=!$('#inlineCat').hidden
 }
+// Swatches show each theme's look; two-tone themes show their surface and highlight, not the accent alone.
+const swatches={
+  'Ivory & Cobalt':'linear-gradient(135deg,#faf7f0 50%,#f6c324 50%)',
+  'Graphite & Mint':'linear-gradient(135deg,#242a2d 50%,#8bd9b5 50%)',
+  'Sage & Linen':'linear-gradient(135deg,#f4f0e6 50%,#3d6b4f 50%)'
+}
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
   const button=node('button',label)
   button.dataset.themeKey=name
-  button.style.setProperty('--swatch',color)
+  button.style.setProperty('--swatch',swatches[name] ?? color)
   on(button,'click',()=>save(data=>{data.settings.theme=name}))
   $('#themes').append(button)
 }
@@ -267,7 +273,7 @@ on($('#defaultPayment'),'change',async e=>{
 function syncThemeColor() {
   const root=document.documentElement
   const canvas=getComputedStyle(root).getPropertyValue('--bg-canvas').trim()
-  document.querySelector('meta[name=theme-color]').content=canvas || ({'Ivory & Cobalt':'#faf7f0','Graphite & Mint':'#171b1d'})[root.dataset.theme] || '#ffffff'
+  document.querySelector('meta[name=theme-color]').content=canvas || ({'Ivory & Cobalt':'#faf7f0','Graphite & Mint':'#171b1d','Sage & Linen':'#f4f0e6'})[root.dataset.theme] || '#ffffff'
 }
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',syncThemeColor)
 function render() {

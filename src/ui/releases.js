@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [50,"2026-12-08","Sage & Linen theme and aligned theme picker"],
   [49,"2026-12-08","Money in and transfers in the Ledger with type filters"],
   [48,"2026-12-08","Money in and combined account activity"],
   [47,"2026-12-07","Accounts, savings goals and same-currency transfers"],
