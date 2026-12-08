@@ -1,1 +1,232 @@
-# recorder
+# Recorder
+
+A personal money manager for iPhone that runs as a web app installed to the Home Screen.
+It works fully offline, needs no account, and keeps all data on your device.
+
+- Record expenses, money in and transfers between your accounts
+- Track account balances and savings goals
+- See spending by category or payment type
+- Export to Excel, or back up and restore everything as one JSON file
+
+---
+
+## Contents
+
+1. [Install on iPhone](#install-on-iphone)
+2. [Quick start](#quick-start)
+3. [Ledger](#ledger)
+4. [Adding entries](#adding-entries)
+5. [Accounts](#accounts)
+6. [Analytics](#analytics)
+7. [Settings](#settings)
+8. [Keeping your data safe](#keeping-your-data-safe)
+9. [Troubleshooting](#troubleshooting)
+10. [For developers](#for-developers)
+
+---
+
+## Install on iPhone
+
+1. Open the app's address in **Safari**.
+2. Tap the **Share** button, then **Add to Home Screen**.
+3. Open Recorder from the new Home Screen icon.
+
+After the first visit, the app works without an internet connection.
+Always open it from the Home Screen icon: its data belongs to that installed app, separate from Safari tabs.
+
+## Quick start
+
+1. Tap **+** at the bottom right of the Ledger and record your first expense.
+2. Optional: on the **Accounts** tab, add your bank, cash or e-wallet accounts with their current balances.
+3. Optional: in **Settings → Currencies**, set your default currency and add any others you use.
+   The default setup uses MYR and also enables SGD.
+4. Make a backup now and then (see [Keeping your data safe](#keeping-your-data-safe)).
+
+---
+
+## Ledger
+
+The Ledger is the main screen. It lists your expenses, money in and transfers for the selected period.
+
+| Control | What it does |
+|---|---|
+| **‹ Month ›** | Move between months. Tap the month name (calendar icon) to choose *This month*, *Last month*, *Last 30 days* or a *Custom range*. The range is shared with Analytics. |
+| **Total spent** | Spending in the period, per currency. Reimbursements you have received are subtracted. |
+| **Eye icon** | Hides or shows amounts. It is one shared switch that also hides balances on the Accounts tab. |
+| **Search** | Searches every month by name, note, category, money-in source or account name. Use *Results from* to limit it to the selected period. |
+| **View by** | Groups entries by **Date**, **Category** or **Payment type**. Each group shows its count and totals. |
+| **All · Expenses · Money in · Transfers** | Shows only one kind of entry. The total at the top follows this filter: *Total spent*, *Total money in* or *Total transferred*. These chips appear once you have an account. |
+| **Pending claims** | Shows expenses waiting for a reimbursement, across all months. |
+
+**Editing and deleting**
+
+- Tap an entry to edit it.
+- Swipe an entry left to show **Delete**. Every change and deletion asks you to confirm.
+
+Money in is shown with a **+** in your theme colour. A transfer shows *From → To*.
+
+---
+
+## Adding entries
+
+Tap **+**. The sheet at the top switches between **Expense**, **Money in** and **Transfer**.
+Money in and Transfer appear once you have at least one account.
+With the Ledger filter set to *Money in* or *Transfers*, **+** opens that form directly.
+Close any sheet with **×**, or by dragging its top edge down.
+
+### Expense
+
+| Field | Notes |
+|---|---|
+| **Name** | As you type, earlier names are suggested. Pick one to fill in its usual category. Then tap **Use last · …** to also reuse the last amount, currency and payment type. |
+| **Amount** and currency | Choose the currency next to the amount. Amounts are stored exactly, never rounded. |
+| **Paid with** | Your payment type: Cash, Debit card, Credit card, and so on. |
+| **From account** | The account the money came from, or *Untracked*. If an account is the default for the chosen payment type, it is picked for you. |
+| **Category** | Tap a chip, or **+ Category** to create a new one with an optional emoji. |
+| **Date / Time** | Defaults to now. Dates are your local date. |
+| **Add a note** | Free text. It is searchable and shown in the Ledger. |
+| **Add claim** | For costs you will be reimbursed for. Claim the *full* amount or a *partial* amount. When the money arrives, tick **Mark as claimed** and enter the amount received. Your spending then drops by that amount. |
+
+### Money in
+
+Record income or other money arriving: a **Source** (for example *Salary*), the **Amount**, the **Receiving account** and the **Date**.
+The amount uses that account's currency.
+
+### Transfer
+
+Move money between two of your accounts: **Amount**, **From account**, **To account** and **Date**.
+Both accounts must use the same currency. Currency conversion isn't supported.
+A transfer changes both balances, but never counts as spending or income.
+
+---
+
+## Accounts
+
+### Total balance
+The card at the top adds up all active accounts, one line per currency.
+Different currencies are never added together. The eye icon hides the totals and every balance.
+
+### Adding an account
+Tap **Add account** and enter:
+- **Name**
+- **Type**: 🏦 Bank, 💵 Cash, 📱 E-wallet, 🐷 Savings or 💳 Credit card
+- **Opening balance** and **currency**. Use a minus sign for money owed, for example `-320.50` on a credit card.
+- **Default account for**: optionally tick payment types (for example *Debit card*). The account is then picked automatically when you use that payment type on an expense.
+
+The currency can't be changed later.
+
+### Account history
+Tap an account to open its page:
+
+- **The current balance**, and **This month: In / Out**. Out includes expenses and transfers out.
+- **Every entry for this account**, newest first, with the **balance after each entry**, down to the opening balance. Tap an entry to edit it.
+- **Fix balance**: enter the real balance from your bank app or wallet. Recorder records the difference as a *Balance fix*, so the two match again. A fix appears in the history, where you can edit or delete it. Fixes don't count towards the month's in and out.
+- **Move up / Move down**: change the order of your accounts.
+- **Edit** (top): change the name, type, opening balance or payment defaults, archive the account, or delete it.
+
+### Archiving and deleting
+- **Archive** an account you no longer use, such as a closed card. It moves to *Archived accounts*, is left out of totals, and isn't offered for new entries. Its history is kept. Untick *Archive* to bring it back.
+- **Delete** works only for an account with no history or goal. Otherwise archive it.
+
+### Savings goals
+Tap **Add goal**, give it a name and a target, and link it to a savings account.
+The goal shows that account's balance against the target, with a progress bar.
+Each account can have one goal.
+
+---
+
+## Analytics
+
+Shows spending for the same period as the Ledger:
+
+- A ring chart and ranked list by **Category** or **Payment type**, with amounts and percentages. Tap a row to see its expenses.
+- A **Currency** picker, when you spend in more than one currency.
+- A comparison with the previous period. For the current month, it compares the same number of days.
+
+Only expenses count. Reimbursements received are subtracted. Money in and transfers aren't spending.
+
+---
+
+## Settings
+
+Settings is a short list. Tap a row to open its sheet.
+
+| Row | What you can do |
+|---|---|
+| **Appearance** | Choose a theme: OG-Teal, OG-Blue, Ivory & Cobalt, Graphite & Mint (dark), Native iOS Financial (follows your iPhone's light or dark mode), or Sage & Linen. |
+| **Currencies** | Set the **default currency** for new expenses and accounts. Add more currencies to choose from. |
+| **Payment types** | Set the default payment type. Rename payment types and change their colours, which also mark entries in the Ledger. Add new ones. |
+| **Categories** | Rename categories, set an emoji, add new ones, or delete unused ones. A category that is still used by an expense can't be deleted: change those expenses first. |
+| **Backup & data** | Export a JSON backup or an Excel CSV, import or restore, and clear all data. See below. |
+| **About** | Storage used, whether iOS has granted persistent storage, the current version, and the version history. |
+
+---
+
+## Keeping your data safe
+
+Recorder has no server and sends nothing over the internet. Your data lives only in this app on this phone.
+iOS protects it with your passcode and Face ID. **If you delete the app from the Home Screen or clear website data, your entries are gone unless you have a backup.**
+
+### Backups
+
+| Export | Contains | Use it for |
+|---|---|---|
+| **Export JSON backup** | Everything: expenses, money in, transfers, accounts, balance fixes, goals, categories, payment types and settings | Restoring the app exactly, or moving to a new phone |
+| **Export Excel CSV** | Expenses only, one row each: date, name, category, currency, amount, note | Opening in Excel or Numbers |
+
+On iPhone, the share sheet opens: choose **Save to Files** and pick **iCloud Drive**. Backup files include the date in their name.
+The Backup & data row shows when you last backed up, and a reminder appears after 30 days without a JSON backup.
+
+**Recommended routine**
+1. In **Settings → About**, check that persistent storage shows *granted*.
+2. Export a **JSON backup** to iCloud Drive every week, or after entering a lot.
+3. For extra privacy, turn on **Advanced Data Protection** for iCloud (iPhone Settings → your name → iCloud).
+4. Now and then, test that a backup restores, ideally on another device.
+
+Backup files aren't password-protected. Anyone who opens one can read it, so store them somewhere private.
+
+### Importing and restoring
+In **Backup & data → Import CSV or restore JSON**:
+- **A `.json` backup** replaces everything in the app with the backup, after you confirm.
+- **A `.csv` file** with the columns above adds its expenses to your existing ones. Categories and currencies that don't exist yet are created. Importing the same file twice creates duplicates.
+
+Every file is checked in full before anything changes. If any row is invalid, nothing is imported.
+A backup from a newer version of Recorder can't be restored into an older version.
+
+### Clearing data
+**Clear all data** erases everything on this device after you confirm. Export a JSON backup first.
+
+---
+
+## Troubleshooting
+
+| Problem | What to try |
+|---|---|
+| The app doesn't open offline | Open it once while online from the Home Screen icon, then try again. |
+| A new version doesn't appear | Close the app completely and open it again. Updates install in the background. |
+| *Money in* or *Transfer* is greyed out | Add an account first. A transfer needs two active accounts in the same currency. |
+| An account is missing from a picker | It's archived, or it uses a different currency from the entry. |
+| "This record changed. Reopen it to continue." | The data changed in another window. Close the form and open the entry again. |
+| A balance doesn't match your bank | Open the account and use **Fix balance**. |
+
+---
+
+## For developers
+
+- **Stack:** plain HTML, CSS and JavaScript (ES modules), with IndexedDB for storage and a service worker for offline use. There is no framework, no build step and no dependencies.
+- **Run locally:** `npx serve .` or `python -m http.server 8000`, then open the printed address.
+- **Test:** `node --test tests/`
+
+| Path | Contents |
+|---|---|
+| `index.html`, `style.css`, `manifest.webmanifest`, `sw.js` | Page, styles, install manifest, offline cache |
+| `src/db.js` | IndexedDB wrapper: every change is read, migrated, validated and written in one transaction |
+| `src/lib/` | Pure logic with no DOM: data model and migrations, ledger grouping and totals, accounts, CSV/JSON files |
+| `src/ui/` | Screens: ledger and settings (`app.js`), accounts, sharing, release notes |
+| `tests/` | Tests for everything in `src/lib/` |
+
+Data rules, conventions and the release checklist are in [`AGENTS.md`](AGENTS.md). In short:
+- Money is stored as whole numbers of the currency's smallest unit (cents, for example), never as decimals.
+- Different currencies are never added together.
+- Every schema change needs a migration and a test.
+- Each release bumps the cache name in `sw.js` and adds an entry to `src/ui/releases.js`.

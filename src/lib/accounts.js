@@ -1,7 +1,9 @@
 import {check,decimal} from './model.js'
 
+export const accountTypes={bank:['Bank','🏦'],cash:['Cash','💵'],ewallet:['E-wallet','📱'],savings:['Savings','🐷'],credit:['Credit card','💳']}
 export function balances(data) {
   const totals=new Map(data.accounts.map(a=>[a.id,BigInt(a.opening)]))
+  for(const adj of data.adjustments ?? []) totals.set(adj.accountId,totals.get(adj.accountId)+BigInt(adj.amount))
   for(const e of data.expenses) if(e.accountId) {
     totals.set(e.accountId,totals.get(e.accountId)-BigInt(e.amount)+BigInt(e.claim?.received ?? 0))
   }
@@ -18,11 +20,12 @@ export function balanceText(value,currency) {
 export function validateAccounts(data) {
   const collections=['accounts','goals','transfers']
   if(data.version>=8) collections.push('deposits')
+  if(data.version>=9) collections.push('adjustments')
   for(const key of collections) {
-    const ids=new Set()
+    const ids=new Set(), version=key==='accounts' && data.version>=9?2:1
     check(Array.isArray(data[key]),'Missing '+key+'.')
     for(const item of data[key]) {
-      check(item?.version===1 && typeof item.id==='string' && item.id.trim() && !ids.has(item.id),'Invalid '+key+' record.')
+      check(item?.version===version && typeof item.id==='string' && item.id.trim() && !ids.has(item.id),'Invalid '+key+' record.')
       ids.add(item.id)
     }
   }
@@ -33,6 +36,7 @@ export function validateAccounts(data) {
     names.add(a.name.trim().toLowerCase())
     check(data.settings.enabled.includes(a.currency) && Number.isSafeInteger(a.opening),'Invalid account currency or opening balance.')
     check(Array.isArray(a.paymentIds),'Invalid account payment defaults.')
+    if(data.version>=9) check(Object.hasOwn(accountTypes,a.type) && typeof a.archived==='boolean','Invalid account type or archive state.')
     for(const p of a.paymentIds) {
       check(data.paymentTypes.some(type=>type.id===p) && !assigned.has(p),'A payment type can default to only one account.')
       assigned.add(p)
@@ -41,6 +45,9 @@ export function validateAccounts(data) {
   if(data.version>=8) for(const d of data.deposits) {
     check(accounts.has(d.accountId) && typeof d.source==='string' && d.source.trim(),'A deposit needs a receiving account and source.')
     check(Number.isSafeInteger(d.amount) && d.amount>0 && validDate(d.date),'Invalid deposit amount or date.')
+  }
+  if(data.version>=9) for(const adj of data.adjustments) {
+    check(accounts.has(adj.accountId) && Number.isSafeInteger(adj.amount) && adj.amount!==0 && validDate(adj.date),'A balance fix needs an account, a nonzero amount and a date.')
   }
   const linked=new Set()
   for(const g of data.goals) {
@@ -58,4 +65,41 @@ function validDate(date) {
   return typeof date==='string' && /^\d{4}-\d\d-\d\d$/.test(date) && new Date(date+'T00:00:00Z').toJSON()?.slice(0,10)===date
 }
 
-export const canTransfer=data=>data.accounts.some(a=>data.accounts.some(b=>a.id!==b.id && a.currency===b.currency))
+export const activeAccounts=(data,keep=[])=>data.accounts.filter(a=>!a.archived || keep.includes(a.id))
+export const canTransfer=data=>activeAccounts(data).some(a=>activeAccounts(data).some(b=>a.id!==b.id && a.currency===b.currency))
+
+// One account's activity, newest first, with the balance after each entry.
+export function accountHistory(data,accountId) {
+  const account=data.accounts.find(a=>a.id===accountId), items=[]
+  for(const e of data.expenses) if(e.accountId===accountId) items.push({kind:'expense',record:e,date:e.date,time:e.time,delta:(e.claim?.received ?? 0)-e.amount})
+  for(const d of data.deposits) if(d.accountId===accountId) items.push({kind:'deposit',record:d,date:d.date,time:'',delta:d.amount})
+  for(const t of data.transfers) {
+    if(t.from===accountId) items.push({kind:'transfer',record:t,date:t.date,time:'',delta:-t.amount,other:t.to})
+    if(t.to===accountId) items.push({kind:'transfer',record:t,date:t.date,time:'',delta:t.amount,other:t.from})
+  }
+  for(const adj of data.adjustments) if(adj.accountId===accountId) items.push({kind:'adjustment',record:adj,date:adj.date,time:'',delta:adj.amount})
+  items.sort((a,b)=>a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+  let balance=BigInt(account.opening)
+  for(const item of items) {balance+=BigInt(item.delta); item.balance=balance}
+  return items.reverse()
+}
+// Money in and out of an account in one month. Balance fixes are corrections, so they are left out.
+export function monthFlow(history,month) {
+  let money=0n, spent=0n
+  for(const item of history) if(item.kind!=='adjustment' && item.date.startsWith(month)) {
+    if(item.delta>0) money+=BigInt(item.delta); else spent-=BigInt(item.delta)
+  }
+  return {in:money,out:spent}
+}
+// Total balance per currency across active accounts. Currencies are never added together.
+export function accountTotals(data,totals=balances(data)) {
+  const result=new Map()
+  for(const a of data.accounts) if(!a.archived) result.set(a.currency,(result.get(a.currency) ?? 0n)+totals.get(a.id))
+  return result
+}
+// The correction that makes an account's balance equal `target`, or null when it already does.
+export function balanceFix(data,accountId,target,date) {
+  const difference=BigInt(target)-balances(data).get(accountId)
+  check(Number.isSafeInteger(Number(difference)),'Amount is outside the supported range.')
+  return difference===0n?null:{version:1,id:crypto.randomUUID(),accountId,amount:Number(difference),date}
+}
