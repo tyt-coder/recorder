@@ -53,7 +53,7 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 | **‹ Month ›** | Move between months. Tap the month name (calendar icon) to choose *This month*, *Last month*, *Last 30 days* or a *Custom range*. The range is shared with Analytics. |
 | **Total spent** | Spending in the period, per currency. Reimbursements you have received are subtracted. |
 | **Eye icon** | Hides or shows amounts. It is one shared switch that also hides balances on the Accounts tab. |
-| **Search** | Searches every month by name, note, category, money-in source or account name. Use *Results from* to limit it to the selected period. |
+| **Search** | Searches every month by name, note, category, money-in source or account name. Use *Results from* to limit it to the selected period. The total then covers just the matches, and says how many there are. |
 | **View by** | Groups entries by **Date**, **Category** or **Payment type**. Each group shows its count and totals. |
 | **All · Expenses · Money in · Transfers** | Shows only one kind of entry. The total at the top follows this filter: *Total spent*, *Total money in* or *Total transferred*. These chips appear once you have an account. |
 | **Pending claims** | Shows expenses waiting for a reimbursement, across all months. |
@@ -152,7 +152,7 @@ Tap an account to open its page:
 - **Edit** (top): change the name, type, opening balance or payment defaults, archive the account, or delete it.
 
 ### Archiving and deleting
-- **Archive** an account you no longer use, such as a closed card. It moves to *Archived accounts*, is left out of totals, and isn't offered for new entries. Its history is kept. Untick *Archive* to bring it back.
+- **Archive** an account you no longer use, such as a closed card. It moves to *Archived accounts*, is left out of totals, and isn't offered for new entries. Its history is kept. Turn *Archive* off to bring it back.
 - **Delete** works only for an account with no history or goal. Otherwise archive it.
 
 ### Tracking investments
@@ -214,8 +214,8 @@ Settings is a short list. Tap a row to open its sheet.
 |---|---|
 | **Appearance** | Choose a theme: OG-Teal, OG-Blue, Ivory & Cobalt, Graphite & Mint (dark), Native iOS Financial (follows your iPhone's light or dark mode), or Sage & Linen. Turn **Haptic feedback** on or off: a light tick when you tap **+**, switch tabs in the bottom bar, tap **Add account**, tap any **Save**, **Apply** or **Add** button, or tap a swipe action (Duplicate, Claimed, Delete) (iPhone with iOS 18 or later; swipes can't tick, as iOS only allows it on taps; saved on this device only, not in backups). Highlights slide instead of jumping: the selected tab in the bottom bar, the Ledger's type chips and the Expense / Money in / Transfer switch, and pages slide in from the side you tapped toward. With **Reduce Motion** on in iOS Settings, they change at once. |
 | **Currencies** | Set the **default currency** for new expenses and accounts. Add more currencies to choose from. |
-| **Payment types** | Set the default payment type. Rename payment types and change their colours, which also mark entries in the Ledger. Add new ones. |
-| **Categories** | Rename categories, set an emoji, add new ones, or delete unused ones. A category that is still used by an expense can't be deleted: change those expenses first. |
+| **Payment types** | Set the default payment type. Tap a payment type to rename it or change its colour, which also mark entries in the Ledger. Add new ones. |
+| **Categories** | Tap a category to rename it, set its emoji or delete it. Add new ones below the list. A category that is still used by an expense can't be deleted: change those expenses first. |
 | **Recurring** | Change how often an item repeats, its next date and amount, pause it or delete it. See [Recurring items](#recurring-items). |
 | **Backup & data** | Export a JSON backup or an Excel CSV, import or restore, and clear all data. See below. |
 | **About** | Storage used, whether iOS has granted persistent storage, the current version, and the version history. |

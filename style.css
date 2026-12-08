@@ -1,4 +1,4 @@
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{background:white;color:var(--accent);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 0 0}header>div,main{max-width:1080px;margin:auto;padding:18px max(20px,env(safe-area-inset-right)) 18px max(20px,env(safe-area-inset-left))}header>div,nav,.row{display:flex;align-items:center;gap:8px}header>div,.row{justify-content:space-between}header strong{font-size:25px;font-weight:700}.mark{color:var(--accent)}button,select,input,textarea{font:inherit;color:inherit}button{background:var(--wash);border:1px solid var(--line);border-radius:7px;padding:9px 13px;cursor:pointer}.tab{background:transparent;color:var(--ink);border:0}.tab[aria-current]{background:var(--tint)}main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}h1,h2{font-weight:700;line-height:1.1}h1{font-size:clamp(36px,5vw,60px);margin:28px 0}h2{font-size:27px;margin:0 0 20px}.columns{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start}article{min-width:0;background:#ffffff;border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,30px);margin-bottom:16px}label{display:grid;gap:5px;font-weight:500;font-size:14px}form{display:grid;gap:13px}input,select,textarea{width:100%;min-width:0;background:white;border:1px solid var(--line);border-radius:6px;padding:9px;font-size:16px}textarea{margin-top:7px}.pair{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}.primary{background:var(--accent);color:white;font-weight:500}summary{cursor:pointer}.row{border-bottom:1px solid var(--line);padding:11px 0;overflow-wrap:anywhere}.row>div{min-width:0}.row span,small{display:block;font-size:14px;color:var(--muted)}.row b{white-space:nowrap}h2 small{display:inline}.cat{display:grid;gap:6px;margin-bottom:12px;grid-template-columns:1fr auto auto}.cat select{grid-column:1/-1}hr{border:0;border-top:1px solid var(--line);margin:22px 0}#status:not(:empty){position:fixed;bottom:env(safe-area-inset-bottom);left:50%;transform:translateX(-50%);border-radius:8px;background:var(--accent);color:white;padding:12px 20px;width:max-content;max-width:92vw}#reminder{background:#f3e6b5;padding:10px}[hidden]{display:none!important}@media(max-width:700px){.columns{display:block}header>div{padding-block:10px}h1{margin:18px 0}.cat button{padding:7px}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{background:white;color:var(--accent);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 0 0}header>div,main{max-width:1080px;margin:auto;padding:18px max(20px,env(safe-area-inset-right)) 18px max(20px,env(safe-area-inset-left))}header>div,nav,.row{display:flex;align-items:center;gap:8px}header>div,.row{justify-content:space-between}header strong{font-size:25px;font-weight:700}.mark{color:var(--accent)}button,select,input,textarea{font:inherit;color:inherit}button{background:var(--tint);color:var(--accent);border:1px solid transparent;border-radius:12px;padding:9px 16px;font-weight:500;cursor:pointer}.tab{background:transparent;color:var(--ink);border:0}.tab[aria-current]{background:var(--tint)}main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}h1,h2{font-weight:700;line-height:1.1}h1{font-size:clamp(36px,5vw,60px);margin:28px 0}h2{font-size:27px;margin:0 0 20px}.columns{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px;align-items:start}article{min-width:0;background:#ffffff;border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,30px);margin-bottom:16px}label{display:grid;gap:5px;font-weight:500;font-size:14px}form{display:grid;gap:13px}input,select,textarea{width:100%;min-width:0;background:white;border:1px solid var(--line);border-radius:6px;padding:9px;font-size:16px}textarea{margin-top:7px}.pair{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}.primary{background:var(--accent);color:white;font-weight:500}summary{cursor:pointer}.row{border-bottom:1px solid var(--line);padding:11px 0;overflow-wrap:anywhere}.row>div{min-width:0}.row span,small{display:block;font-size:14px;color:var(--muted)}.row b{white-space:nowrap}h2 small{display:inline}.cat{display:grid;gap:6px;margin-bottom:12px;grid-template-columns:1fr auto auto}.cat select{grid-column:1/-1}hr{border:0;border-top:1px solid var(--line);margin:22px 0}#status:not(:empty){position:fixed;bottom:env(safe-area-inset-bottom);left:50%;transform:translateX(-50%);border-radius:8px;background:var(--accent);color:white;padding:12px 20px;width:max-content;max-width:92vw}#reminder{background:#f3e6b5;padding:10px}[hidden]{display:none!important}@media(max-width:700px){.columns{display:block}header>div{padding-block:10px}h1{margin:18px 0}.cat button{padding:7px}}
 .record-tools{display:flex;flex-wrap:wrap;gap:10px}.record-tools label:first-child{flex:1 1 180px}.expense-actions{display:grid;justify-items:end;gap:4px}.expense-actions button{color:#793930;background:transparent;font-size:14px}
 
 .monthly {
@@ -198,7 +198,7 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 #versionHistory ul {list-style:none;margin:0;padding:0}
 #versionHistory li {padding:6px 0;border-top:1px solid var(--line)}
 
-.month-picker .range-label {width:auto;height:auto;min-height:44px;font:inherit;color:inherit;padding:4px;max-width:100%;white-space:normal}.range-label::after{content:"";display:inline-block;width:16px;height:16px;margin-inline-start:7px;vertical-align:-1px;background:var(--muted);-webkit-mask:var(--calendar-icon) center/contain no-repeat;mask:var(--calendar-icon) center/contain no-repeat;--calendar-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M7.5%203v4m9-4v4M3%2010h18m-13%204h2m3%200h2%22%2F%3E%3C%2Fsvg%3E")}.month-picker h2{min-width:0}#scopeLabel {margin-top:8px}#rangeDialog {width:min(420px,94vw);border:1px solid var(--line);border-radius:16px;color:var(--ink);padding:22px}#rangeDialog h2{margin:0}#rangeDialog::backdrop{background:#17212b60}
+.month-picker .range-label {width:auto;height:auto;min-height:44px;font:inherit;color:inherit;padding:4px;max-width:100%;white-space:normal}.range-label::after{content:"";display:inline-block;width:16px;height:16px;margin-inline-start:7px;vertical-align:-1px;background:var(--muted);-webkit-mask:var(--calendar-icon) center/contain no-repeat;mask:var(--calendar-icon) center/contain no-repeat;--calendar-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2216%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M7.5%203v4m9-4v4M3%2010h18m-13%204h2m3%200h2%22%2F%3E%3C%2Fsvg%3E")}.month-picker h2{min-width:0}#scopeLabel {margin-top:8px}
 
 .record-meta {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .record-face>b {flex-shrink:0}
@@ -289,9 +289,6 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .account-item {width:100%;display:grid;gap:3px;text-align:left;background:var(--bg-card,var(--surface,var(--wash)));color:var(--ink);padding:12px 14px;margin-bottom:6px}
 .account-item progress {width:100%;accent-color:var(--accent)}
 #accountList,#goalList {margin-bottom:24px}
-#accountFields fieldset {border:1px solid var(--line);border-radius:8px}
-#accountFields fieldset label {display:flex;align-items:center;min-height:40px}
-#accountFields input[type=checkbox]{width:auto}
 #accountError:empty {display:none}
 .filter-chips {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 #typeFilter {display:flex;flex-wrap:wrap;gap:6px}
@@ -350,8 +347,6 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .history-amounts .inflow {color:var(--accent)}
 .detail-opening {color:var(--muted);font-size:13px;padding:0 4px}
 .field-hint {font-size:13px}
-.archive-toggle {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400}
-.archive-toggle input {width:auto}
 #editAccount {min-height:44px}
 
 .money-input select:disabled {opacity:.5;cursor:not-allowed}
@@ -416,14 +411,6 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .due-buttons {display:flex;justify-content:flex-end;gap:8px}
 .due-buttons button {min-height:44px;min-width:76px}
 .due-buttons .sheet-delete {margin-right:auto}
-#recurringList .rule {border-bottom:1px solid var(--line);padding:10px 0}
-#recurringList summary {list-style:none;display:grid;gap:2px}
-#recurringList summary::-webkit-details-marker {display:none}
-#recurringList summary span {font-weight:600}
-.rule-form {margin-top:10px}
-.haptics-setting {display:flex;align-items:flex-start;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:16px}
-.haptics-setting input {width:auto;flex:none;margin-top:3px}
-.haptics-setting small {display:block;margin-top:2px}
 .day-records .record-item.open::before {opacity:0}
 /* Sliding highlight for single-choice groups (glide.js): the tab bar, the entry type switch and the
    Ledger type chips. A soft spring with a slight overshoot; colours cross-fade. */
@@ -446,3 +433,95 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
   .glides > .glider {transition:none}
   .page-in,.fields-in,.sheet.switching .sheet-form {animation:none}
 }
+
+/* Design language, shared by every screen and theme.
+   Shapes: pills for chips, switches and small header buttons; 12px corners for fields, buttons and
+   tiles; 18px for cards and the date range sheet. Buttons come in three kinds: primary (filled, one
+   per screen: Save, Add, Apply), secondary (tinted, the default for any button) and destructive
+   (red tint: Delete, Clear all data). Cards are plain surfaces with a hairline border. */
+:root {--r-pill:999px;--r-control:12px;--r-card:18px;--danger:#a8322a;--danger-tint:color-mix(in srgb,#c22f2a 11%,transparent)}
+[data-theme="Graphite & Mint"] {--danger:#ffa69e;--danger-tint:color-mix(in srgb,#ff6b5e 16%,transparent)}
+@media (prefers-color-scheme:dark) {[data-theme="Native iOS Financial"] {--danger:#ff6961;--danger-tint:rgba(255,69,58,.18)}}
+/* Buttons that are not secondary keep their own text colour. */
+.record-face,.settings-row,.account-row,.account-item,.range-label {color:var(--ink)}
+.kind-switch button,#themes button,#suggestions button {color:var(--ink)}
+.primary {min-height:44px;font-weight:600;border-radius:var(--r-control)}
+.sheet-delete,[data-theme] .sheet-delete {background:var(--danger-tint);color:var(--danger);border-color:transparent}
+button:disabled {opacity:.45;cursor:default}
+.primary:active,.sheet-delete:active,button:not([class]):active {filter:brightness(.94)}
+/* Small pill buttons beside a heading: + Add account, + Add goal, Edit, Delete in a sheet's header. */
+.pill-button,.editor-head button:not(.sheet-close) {min-height:36px;padding:6px 14px;border-radius:var(--r-pill);font-size:15px}
+.editor-head button:not(.sheet-close) {min-height:40px}
+.pill-button::before {content:"+";margin-right:5px;font-weight:600}
+.sheet-close {background:var(--wash);color:var(--muted);border:0}
+/* Fields */
+input,select,textarea,.money-input {border-radius:var(--r-control)}
+.money-input input,.money-input select {border-radius:8px}
+.money-code,.sign-toggle {border-radius:8px}
+/* Chips: type filter, pending claims, categories. */
+#typeFilter button,#pendingFilter {min-height:36px;padding:6px 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--bg-card,var(--surface,white));color:var(--ink);font-size:14px;font-weight:500}
+#categoryChips span {border-radius:var(--r-pill);padding-inline:14px}
+/* Cards */
+:is(.monthly,.day-records,.settings-group,.account-row,.portfolio,.due-card,.analytics-card) {border-radius:var(--r-card)}
+.monthly {background:var(--bg-card,var(--surface,white))}
+.day-records {border:1px solid var(--line);box-shadow:none}
+.account-row {margin-bottom:8px}
+.portfolio-list .account-row {border-radius:0}
+:is(.chart-block,.performance,.value-reminder,#reminder) {border-radius:var(--r-control)}
+#reminder {margin:0 0 12px;padding:10px 14px;font-size:14px}
+#themes button {border-radius:var(--r-control)}
+.swipe-action {border-radius:var(--r-control)}
+/* The page name sits in the top bar; there are no large titles inside the pages. */
+header h1 {margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+header>div {min-height:48px}
+main>section>h1 {display:none}
+/* Section headings with their pill button. */
+.account-heading {margin:20px 0 10px}
+.account-heading h2,#accounts h2 {font-size:20px}
+/* The Due card: a small label instead of a coloured stripe. */
+.due-card {border-left-width:1px;border-left-color:var(--line)}
+.due-card h2 {margin:0 0 2px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+/* Lists you edit in Settings (categories, payment types, recurring): one row each, tap to edit. */
+.edit-list {border:1px solid var(--line);border-radius:var(--r-card);background:var(--bg-card,var(--surface,white));overflow:hidden}
+.edit-list:empty {display:none}
+.edit-row + .edit-row {border-top:1px solid var(--line)}
+.edit-row > summary {display:grid;grid-template-columns:28px minmax(0,1fr) auto 12px;align-items:center;gap:10px;min-height:52px;padding:8px 14px;list-style:none;cursor:pointer}
+.edit-row > summary::-webkit-details-marker {display:none}
+.edit-row > summary::after {content:"›";color:var(--muted);font-size:22px;line-height:1;transition:transform .25s ease}
+.edit-row[open] > summary::after {transform:rotate(90deg)}
+.edit-row > summary > span:nth-child(2) {display:grid;min-width:0}
+.edit-row > summary small {font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edit-row .row-mark {font-size:18px;text-align:center}
+.edit-row .row-dot {width:14px;height:14px;margin:auto;border-radius:50%;background:var(--dot)}
+.edit-row form {display:grid;gap:12px;padding:4px 14px 14px}
+.edit-row[open] form {animation:fields-in .3s cubic-bezier(.2,.9,.25,1)}
+.edit-buttons {display:flex;justify-content:space-between;gap:8px}
+.edit-buttons button {min-width:96px}
+.add-form {display:grid;gap:12px}
+/* On/off settings: label on the left, the iPhone switch on the right, one row each. */
+.toggle-list {border:1px solid var(--line);border-radius:var(--r-control);overflow:hidden;margin:0;padding:0;min-width:0}
+.toggle-list legend {float:left;width:100%;padding:10px 14px 6px;font-size:12px;font-weight:500;color:var(--muted)}
+.toggle-row,#accountFields fieldset.toggle-list label {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 14px;font-size:16px;font-weight:400}
+.toggle-list .toggle-row + .toggle-row,#accountFields fieldset.toggle-list label {border-top:1px solid var(--line)}
+.toggle-row input,#accountFields fieldset.toggle-list input {width:auto;flex:none;margin:0}
+.toggle-row small {display:block;margin-top:2px;font-size:13px}
+.toggle-card {border:1px solid var(--line);border-radius:var(--r-control)}
+#settingsAppearance .toggle-card {margin-top:6px}
+/* Import: a button in place of the browser's file picker. */
+.file-button {display:flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border-radius:var(--r-control);background:var(--tint);color:var(--accent);font-size:16px;font-weight:500;cursor:pointer}
+.file-button:focus-within {outline:3px solid var(--accent);outline-offset:2px}
+/* Account history uses the Ledger's date headings. */
+.detail-date {margin:14px 3px 6px;font-size:14px;font-weight:400;color:var(--ink)}
+.detail-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.detail-actions button {padding-inline:8px}
+.settings-buttons {display:grid;grid-template-columns:minmax(0,1fr)}
+#themes button {border:1px solid var(--line);background:var(--bg-card,var(--surface,white))}
+.edit-row input[type=color] {height:44px;padding:4px;cursor:pointer}
+#accountFields fieldset.toggle-list label {clear:both}
+/* One chevron for every dropdown, the same distance from the right edge in every theme, in place of
+   the browser's own arrow (which sits wherever each select's padding happens to put it). */
+:root {--chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.2 1.6 6 6.4l4.8-4.8' fill='none' stroke='%238a9096' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+select {-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+select:not([multiple]) {background-image:var(--chevron) !important;background-repeat:no-repeat !important;background-size:12px 8px !important;background-position:right 14px center !important;padding-right:38px !important}
+/* Compact selects inside a field (the currency in an amount box) or in a heading. */
+:is(.money-input select,#chartGroup) {background-position:right 10px center !important;padding-right:30px !important;padding-left:12px}
