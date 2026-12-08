@@ -294,3 +294,30 @@ test('v7 migration preserves balances and deposits follow their receiving accoun
   data.deposits.pop()
   assert.equal(balances(data).get('savings'),0n)
 })
+
+import {activityEntries,activityTotals,groupActivity} from '../src/lib/ledger.js'
+import {canTransfer} from '../src/lib/accounts.js'
+test('ledger activity mixes expenses, money in and transfers, and groups, searches and totals them by kind',()=>{
+  const data=fixture(), purchase=data.expenses[0]
+  assert.equal(canTransfer(data),false)
+  data.accounts=['Bank','Savings'].map((name,i)=>({version:1,id:name.toLowerCase(),name,currency:'USD',opening:0,paymentIds:[]}))
+  assert.equal(canTransfer(data),true)
+  purchase.date='2026-12-08'; purchase.claim={mode:'partial',expected:300,received:299}
+  data.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-12-08',amount:500000})
+  data.transfers.push({version:1,id:'t',from:'bank',to:'savings',amount:2500,date:'2026-12-07'})
+  validate(data)
+  const entries=activityEntries(data)
+  assert.deepEqual(entries.map(e=>[e.kind,e.currency,e.amount]),[['expense','USD',1000],['deposit','USD',500000],['transfer','USD',2500]])
+  assert.deepEqual(groupActivity(entries,'day').map(g=>[g.key,g.entries.map(e=>e.record.id)]),[['2026-12-08',['a','d']],['2026-12-07',['t']]])
+  assert.deepEqual(groupActivity(entries,'category').map(g=>[g.label,g.kind]),[['Food & drink','expense'],['Money in','deposit'],['Transfers','transfer']])
+  assert.deepEqual(groupActivity(entries,'payment').map(g=>g.label),['Unspecified','Money in','Transfers'])
+  // A category named like a kind label stays a separate group.
+  data.categories[0].name='Transfers'
+  assert.equal(groupActivity(activityEntries(data),'category').length,3)
+  for(const [query,id] of [['salary','d'],['SAVINGS','t'],['bank','d'],['tea','a']])
+    assert.deepEqual(groupActivity(entries,'day',query).flatMap(g=>g.entries.map(e=>e.record.id)).includes(id),true)
+  assert.deepEqual(groupActivity(entries,'day','savings').flatMap(g=>g.entries.map(e=>e.record.id)),['t'])
+  assert.deepEqual([...activityTotals(entries,'expense')],[['USD',1000n]])
+  assert.deepEqual([...activityTotals(entries,'deposit')],[['USD',500000n]])
+  assert.deepEqual([...activityTotals(entries,'transfer')],[['USD',2500n]])
+})

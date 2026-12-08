@@ -57,3 +57,5 @@ export function validateAccounts(data) {
 function validDate(date) {
   return typeof date==='string' && /^\d{4}-\d\d-\d\d$/.test(date) && new Date(date+'T00:00:00Z').toJSON()?.slice(0,10)===date
 }
+
+export const canTransfer=data=>data.accounts.some(a=>data.accounts.some(b=>a.id!==b.id && a.currency===b.currency))

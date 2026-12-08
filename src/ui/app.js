@@ -1,9 +1,9 @@
-import {accountsScreen} from './accounts.js'
+import {accountsScreen,kindSwitch} from './accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {csv,importCSV,restore} from '../lib/files.js'
-import {groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
+import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -47,10 +47,22 @@ function readClaim(values,gross) {
 const pendingFilter=$('#pendingFilter')
 on(pendingFilter,'click',()=>{
   $('#filterScope').value='all'
-  pendingFilter.setAttribute('aria-pressed',String(pendingFilter.getAttribute('aria-pressed')!=='true'))
+  const pressed=pendingFilter.getAttribute('aria-pressed')!=='true'
+  pendingFilter.setAttribute('aria-pressed',String(pressed))
+  if(pressed && !['all','expense'].includes(activeKind())) setKind('all')
   renderRecords()
 })
-const accountScreen=accountsScreen(()=>state,change=>save(change))
+const activeKind=()=>$('#typeFilter [aria-pressed=true]').dataset.kind
+function setKind(kind) {
+  for(const button of $('#typeFilter').children) button.setAttribute('aria-pressed',String(button.dataset.kind===kind))
+}
+for(const button of $('#typeFilter').children) on(button,'click',()=>{
+  setKind(button.dataset.kind)
+  if(!['all','expense'].includes(button.dataset.kind)) pendingFilter.setAttribute('aria-pressed','false')
+  renderRecords()
+})
+function addExpense() {resetEntry(); editor.showModal()}
+const accountScreen=accountsScreen(()=>state,change=>save(change),addExpense)
 function accountOptions(preferred=f.account.value) {
   const accounts=state.accounts.filter(a=>a.currency===f.currency.value)
   $('#expenseAccountField').hidden=!state.accounts.length
@@ -76,6 +88,7 @@ function resetEntry() {
   $('#saveExpense').textContent='Save expense'
   $('#deleteInEditor').hidden=true
   $('#editorTitle').textContent='Add expense'
+  kindSwitch($('#editorKinds'),state,'expense',kind=>{editor.close(); accountScreen.open(kind+'s')})
   form.querySelector('details').open=false
   showCategoryField()
 }
@@ -93,11 +106,17 @@ function editExpense(e) {
   $('#saveExpense').textContent='Save changes'
   $('#deleteInEditor').hidden=false
   $('#editorTitle').textContent='Edit expense'
+  $('#editorKinds').hidden=true
   editor.showModal()
 }
 on($('#addRecord'),'click',()=>{
   if(!state) return
-  resetEntry(); editor.showModal()
+  const kind=activeKind()
+  resetEntry()
+  // Follow the Ledger filter: Money in and Transfers open their own form when it can be used.
+  const choice=$('#editorKinds').hidden?null:$('#editorKinds').querySelector('[data-kind="'+kind+'"]')
+  if(kind!=='expense' && choice && !choice.disabled) accountScreen.open(kind+'s')
+  else editor.showModal()
 })
 const sheetHead=$('.editor-head')
 let drag=null
@@ -266,7 +285,7 @@ function render() {
   for(const select of [f.currency,$('#defaultCurrency')]) select.replaceChildren(...enabled.map(c=>new Option(c,c)))
   f.currency.value=enabled.includes(current)?current:state.settings.currency
   accountOptions()
-  accountScreen()
+  accountScreen.render()
   $('#defaultCurrency').value=state.settings.currency
   const available=currencies.filter(c=>!enabled.includes(c))
   const picker=$('#enableCurrency').elements.code, pending=picker.value
@@ -286,23 +305,29 @@ const dayLabel=(date,includeYear)=>{
   const [year,month,day]=date.split('-')
   return Number(month)+'/'+Number(day)+(includeYear?'/'+year:'')+' '+weekdayFormat.format(new Date(date+'T00:00:00Z'))
 }
-function groupHeader(tag,label,records) {
+const byCode=totals=>[...totals].sort(([a],[b])=>a.localeCompare(b))
+function groupHeader(tag,label,entries) {
   const header=node(tag), heading=node('span'), amounts=node('span')
-  heading.append(node('span',label),node('small',records.length+(records.length===1?' expense':' expenses')))
+  const expensesOnly=entries.every(entry=>entry.kind==='expense'), n=entries.length
+  heading.append(node('span',label),node('small',n+(expensesOnly?(n===1?' expense':' expenses'):(n===1?' entry':' entries'))))
   amounts.className='day-amounts'
-  for(const [code,n] of [...currencyTotals(records)].sort(([a],[b])=>a.localeCompare(b)))
-    amounts.append(node('b',code+' '+decimal(n,code)))
+  for(const [code,total] of byCode(activityTotals(entries,'expense')))
+    amounts.append(node('b',code+' '+decimal(total,code)))
+  for(const [code,total] of byCode(activityTotals(entries,'deposit')))
+    amounts.append(node('b','+'+code+' '+decimal(total,code)))
+  if(entries.every(entry=>entry.kind==='transfer')) for(const [code,total] of byCode(activityTotals(entries,'transfer')))
+    amounts.append(node('b',code+' '+decimal(total,code)))
   header.append(heading,amounts)
   return header
 }
-function ledgerGroup(groupId,label,expenses,names,searching,fullGroup,showDate) {
+function ledgerGroup(groupId,label,entries,names,searching,fullGroup,showDate) {
   const details=node('details')
   details.className='day-group'
   details.open=searching || (openGroups.get(groupId) ?? true)
   const summary=groupHeader('summary',label,fullGroup)
   const list=node('div'); list.className='day-records'
   details.append(summary,list)
-  for(const e of expenses) list.append(expenseRow(e,names.get(e.categoryId),showDate))
+  for(const entry of entries) list.append(entry.kind==='expense'?expenseRow(entry.record,names.get(entry.record.categoryId),showDate):movementRow(entry,showDate))
   details.addEventListener('toggle',()=>{if(!searching && details.isConnected) openGroups.set(groupId,details.open)})
   return details
 }
@@ -326,32 +351,39 @@ function renderRecords() {
   $('#scopeLabel').hidden=!filtering
   if(!filtering) $('#filterScope').value='all'
   $('#filterScope').options[1].textContent=label
-  const source=filtering && $('#filterScope').value==='all'?state.expenses:records
-  const visibleRecords=pendingOnly?source.filter(e=>e.claim?.received===null):source
-  if(!totals.size) totals.set(state.settings.currency,0n)
-  $('#monthTotals').replaceChildren(...[...totals.keys()].sort().map(currency=>{
+  $('#typeFilter').hidden=!state.accounts.length && !state.deposits.length
+  if($('#typeFilter').hidden) setKind('all')
+  const kind=activeKind(), totalKind=kind==='all'?'expense':kind
+  const entries=activityEntries(state).filter(entry=>kind==='all' || entry.kind===kind)
+  const inRange=entries.filter(entry=>withinRange(entry.date,range))
+  const source=filtering && $('#filterScope').value==='all'?entries:inRange
+  const visible=pendingOnly?source.filter(entry=>entry.kind==='expense' && entry.record.claim?.received===null):source
+  const shown=activityTotals(inRange,totalKind)
+  if(!shown.size) shown.set(state.settings.currency,0n)
+  $('#totalLabel').textContent={expense:'Total spent',deposit:'Total money in',transfer:'Total transferred'}[totalKind]
+  $('#monthTotals').replaceChildren(...byCode(shown).map(([currency,total])=>{
     const item=node('div')
-    item.append(node('small',currency),node('strong',decimal(totals.get(currency),currency)))
+    item.append(node('small',currency),node('strong',decimal(total,currency)))
     return item
   }))
-  const groups=groupExpenses({expenses:visibleRecords,categories:state.categories,paymentTypes:state.paymentTypes},view,query)
+  const groups=groupActivity(visible,view,query)
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
-  const fullGroups=searching ? new Map(groupExpenses({expenses:visibleRecords,categories:state.categories,paymentTypes:state.paymentTypes},view)) : null
-  const sections=groups.map(([key,expenses])=>{
-    const fullGroup=fullGroups?.get(key) ?? expenses
-    const byDate=view==='day'
-    const first=expenses[0], paymentView=view==='payment'
-    const label=byDate?dayLabel(key,searching || pendingOnly || !calendar):paymentView?key:names.get(first.categoryId)
-    const groupId=byDate?'date:'+key:view+':'+(paymentView?first.paymentId:first.categoryId)
-    const group=ledgerGroup(groupId,label,expenses,names,searching,fullGroup,!byDate)
-    const payment=paymentView && paymentsById.get(first.paymentId)
+  const fullGroups=searching ? new Map(groupActivity(visible,view).map(group=>[group.key,group.entries])) : null
+  const sections=groups.map(group=>{
+    const fullGroup=fullGroups?.get(group.key) ?? group.entries
+    const byDate=view==='day', first=group.entries[0].record, paymentView=view==='payment', expenses=group.kind==='expense'
+    const label=byDate?dayLabel(group.key,searching || pendingOnly || !calendar):expenses && !paymentView?names.get(first.categoryId):group.label
+    const groupId=byDate?'date:'+group.key:view+':'+(!expenses?group.kind:paymentView?first.paymentId:first.categoryId)
+    const element=ledgerGroup(groupId,label,group.entries,names,searching,fullGroup,!byDate)
+    const payment=paymentView && expenses && paymentsById.get(first.paymentId)
     if(payment) {
-      const title=group.querySelector('summary>span:first-of-type')
+      const title=element.querySelector('summary>span:first-of-type')
       title.classList.add('payment-heading'); title.style.setProperty('--payment',payment.color)
     }
-    return group
+    return element
   })
-  const empty=visibleRecords.length?'No matching expenses.':pendingOnly?'No pending claims.':'No expenses in this period.'
+  const empty=visible.length?'No matching entries.':pendingOnly?'No pending claims.':
+    {all:'No entries in this period.',expense:'No expenses in this period.',deposit:'No money in during this period.',transfer:'No transfers in this period.'}[kind]
   $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
 }
 async function deleteRecord(e) {
@@ -378,10 +410,9 @@ function revealDelete(row,show) {
 }
 function expenseRow(e,categoryName,showDate=true) {
   const payment=paymentsById.get(e.paymentId), view=$('#viewBy').value
-  const row=node('div'), face=node('button'), info=node('span'), del=node('button','Delete')
+  const face=node('button'), info=node('span')
   const value=e.currency+' '+decimal(e.amount,e.currency)
-  row.className='record-item'; face.className='record-face'; del.className='delete-record'
-  del.hidden=true
+  face.className='record-face'
   face.setAttribute('aria-label',['Edit '+e.name,value,e.date,payment?.name].filter(Boolean).join(', '))
   if(payment && view!=='payment') {face.classList.add('has-payment');face.style.setProperty('--payment',payment.color)}
   const meta=node('small',[showDate?e.date:null,e.time,view==='category'?null:categoryName,e.note.trim()].filter(Boolean).join(' · '))
@@ -395,6 +426,28 @@ function expenseRow(e,categoryName,showDate=true) {
     badge.className=pending?'claim-note':'claim-note reimbursed'; info.append(badge)
   }
   face.append(info,node('b',e.currency+' '+decimal(netExpense(e),e.currency)))
+  return swipeRow(face,()=>editExpense(e),()=>deleteRecord(e))
+}
+// Money in or a transfer, shown in the Ledger and edited in the account dialog.
+function movementRow(entry,showDate=true) {
+  const r=entry.record, deposit=entry.kind==='deposit', collection=entry.kind+'s'
+  const face=node('button'), info=node('span')
+  const value=entry.currency+' '+decimal(r.amount,entry.currency)
+  const title=deposit?r.source:entry.from.name+' → '+entry.to.name
+  face.className='record-face '+(deposit?'money-in':'transfer')
+  face.setAttribute('aria-label',['Edit '+(deposit?'money in from ':'transfer ')+title,value,r.date].join(', '))
+  const meta=node('small',[showDate?r.date:null,deposit?'Money in → '+entry.account.name:'Transfer'].filter(Boolean).join(' · '))
+  meta.className='record-meta'
+  info.append(node('span',title),meta)
+  face.append(info,node('b',(deposit?'+':'')+value))
+  return swipeRow(face,()=>accountScreen.open(collection,r),async()=>{
+    if(await accountScreen.remove(collection,r)) notice(deposit?'Money in deleted.':'Transfer deleted.')
+  })
+}
+function swipeRow(face,edit,remove) {
+  const row=node('div'), del=node('button','Delete')
+  row.className='record-item'; del.className='delete-record'
+  del.hidden=true
   let start=null, swiped=false
   face.addEventListener('pointerdown',event=>{
     if(!event.isPrimary || event.button!==0) return
@@ -414,9 +467,9 @@ function expenseRow(e,categoryName,showDate=true) {
   on(face,'click',event=>{
     if(swiped && event.detail!==0){swiped=false; return}
     if(row.classList.contains('revealed')) revealDelete(row,false)
-    else {revealDelete(row,false); editExpense(e)}
+    else {revealDelete(row,false); edit()}
   })
-  on(del,'click',()=>deleteRecord(e))
+  on(del,'click',remove)
   row.append(del,face); return row
 }
 $('#chartGroup').addEventListener('change',renderRecords)

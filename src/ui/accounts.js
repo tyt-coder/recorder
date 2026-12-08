@@ -1,5 +1,5 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
-import {balances,balanceText} from '../lib/accounts.js'
+import {balances,balanceText,canTransfer} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
 function element(tag,text) {
@@ -26,7 +26,21 @@ function item(title,detail,action) {
   return button
 }
 
-export function accountsScreen(read,save) {
+const titles={accounts:'account',goals:'savings goal',transfers:'transfer',deposits:'money in'}
+// Switch between adding an expense, money in or a transfer. `choose` receives 'expense', 'deposit' or 'transfer'.
+export function kindSwitch(container,data,active,choose) {
+  const options=[['expense','Expense',true],['deposit','Money in',data.accounts.length>0],['transfer','Transfer',canTransfer(data)]]
+  container.hidden=!data.accounts.length
+  container.replaceChildren(...options.map(([key,label,enabled])=>{
+    const button=element('button',label)
+    button.type='button'; button.disabled=!enabled; button.dataset.kind=key
+    button.setAttribute('aria-pressed',String(key===active))
+    button.onclick=()=>{if(key!==active) choose(key)}
+    return button
+  }))
+}
+
+export function accountsScreen(read,save,addExpense) {
   const dialog=$('#accountDialog'),form=$('#accountForm'),controls=form.elements
   let kind,original
   function open(key,record=null) {
@@ -34,8 +48,13 @@ export function accountsScreen(read,save) {
     kind=key; original=record
     $('#accountFields').replaceChildren(); $('#accountError').textContent=''
     $('#removeAccountItem').hidden=!record
-    const title={accounts:'account',goals:'savings goal',transfers:'transfer',deposits:'deposit'}[key]
-    $('#accountTitle').textContent=(record?'Edit ':'New ')+title
+    $('#accountTitle').textContent=(record?'Edit ':'New ')+titles[key]
+    const switcher=$('#accountKinds')
+    if(record || !['deposits','transfers'].includes(key)) switcher.hidden=true
+    else kindSwitch(switcher,data,key.slice(0,-1),next=>{
+      if(next==='expense') {dialog.close(); addExpense()}
+      else open(next+'s')
+    })
     if(key==='accounts') {
       field('Account name','label',record?.name)
       const currency=field('Currency','currency',record?.currency ?? data.settings.currency,data.settings.enabled.map(c=>[c,c]))
@@ -91,33 +110,37 @@ export function accountsScreen(read,save) {
     if(kind==='goals') return {...base,name:value('label'),accountId,target:amount(value('target'),account.currency)}
     return {...base,from:accountId,to:value('to'),amount:amount(value('amount'),account.currency),date:value('date')}
   }
+  async function store(key,prior,next) {
+    const remove=next===null
+    await save(data=>{
+      const list=data[key], index=prior?list.findIndex(r=>r.id===prior.id):-1
+      if(prior) check(JSON.stringify(list[index])===JSON.stringify(prior),'This record changed. Reopen it to continue.')
+      if(remove && key==='accounts') check(!data.expenses.some(e=>e.accountId===prior.id) && !data.deposits.some(d=>d.accountId===prior.id) && !data.goals.some(g=>g.accountId===prior.id) && !data.transfers.some(t=>t.from===prior.id || t.to===prior.id),'This account is linked to money in, expenses, goals or transfers.')
+      if(remove) list.splice(index,1)
+      else if(prior) list[index]=next
+      else list.push(next)
+    })
+  }
   async function submit(remove) {
     try {
-      if(original && !confirm((remove?'Delete':'Save changes to')+' this '+({accounts:'account',goals:'goal',transfers:'transfer',deposits:'deposit'}[kind])+'?')) return
-      const key=kind,prior=original,next=remove?null:build(read())
-      await save(data=>{
-        const list=data[key], index=prior?list.findIndex(r=>r.id===prior.id):-1
-        if(prior) check(JSON.stringify(list[index])===JSON.stringify(prior),'This record changed. Reopen it to continue.')
-        if(remove && key==='accounts') check(!data.expenses.some(e=>e.accountId===prior.id) && !data.deposits.some(d=>d.accountId===prior.id) && !data.goals.some(g=>g.accountId===prior.id) && !data.transfers.some(t=>t.from===prior.id || t.to===prior.id),'This account is linked to deposits, expenses, goals or transfers.')
-        if(remove) list.splice(index,1)
-        else if(prior) list[index]=next
-        else list.push(next)
-      })
+      if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titles[kind]+'?')) return
+      await store(kind,original,remove?null:build(read()))
       dialog.close()
     } catch(error) {$('#accountError').textContent=error.message}
+  }
+  // Delete money in or a transfer from the Ledger. Returns true when deleted.
+  async function remove(key,record) {
+    if(!confirm('Delete this '+titles[key]+'?')) return false
+    await store(key,record,null)
+    return true
   }
   form.onsubmit=e=>{e.preventDefault();submit(false)}
   $('#removeAccountItem').onclick=()=>submit(true)
   $('#cancelAccount').onclick=()=>dialog.close()
   $('#newAccount').onclick=()=>open('accounts')
   $('#newGoal').onclick=()=>open('goals')
-  $('#newDeposit').onclick=()=>open('deposits')
-  $('#newTransfer').onclick=()=>open('transfers')
-  return function renderAccounts() {
+  function render() {
     const data=read(), totals=balances(data), byId=new Map(data.accounts.map(a=>[a.id,a]))
-    const canTransfer=data.accounts.some(a=>data.accounts.some(b=>a.id!==b.id && a.currency===b.currency))
-    $('#newDeposit').disabled=!data.accounts.length
-    $('#newTransfer').disabled=!canTransfer
     $('#newGoal').disabled=data.accounts.length===data.goals.length
     const list=(selector,items,empty)=>$(selector).replaceChildren(...(items.length?items:[element('p',empty)]))
     list('#accountList',data.accounts.map(a=>item(a.name,balanceText(totals.get(a.id),a.currency),()=>open('accounts',a))),'Add an account with its current balance to get started.')
@@ -127,14 +150,6 @@ export function accountsScreen(read,save) {
       const progress=element('progress');progress.max=g.target;progress.value=Math.max(0,Number(current));progress.setAttribute('aria-label',g.name)
       button.append(progress);return button
     }),'Link a goal to a dedicated savings account to track its balance against a target.')
-    const activity=[...data.transfers,...data.deposits].reverse().sort((a,b)=>b.date.localeCompare(a.date))
-    list('#transferList',activity.map(record=>{
-      if(record.accountId) {
-        const a=byId.get(record.accountId)
-        return item('+'+balanceText(BigInt(record.amount),a.currency),record.date+' · '+record.source+' → '+a.name,()=>open('deposits',record))
-      }
-      const from=byId.get(record.from),to=byId.get(record.to)
-      return item(from.name+' → '+to.name,record.date+' · '+balanceText(BigInt(record.amount),from.currency),()=>open('transfers',record))
-    }),'Deposits and transfers will appear here.')
   }
+  return {render,open,remove}
 }
