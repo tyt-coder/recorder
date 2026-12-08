@@ -13,7 +13,7 @@ const kindLabels={expense:'Expense',deposit:'Money in',transfer:'Transfer'}
 const dateFormat=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 const showDate=date=>dateFormat.format(new Date(date+'T00:00:00Z'))
 
-export function recurringUI(read,save,notice) {
+export function recurringUI(read,save,notice,tick=()=>{}) {
   const accountOf=(data,accountId)=>data.accounts.find(a=>a.id===accountId)
   // The currency of what is sent (or spent), and for transfers between currencies, of what is received.
   function currencies(data,rule) {
@@ -42,6 +42,7 @@ export function recurringUI(read,save,notice) {
   async function act(rule,date,add,values) {
     try {
       await save(data=>settle(data,rule.id,date,add,...(values ?? [])))
+      if(add) tick()
       notice(add?kindLabels[rule.kind]+' added.':'Skipped '+showDate(date)+'.')
     } catch(error) {notice(error.message)}
   }
