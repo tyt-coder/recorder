@@ -86,6 +86,7 @@ export function recurringUI(read,save,notice,tick=()=>{}) {
       event.preventDefault()
       try {
         const [sent,received]=values()
+        tick()
         if(!confirm('Save changes to '+title(data,rule)+'?')) return
         await save(latest=>{
           const target=latest.recurring.find(r=>r.id===rule.id)

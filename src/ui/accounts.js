@@ -433,7 +433,7 @@ export function accountsScreen(read,save,app) {
   $('#cancelAccount').onclick=()=>dialog.close()
   $('#closeDetail').onclick=()=>detail.close()
   $('#editAccount').onclick=()=>{const a=read().accounts.find(a=>a.id===shown); if(a) open('accounts',a)}
-  $('#newAccount').onclick=()=>open('accounts')
+  $('#newAccount').onclick=()=>{app.tick(); open('accounts')}
   $('#newGoal').onclick=()=>open('goals')
   $('#toggleAccountTotals').onclick=()=>app.toggleHidden()
   function render() {

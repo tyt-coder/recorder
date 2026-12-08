@@ -301,6 +301,7 @@ function renderPayments() {
     on(apply,'click',async()=>{
       const name=input.value.trim(), chosen=color.value
       if(name===p.name && chosen===p.color) return
+      tick()
       if(!confirm('Save changes to '+p.name+'?')) return
       await save(data=>{const item=data.paymentTypes.find(type=>type.id===p.id)
         check(item,'Payment type no longer exists.'); item.name=name; item.color=chosen})
@@ -310,6 +311,7 @@ function renderPayments() {
 }
 on($('#addPayment'),'submit',async e=>{
   const input=e.target.elements.name
+  tick()
   await save(data=>{data.paymentTypes.push(paymentType(input.value,data.paymentTypes.length))})
   input.value=''
 })
@@ -640,6 +642,7 @@ on(rangeForm,'submit',()=>{
       }
       range={kind:'custom',start:fields.from.value,end:fields.through.value}; break
   }
+  tick()
   $('#rangeDialog').close(); renderRecords()
 })
 $('#filterScope').addEventListener('change',renderRecords)
@@ -661,6 +664,7 @@ function categoryRow(c) {
   emoji.placeholder='🏷️'; emoji.maxLength=64
   row.append(input,emoji,saveButton,del)
   on(saveButton,'click',async()=>{
+    tick()
     if(!confirm('Save changes to '+c.name+'?')) return
     await save(data=>{
       const target=data.categories.find(item=>item.id===c.id)
@@ -717,6 +721,7 @@ async function refreshStorageInfo() {
   $('#storageInfo').textContent=usage+' · Persistent storage '+status
 }
 for(const btn of document.querySelectorAll('.tab')) on(btn,'click',()=>{
+  if(!btn.hasAttribute('aria-current')) tick()
   for(const tab of document.querySelectorAll('.tab')){
     const active=tab===btn
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')
@@ -728,6 +733,7 @@ $('#hapticsToggle').checked=hapticsOn()
 $('#hapticsToggle').addEventListener('change',e=>setHaptics(e.target.checked))
 on($('#enableCurrency'),'submit',async e=>{
   const code=e.target.elements.code.value
+  tick()
   await save(data=>{if(!data.settings.enabled.includes(code)) data.settings.enabled.push(code)})
 })
 
@@ -761,6 +767,7 @@ on(form,'submit',async()=>{
 })
 on($('#addCat'),'submit',async e=>{
   const fields=e.target.elements
+  tick()
   await save(data=>{data.categories.push(category(fields.name.value,fields.emoji.value))})
   e.target.reset()
 })
