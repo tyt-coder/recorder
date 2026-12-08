@@ -61,7 +61,7 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 **Editing and deleting**
 
 - Tap an entry to edit it.
-- **Swipe right** on an entry for **Duplicate**: a new entry like it, dated now, ready to save. Handy for the same coffee every morning. Claims aren't copied.
+- **Swipe right** on an entry for **Duplicate**: a new entry like it, dated now, ready to save. Handy for the same coffee every morning. Claims aren't copied. The copy keeps the original's accounts, even an archived one.
 - **Swipe left** for **Delete** and, on an expense with a pending claim, **Claimed**, which records the full claim as received. The row slides aside to show the actions, like swiping right. Tap the row, or anywhere else, to close them.
 - Every change and deletion asks you to confirm. Tapping an action gives a haptic tick (the swipe itself can't, as iOS only allows ticks on taps).
 
@@ -152,7 +152,7 @@ Tap an account to open its page:
 - **Edit** (top): change the name, type, opening balance or payment defaults, archive the account, or delete it.
 
 ### Archiving and deleting
-- **Archive** an account you no longer use, such as a closed card. It moves to *Archived accounts*, is left out of totals, and isn't offered for new entries. Its history is kept. Turn *Archive* off to bring it back.
+- **Archive** an account you no longer use, such as a closed card. It moves to *Archived accounts*, is left out of totals, and isn't offered for new entries. Its history is kept. If recurring items still use it, Recorder offers to pause them, so they stop showing as due. Turn *Archive* off to bring it back.
 - **Delete** works only for an account with no history or goal. Otherwise archive it.
 
 ### Tracking investments

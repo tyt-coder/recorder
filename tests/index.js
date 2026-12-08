@@ -605,3 +605,11 @@ test('v13 accounts remind weekly; an investment can remind monthly, quarterly, y
   assert.deepEqual(valuationsDue({...data,adjustments:[],accounts:[data.accounts[0],{...data.accounts[1],updateEvery:0}]},'2026-12-08'),[])
   for(const bad of [14,'7',null,undefined]) assert.throws(()=>validate({...data,accounts:[data.accounts[0],{...data.accounts[1],updateEvery:bad}]}))
 })
+import {rulesUsingAccount} from '../src/lib/recurring.js'
+test('recurring items that use an account: active rules only, by account, from or to',()=>{
+  const rule=(id,entry,paused=false)=>({version:1,id,kind:'transfer',frequency:'monthly',start:'2026-01-01',next:'2026-02-01',time:'09:00',paused,entry})
+  const data={recurring:[rule('a',{accountId:'card'}),rule('b',{from:'bank',to:'card'}),rule('c',{from:'card',to:'bank'},true),rule('d',{from:'bank',to:'cash'})]}
+  assert.deepEqual(rulesUsingAccount(data,'card').map(r=>r.id),['a','b'])
+  assert.deepEqual(rulesUsingAccount(data,'cash').map(r=>r.id),['d'])
+  assert.deepEqual(rulesUsingAccount({},'card'),[])
+})

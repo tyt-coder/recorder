@@ -1,5 +1,5 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
-import {frequencies,ruleFrom} from '../lib/recurring.js'
+import {frequencies,ruleFrom,rulesUsingAccount} from '../lib/recurring.js'
 import {glide} from './glide.js'
 import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,formatMoney,investmentPerformance,monthFlow,netWorth,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
@@ -164,7 +164,8 @@ export function accountsScreen(read,save,app) {
     })
     $('#saveAccount').textContent=record?'Save changes':'Save '+titleOf(key)
     // New entries only offer active accounts; an edited entry keeps the account it already uses.
-    const usable=activeAccounts(data,[record?.accountId,record?.from,record?.to].filter(Boolean))
+    // A duplicate keeps the original's accounts too, even archived ones, rather than swapping one in silently.
+    const usable=activeAccounts(data,[source?.accountId,source?.from,source?.to].filter(Boolean))
     if(key==='accounts') {
       field('Account name','label',record?.name)
       const typeField=field('Type','type',record?.type ?? 'bank',Object.entries(accountTypes).map(([key,[label,icon]])=>[key,icon+' '+label]))
@@ -306,10 +307,11 @@ export function accountsScreen(read,save,app) {
     const received=destination.currency===account.currency?sent:amount(value('received'),destination.currency)
     return {...base,version:3,from:accountId,to:destination.id,amount:sent,received,date:value('date'),time:value('time')}
   }
-  async function store(key,prior,next,rule=null) {
+  async function store(key,prior,next,rule=null,pause=[]) {
     const remove=next===null
     await save(data=>{
       if(rule) data.recurring.push(rule)
+      for(const item of data.recurring) if(pause.includes(item.id)) item.paused=true
       const list=data[key], index=prior?list.findIndex(r=>r.id===prior.id):-1
       if(prior) check(JSON.stringify(list[index])===JSON.stringify(prior),'This record changed. Reopen it to continue.')
       if(key==='accounts' && prior && (remove || next.currency!==prior.currency)) check(!accountInUse(data,prior.id),
@@ -319,13 +321,24 @@ export function accountsScreen(read,save,app) {
       else list.push(next)
     })
   }
+  // Archiving an account that recurring items still use: offer to pause them, so the Due card
+  // doesn't keep adding entries to an account that is hidden everywhere else.
+  function archiving(next) {
+    if(kind!=='accounts' || !original || original.archived || !next?.archived) return []
+    const data=read(), rules=rulesUsingAccount(data,original.id)
+    if(!rules.length) return []
+    const name=id=>data.accounts.find(a=>a.id===id)?.name
+    const titles=rules.map(r=>r.entry.name ?? r.entry.source ?? name(r.entry.from)+' → '+name(r.entry.to))
+    const many=rules.length>1
+    return confirm((many?rules.length+' recurring items use':'A recurring item uses')+' this account: '+titles.join(', ')+'.\n\nPause '+(many?'them':'it')+' too? Choose Cancel to keep '+(many?'them':'it')+' running.')?rules.map(r=>r.id):[]
+  }
   async function submit(remove) {
     try {
       if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titleOf(kind)+'?')) return
       const next=remove?null:build(read()), repeat=!original && controls.namedItem('repeat')?.value
       // Tick before saving, while iOS still treats this as the tap on Save.
       if(!remove) app.tick()
-      await store(kind,original,next,repeat?ruleFrom(kind.slice(0,-1),next,repeat):null)
+      await store(kind,original,next,repeat?ruleFrom(kind.slice(0,-1),next,repeat):null,archiving(next))
       dialog.close()
     } catch(error) {$('#accountError').textContent=error.message}
   }

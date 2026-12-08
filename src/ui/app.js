@@ -14,6 +14,8 @@ const form=$('#expense'), f=form.elements
 const editor=$('#editor')
 let range=calendarMonth(localDate().slice(0,7))
 let state, timer, editing
+// The account of the expense being duplicated, kept on offer even if it is archived.
+let copiedAccount=null
 const categoryLabel = c => [c.emoji,c.name].filter(Boolean).join(' ')
 function syncClaimFields() {
   const active=Boolean(f.claimMode.value), partial=f.claimMode.value==='partial'
@@ -70,8 +72,8 @@ function addExpense() {resetEntry(); editor.showModal()}
 const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e),toggleHidden:()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden})})
 const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message),tick)
 function accountOptions(preferred=f.account.value) {
-  // Archived accounts are hidden, except the one an edited expense already uses.
-  const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId))
+  // Archived accounts are hidden, except the one an edited or duplicated expense already uses.
+  const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId || a.id===copiedAccount))
   $('#expenseAccountField').hidden=!accounts.length && !state.accounts.some(a=>!a.archived)
   f.account.replaceChildren(new Option('Untracked',''),...accounts.map(a=>new Option(a.name,a.id)))
   f.account.value=accounts.some(a=>a.id===preferred)?preferred:''
@@ -82,7 +84,7 @@ function paymentAccount() {
 f.currency.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 f.payment.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 function resetEntry() {
-  editing=null
+  editing=null; copiedAccount=null
   form.reset()
   f.payment.value=state.settings.defaultPayment ?? ''
   loadClaim(null)
@@ -595,6 +597,7 @@ function swipeRow(face,edit,{leading=[],trailing=[]}) {
 // A new expense like an existing one, dated now; claims are never copied.
 function duplicateExpense(e) {
   resetEntry()
+  copiedAccount=e.accountId
   f.name.value=e.name; f.currency.value=e.currency; f.amount.value=decimal(e.amount,e.currency)
   f.category.value=e.categoryId; f.payment.value=e.paymentId ?? ''; f.note.value=e.note
   accountOptions(e.accountId)
