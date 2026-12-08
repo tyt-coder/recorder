@@ -103,3 +103,9 @@ export function balanceFix(data,accountId,target,date) {
   check(Number.isSafeInteger(Number(difference)),'Amount is outside the supported range.')
   return difference===0n?null:{version:1,id:crypto.randomUUID(),accountId,amount:Number(difference),date}
 }
+// True when anything refers to the account. Such an account can't change currency or be deleted.
+export function accountInUse(data,accountId) {
+  return data.expenses.some(e=>e.accountId===accountId) || data.deposits.some(d=>d.accountId===accountId) ||
+    data.adjustments.some(a=>a.accountId===accountId) || data.goals.some(g=>g.accountId===accountId) ||
+    data.transfers.some(t=>t.from===accountId || t.to===accountId)
+}

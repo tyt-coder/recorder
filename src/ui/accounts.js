@@ -1,5 +1,5 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
-import {accountHistory,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,monthFlow} from '../lib/accounts.js'
+import {accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,monthFlow} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
 function element(tag,text) {
@@ -104,8 +104,14 @@ export function accountsScreen(read,save,app) {
       currency.name='currency'; currency.setAttribute('aria-label','Account currency')
       currency.replaceChildren(...data.settings.enabled.map(c=>new Option(c,c)))
       currency.value=record?.currency ?? data.settings.currency
-      currency.disabled=Boolean(record)
+      // Amounts are stored in the account's currency, so it can only change before anything uses the account.
+      const locked=Boolean(record) && accountInUse(data,record.id)
+      currency.disabled=locked
       moneyField('Opening balance','opening',record?plain(BigInt(record.opening),record.currency):'0',currency)
+      if(locked) {
+        const hint=element('small','The currency can’t change because this account has entries or a goal. To use another currency, add a new account and archive this one.')
+        hint.className='field-hint'; $('#accountFields').append(hint)
+      }
       const group=element('fieldset'); group.append(element('legend','Default account for'))
       for(const p of data.paymentTypes) {
         const label=element('label'),box=element('input')
@@ -194,7 +200,8 @@ export function accountsScreen(read,save,app) {
     await save(data=>{
       const list=data[key], index=prior?list.findIndex(r=>r.id===prior.id):-1
       if(prior) check(JSON.stringify(list[index])===JSON.stringify(prior),'This record changed. Reopen it to continue.')
-      if(remove && key==='accounts') check(!data.expenses.some(e=>e.accountId===prior.id) && !data.deposits.some(d=>d.accountId===prior.id) && !data.adjustments.some(a=>a.accountId===prior.id) && !data.goals.some(g=>g.accountId===prior.id) && !data.transfers.some(t=>t.from===prior.id || t.to===prior.id),'This account has history or a goal. Archive it instead to hide it.')
+      if(key==='accounts' && prior && (remove || next.currency!==prior.currency)) check(!accountInUse(data,prior.id),
+        remove?'This account has history or a goal. Archive it instead to hide it.':'This account has entries or a goal, so its currency can’t change.')
       if(remove) list.splice(index,1)
       else if(prior) list[index]=next
       else list.push(next)

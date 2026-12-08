@@ -334,3 +334,4 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .archive-toggle input {width:auto}
 #editAccount {min-height:44px}
 
+.money-input select:disabled {opacity:.5;cursor:not-allowed}

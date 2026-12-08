@@ -370,3 +370,21 @@ test('v8 migration types accounts, history runs balances, totals skip archived a
   for(const bad of [{amount:0},{accountId:'missing'},{date:'2026-13-01'}]) assert.throws(()=>validate({...data,adjustments:[{...fix,...bad}]}))
   for(const bad of [{type:'loan'},{archived:'no'}]) assert.throws(()=>validate({...data,accounts:[{...data.accounts[0],...bad},...data.accounts.slice(1)]}))
 })
+
+import {accountInUse} from '../src/lib/accounts.js'
+test('an account is in use once any entry, fix or goal refers to it',()=>{
+  const data=initial()
+  data.accounts=['a','b'].map(id=>({version:2,id,name:id,currency:'MYR',opening:0,paymentIds:[],type:'bank',archived:false}))
+  assert.equal(accountInUse(data,'a'),false)
+  for(const [key,record] of [
+    ['deposits',{version:1,id:'d',accountId:'a',source:'Pay',amount:1,date:'2026-12-08'}],
+    ['adjustments',{version:1,id:'x',accountId:'a',amount:-1,date:'2026-12-08'}],
+    ['goals',{version:1,id:'g',name:'Goal',accountId:'a',target:1}],
+    ['transfers',{version:1,id:'t',from:'b',to:'a',amount:1,date:'2026-12-08'}]]) {
+    data[key].push(record); validate(data)
+    assert.equal(accountInUse(data,'a'),true); data[key].pop()
+  }
+  data.expenses.push({version:5,accountId:'a',paymentId:null,claim:null,time:'',id:'e',name:'Tea',currency:'MYR',amount:1,date:'2026-12-08',categoryId:data.categories[0].id,note:''})
+  assert.equal(accountInUse(data,'a'),true)
+  assert.equal(accountInUse(data,'b'),false)
+})
