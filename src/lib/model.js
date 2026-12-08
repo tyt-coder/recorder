@@ -3,9 +3,12 @@ export const currencies = Intl.supportedValuesOf('currency')
 export const id = () => crypto.randomUUID()
 export const localDate = (d = new Date()) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
 export function check(ok, message) { if (!ok) throw new Error(message) }
+// Cached per currency: validation calls this for every record, and building a formatter each time is slow.
+const supported=new Set(currencies), places=new Map()
 export function digits(currency) {
-  check(currencies.includes(currency), 'Choose a supported currency.')
-  return new Intl.NumberFormat('en', {style:'currency',currency}).resolvedOptions().maximumFractionDigits
+  check(supported.has(currency), 'Choose a supported currency.')
+  if(!places.has(currency)) places.set(currency,new Intl.NumberFormat('en', {style:'currency',currency}).resolvedOptions().maximumFractionDigits)
+  return places.get(currency)
 }
 export function amount(text,currency) {
   const places = digits(currency)

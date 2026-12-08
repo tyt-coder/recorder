@@ -118,31 +118,34 @@ on($('#addRecord'),'click',()=>{
   if(kind!=='expense' && choice && !choice.disabled) accountScreen.open(kind+'s')
   else editor.showModal()
 })
-const sheetHead=$('.editor-head')
-let drag=null
-function resetDrag() {
-  drag=null
-  editor.style.removeProperty('transform')
+// Drag a sheet's header down to dismiss it. Used by the expense and money-in/transfer sheets.
+function draggableSheet(sheet) {
+  const head=sheet.querySelector('.editor-head')
+  let drag=null
+  function resetDrag() {
+    drag=null
+    sheet.style.removeProperty('transform')
+  }
+  head.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary || event.button!==0 || event.target.closest('button')) return
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY}
+    head.setPointerCapture(event.pointerId)
+  })
+  head.addEventListener('pointermove',event=>{
+    if(event.pointerId!==drag?.id) return
+    sheet.style.transform='translateY('+Math.max(0,event.clientY-drag.y)+'px)'
+  })
+  head.addEventListener('pointerup',event=>{
+    if(event.pointerId!==drag?.id) return
+    const dy=event.clientY-drag.y
+    const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
+    resetDrag()
+    if(dismiss) sheet.close()
+  })
+  head.addEventListener('lostpointercapture',resetDrag)
+  sheet.addEventListener('close',resetDrag)
 }
-sheetHead.addEventListener('pointerdown',event=>{
-  if(!event.isPrimary || event.button!==0 || event.target.closest('button')) return
-  drag={id:event.pointerId,x:event.clientX,y:event.clientY}
-  sheetHead.setPointerCapture(event.pointerId)
-})
-sheetHead.addEventListener('pointermove',event=>{
-  if(event.pointerId!==drag?.id) return
-  const distance=Math.max(0,event.clientY-drag.y)
-  editor.style.transform='translateY('+distance+'px)'
-})
-sheetHead.addEventListener('pointerup',event=>{
-  if(event.pointerId!==drag?.id) return
-  const dy=event.clientY-drag.y
-  const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
-  resetDrag()
-  if(dismiss) editor.close()
-})
-sheetHead.addEventListener('lostpointercapture',resetDrag)
-editor.addEventListener('close',resetDrag)
+for(const sheet of document.querySelectorAll('.sheet')) draggableSheet(sheet)
 on($('#cancelEdit'),'click',()=>editor.close())
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
 editor.addEventListener('close',()=>{
