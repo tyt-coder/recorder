@@ -8,16 +8,32 @@ function element(tag,text) {
   return el
 }
 const choices=items=>items.map(a=>[a.id,a.name+' · '+a.currency])
-function field(label,name,value,options,type='text') {
+function field(label,name,value,options,type='text',parent=$('#accountFields')) {
   const wrapper=element('label',label), input=element(options?'select':'input')
   input.name=name; input.required=true
   if(options) input.replaceChildren(...options.map(([key,text])=>new Option(text,key)))
-  else if(type==='money') input.inputMode='decimal'
   else input.type=type
   if(value!=null) input.value=value
-  wrapper.append(input); $('#accountFields').append(wrapper)
+  wrapper.append(input); parent.append(wrapper)
   return input
 }
+// Two fields side by side, like "Paid with" and "From account" in the expense form.
+function pair() {
+  const row=element('div'); row.className='expense-account'
+  $('#accountFields').append(row); return row
+}
+// Amount with its currency beside it, like the expense form. `currency` is a select or a fixed code.
+function moneyField(label,name,value,currency) {
+  const wrapper=element('label',label), box=element('div'), input=element('input')
+  box.className='money-input'
+  input.name=name; input.required=true; input.inputMode='decimal'; input.placeholder='0.00'; input.autocomplete='off'
+  if(value!=null) input.value=value
+  const code=typeof currency==='string'?element('span',currency):currency
+  if(typeof currency==='string') code.className='money-code'
+  box.append(input,code); wrapper.append(box); $('#accountFields').append(wrapper)
+  return code
+}
+const currencyOf=(data,accountId)=>data.accounts.find(a=>a.id===accountId)?.currency ?? ''
 function item(title,detail,action) {
   const button=element('button')
   button.type='button'; button.className='account-item'
@@ -55,11 +71,15 @@ export function accountsScreen(read,save,addExpense) {
       if(next==='expense') {dialog.close(); addExpense()}
       else open(next+'s')
     })
+    $('#saveAccount').textContent=record?'Save changes':'Save '+titles[key]
     if(key==='accounts') {
       field('Account name','label',record?.name)
-      const currency=field('Currency','currency',record?.currency ?? data.settings.currency,data.settings.enabled.map(c=>[c,c]))
+      const currency=element('select')
+      currency.name='currency'; currency.setAttribute('aria-label','Account currency')
+      currency.replaceChildren(...data.settings.enabled.map(c=>new Option(c,c)))
+      currency.value=record?.currency ?? data.settings.currency
       currency.disabled=Boolean(record)
-      field('Opening balance','opening',record?balanceText(BigInt(record.opening),record.currency).split(' ')[1]:'0',null,'money')
+      moneyField('Opening balance','opening',record?balanceText(BigInt(record.opening),record.currency).split(' ')[1]:'0',currency)
       const group=element('fieldset'); group.append(element('legend','Default account for'))
       for(const p of data.paymentTypes) {
         const label=element('label'),box=element('input')
@@ -70,26 +90,32 @@ export function accountsScreen(read,save,addExpense) {
       }
       $('#accountFields').append(group)
     } else if(key==='deposits') {
-      field('Receiving account','account',record?.accountId,choices(data.accounts))
-      field('Amount','amount',record?decimal(record.amount,data.accounts.find(a=>a.id===record.accountId).currency):'',null,'money')
-      field('Source','source',record?.source)
+      field('Source','source',record?.source).placeholder='Where did it come from?'
+      const code=moneyField('Amount','amount',record?decimal(record.amount,currencyOf(data,record.accountId)):'','')
+      const account=field('Receiving account','account',record?.accountId,choices(data.accounts))
+      const sync=()=>code.textContent=currencyOf(data,account.value)
+      sync(); account.onchange=sync
       field('Date','date',record?.date ?? localDate(),null,'date')
     } else if(key==='goals') {
       field('Goal name','label',record?.name)
+      const code=moneyField('Target amount','target',record?decimal(record.target,currencyOf(data,record.accountId)):'','')
       const available=data.accounts.filter(a=>!data.goals.some(g=>g.id!==record?.id && g.accountId===a.id))
-      field('Savings account','account',record?.accountId,choices(available))
-      field('Target amount','target',record?decimal(record.target,data.accounts.find(a=>a.id===record.accountId).currency):'',null,'money')
+      const account=field('Savings account','account',record?.accountId,choices(available))
+      const sync=()=>code.textContent=currencyOf(data,account.value)
+      sync(); account.onchange=sync
     } else {
+      const code=moneyField('Amount','amount',record?decimal(record.amount,currencyOf(data,record.from)):'','')
+      const row=pair()
       const sources=data.accounts.filter(a=>data.accounts.some(b=>b.id!==a.id && b.currency===a.currency))
-      const from=field('From account','from',record?.from,choices(sources))
-      const to=field('To account','to',null,[])
+      const from=field('From account','from',record?.from,choices(sources),'text',row)
+      const to=field('To account','to',null,[],'text',row)
       function destinations() {
-        const currency=data.accounts.find(a=>a.id===from.value)?.currency
+        const currency=currencyOf(data,from.value)
         to.replaceChildren(...choices(data.accounts.filter(a=>a.id!==from.value && a.currency===currency)).map(([key,text])=>new Option(text,key)))
+        code.textContent=currency
       }
       destinations(); from.onchange=destinations
       if(record) to.value=record.to
-      field('Amount','amount',record?decimal(record.amount,data.accounts.find(a=>a.id===record.from).currency):'',null,'money')
       field('Date','date',record?.date ?? localDate(),null,'date')
     }
     dialog.showModal()

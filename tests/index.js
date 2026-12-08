@@ -321,3 +321,11 @@ test('ledger activity mixes expenses, money in and transfers, and groups, search
   assert.deepEqual([...activityTotals(entries,'deposit')],[['USD',500000n]])
   assert.deepEqual([...activityTotals(entries,'transfer')],[['USD',2500n]])
 })
+
+import {digits} from '../src/lib/model.js'
+test('cached currency digits stay correct and still reject unknown codes',()=>{
+  for(let i=0;i<2;i++) {
+    assert.deepEqual(['JPY','USD','KWD','MYR'].map(digits),[0,2,3,2])
+    assert.throws(()=>digits('XYZ')); assert.throws(()=>digits('usd'))
+  }
+})
