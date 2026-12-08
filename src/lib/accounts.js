@@ -5,6 +5,7 @@ export function balances(data) {
   for(const e of data.expenses) if(e.accountId) {
     totals.set(e.accountId,totals.get(e.accountId)-BigInt(e.amount)+BigInt(e.claim?.received ?? 0))
   }
+  for(const d of data.deposits) totals.set(d.accountId,totals.get(d.accountId)+BigInt(d.amount))
   for(const t of data.transfers) {
     totals.set(t.from,totals.get(t.from)-BigInt(t.amount))
     totals.set(t.to,totals.get(t.to)+BigInt(t.amount))
@@ -15,7 +16,9 @@ export function balanceText(value,currency) {
   return currency+' '+(value<0n?'-':'')+decimal(value<0n?-value:value,currency)
 }
 export function validateAccounts(data) {
-  for(const key of ['accounts','goals','transfers']) {
+  const collections=['accounts','goals','transfers']
+  if(data.version>=8) collections.push('deposits')
+  for(const key of collections) {
     const ids=new Set()
     check(Array.isArray(data[key]),'Missing '+key+'.')
     for(const item of data[key]) {
@@ -35,6 +38,10 @@ export function validateAccounts(data) {
       assigned.add(p)
     }
   }
+  if(data.version>=8) for(const d of data.deposits) {
+    check(accounts.has(d.accountId) && typeof d.source==='string' && d.source.trim(),'A deposit needs a receiving account and source.')
+    check(Number.isSafeInteger(d.amount) && d.amount>0 && validDate(d.date),'Invalid deposit amount or date.')
+  }
   const linked=new Set()
   for(const g of data.goals) {
     check(accounts.has(g.accountId) && !linked.has(g.accountId) && typeof g.name==='string' && g.name.trim() && Number.isSafeInteger(g.target) && g.target>0,'Choose an unused goal account, a name and a positive target.')
@@ -42,7 +49,11 @@ export function validateAccounts(data) {
   }
   for(const t of data.transfers) {
     check(accounts.has(t.from) && accounts.has(t.to) && t.from!==t.to && accounts.get(t.from).currency===accounts.get(t.to).currency,'Transfers need two different accounts in the same currency.')
-    check(Number.isSafeInteger(t.amount) && t.amount>0 && typeof t.date==='string' && /^\d{4}-\d\d-\d\d$/.test(t.date) && new Date(t.date+'T00:00:00Z').toJSON()?.slice(0,10)===t.date,'Invalid transfer amount or date.')
+    check(Number.isSafeInteger(t.amount) && t.amount>0 && validDate(t.date),'Invalid transfer amount or date.')
   }
   for(const e of data.expenses) check(e.accountId===null || accounts.get(e.accountId)?.currency===e.currency,'Expense account must match the expense currency.')
+}
+
+function validDate(date) {
+  return typeof date==='string' && /^\d{4}-\d\d-\d\d$/.test(date) && new Date(date+'T00:00:00Z').toJSON()?.slice(0,10)===date
 }

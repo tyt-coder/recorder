@@ -180,7 +180,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,7)
+  assert.equal(upgraded.version,8)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
@@ -249,7 +249,7 @@ test('v6 migrates without charging old expenses to a new account',()=>{
   delete old.expenses[0].accountId
   for(const key of ['accounts','goals','transfers']) delete old[key]
   const next=restore(JSON.stringify(old))
-  assert.equal(next.version,7)
+  assert.equal(next.version,8)
   assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
   assert.deepEqual(next.accounts,[])
 })
@@ -270,4 +270,27 @@ test('transfers move money once, goals follow balances and backups restore all l
   data.transfers=[]
   assert.deepEqual([...balances(data).values()],[48901n,0n])
   assert.equal(balanceText(-12n,'KWD'),'KWD -0.012')
+})
+
+test('v7 migration preserves balances and deposits follow their receiving account',()=>{
+  const old=fixture()
+  old.version=7
+  delete old.deposits
+  old.accounts=['bank','savings'].map(id=>({version:1,id,name:id,currency:'USD',opening:0,paymentIds:[]}))
+  old.goals.push({version:1,id:'trip',name:'Trip',accountId:'savings',target:10000})
+  const data=restore(JSON.stringify(old))
+  assert.deepEqual(data,{...old,version:8,deposits:[]})
+  const spending=currencyTotals(data.expenses)
+  const deposit={version:1,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000}
+  data.deposits.push(deposit)
+  assert.equal(balances(data).get('bank'),2000n)
+  deposit.accountId='savings';deposit.amount=3500
+  assert.deepEqual([...balances(data).values()],[0n,3500n])
+  assert.deepEqual(currencyTotals(data.expenses),spending)
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  for(const bad of [{accountId:'missing'},{source:' '},{amount:-1},{date:'2026-02-30'}]) {
+    assert.throws(()=>restore(JSON.stringify({...data,deposits:[{...deposit,...bad}]})))
+  }
+  data.deposits.pop()
+  assert.equal(balances(data).get('savings'),0n)
 })

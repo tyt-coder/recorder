@@ -39,16 +39,20 @@ function customPaymentColor(index) {
 }
 const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map(paymentType)
 export function initial() {
-  return {version:7,accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+  return {version:8,deposits:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
     settings:{version:5,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
 export function migrate(data) {
   if (retiredThemes.has(data?.settings?.theme)) {
     data = {...data,settings:{...data.settings,theme:appearance.theme}}
   }
+  if (data?.version === 7) {
+    validateVersion(data,7)
+    return validate({...data,version:8,deposits:[]})
+  }
   if (data?.version === 6) {
     validateVersion(data,6)
-    return validate({...data,version:7,accounts:[],goals:[],transfers:[],expenses:data.expenses.map(e=>({...e,version:5,accountId:null}))})
+    return migrate({...data,version:7,accounts:[],goals:[],transfers:[],expenses:data.expenses.map(e=>({...e,version:5,accountId:null}))})
   }
   if (data?.version === 5) {
     validateVersion(data,5)
@@ -77,7 +81,7 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,7)
+export const validate = data => validateVersion(data,8)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
@@ -109,7 +113,7 @@ function validateVersion(data,version) {
     names.add(c.name.toLowerCase()); cats.add(c.id)
   }
   for (const e of data.expenses) {
-    check(e?.version === (version===7?5:version===6?4:version>=4?3:recordVersion) && validText(e.id) && !ids.has(e.id) && validText(e.name) && typeof e.note === 'string' && cats.has(e.categoryId),'Invalid expense or category reference.')
+    check(e?.version === (version>=7?5:version===6?4:version>=4?3:recordVersion) && validText(e.id) && !ids.has(e.id) && validText(e.name) && typeof e.note === 'string' && cats.has(e.categoryId),'Invalid expense or category reference.')
     check(typeof e.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.date) && new Date(e.date+'T00:00:00Z').toJSON()?.slice(0,10) === e.date,'Invalid expense date.')
     check(Number.isSafeInteger(e.amount) && e.amount > 0,'Invalid expense amount.')
     if(version>=2) check(typeof e.time === "string" && (e.time === "" || /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(e.time)) && s.enabled.includes(e.currency),"Invalid expense time or currency.")
@@ -122,6 +126,6 @@ function validateVersion(data,version) {
     if(version>=6) check(e.paymentId===null || paymentIds.has(e.paymentId),"Invalid expense payment type.")
     digits(e.currency); ids.add(e.id)
   }
-  if(version===7) validateAccounts(data)
+  if(version>=7) validateAccounts(data)
   return data
 }
