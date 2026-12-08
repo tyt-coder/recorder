@@ -418,15 +418,20 @@ function renderRecords() {
   const inRange=entries.filter(entry=>withinRange(entry.date,range))
   const source=filtering && $('#filterScope').value==='all'?entries:inRange
   const visible=pendingOnly?source.filter(entry=>entry.kind==='expense' && entry.record.claim?.received===null):source
-  const shown=activityTotals(inRange,totalKind)
+  const groups=groupActivity(visible,view,query)
+  // While searching or showing pending claims, the total covers exactly the listed matches,
+  // over all months when that scope is chosen, so the card and the list always agree.
+  const matches=groups.flatMap(group=>group.entries)
+  const shown=activityTotals(filtering?matches:inRange,totalKind)
   if(!shown.size) shown.set(state.settings.currency,0n)
-  $('#totalLabel').textContent={expense:'Total spent',deposit:'Total money in',transfer:'Total transferred'}[totalKind]
+  const allMonths=filtering && $('#filterScope').value==='all'
+  $('#totalLabel').textContent={expense:'Total spent',deposit:'Total money in',transfer:'Total transferred'}[totalKind]+
+    (filtering?' · '+matches.length+(matches.length===1?' match':' matches')+(allMonths?', all months':''):'')
   $('#monthTotals').replaceChildren(...byCode(shown).map(([currency,total])=>{
     const item=node('div')
     item.append(node('small',currency),node('strong',decimal(total,currency)))
     return item
   }))
-  const groups=groupActivity(visible,view,query)
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
   const fullGroups=searching ? new Map(groupActivity(visible,view).map(group=>[group.key,group.entries])) : null
   const sections=groups.map(group=>{
@@ -500,8 +505,8 @@ function movementRow(entry,showDate=true) {
       if(await accountScreen.remove(collection,r)) notice(deposit?'Money in deleted.':'Transfer deleted.')
     })]})
 }
-// Swipe actions. Swiping right pushes the row aside to show Duplicate; swiping left slides the
-// actions (Mark claimed, Delete) in over the amount, so the name and details stay readable.
+// Swipe actions. Swiping right pushes the row aside to show Duplicate; swiping left pushes it
+// the other way to show Mark claimed (pending claims only) and Delete.
 // Both follow the finger; let go past half the actions' width and they settle open.
 // iOS can't tick on a swipe, so the tick comes with the tap on an action.
 const actionIcons={
@@ -528,7 +533,7 @@ function swipeRow(face,edit,{leading=[],trailing=[]}) {
   const row=node('div'), lead=node('div'), trail=node('div')
   row.className='record-item'; lead.className='swipe-actions leading'; trail.className='swipe-actions trailing'
   lead.append(...leading); trail.append(...trailing)
-  // Tiles of 72px with 4px gaps and 4px padding around them.
+  // Tiles of 84px with 6px gaps and 6px padding at the ends.
   const width=panel=>panel.childElementCount*90+6
   row.style.setProperty('--lead-w',width(lead)+'px'); row.style.setProperty('--trail-w',width(trail)+'px')
   const place=x=>{row.style.setProperty('--x',x+'px'); lead.inert=x<=0; trail.inert=x>=0}

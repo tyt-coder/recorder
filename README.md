@@ -53,7 +53,7 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 | **‹ Month ›** | Move between months. Tap the month name (calendar icon) to choose *This month*, *Last month*, *Last 30 days* or a *Custom range*. The range is shared with Analytics. |
 | **Total spent** | Spending in the period, per currency. Reimbursements you have received are subtracted. |
 | **Eye icon** | Hides or shows amounts. It is one shared switch that also hides balances on the Accounts tab. |
-| **Search** | Searches every month by name, note, category, money-in source or account name. Use *Results from* to limit it to the selected period. |
+| **Search** | Searches every month by name, note, category, money-in source or account name. Use *Results from* to limit it to the selected period. The total then covers just the matches, and says how many there are. |
 | **View by** | Groups entries by **Date**, **Category** or **Payment type**. Each group shows its count and totals. |
 | **All · Expenses · Money in · Transfers** | Shows only one kind of entry. The total at the top follows this filter: *Total spent*, *Total money in* or *Total transferred*. These chips appear once you have an account. |
 | **Pending claims** | Shows expenses waiting for a reimbursement, across all months. |
