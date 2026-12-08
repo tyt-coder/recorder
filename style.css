@@ -425,3 +425,24 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .haptics-setting input {width:auto;flex:none;margin-top:3px}
 .haptics-setting small {display:block;margin-top:2px}
 .day-records .record-item.open::before {opacity:0}
+/* Sliding highlight for single-choice groups (glide.js): the tab bar, the entry type switch and the
+   Ledger type chips. A soft spring with a slight overshoot; colours cross-fade. */
+.glides {isolation:isolate}
+.glides > .glider {position:absolute;left:0;top:0;z-index:0;box-sizing:border-box;pointer-events:none;
+  transition:transform .46s cubic-bezier(.32,1.28,.48,1),width .46s cubic-bezier(.32,1.28,.48,1),height .46s cubic-bezier(.32,1.28,.48,1),background-color .3s ease,border-color .3s ease}
+.glides > .glider.instant {transition:none}
+.glides > :not(.glider) {position:relative;z-index:1;background:transparent !important;transition:color .3s ease}
+.glides > :is([aria-pressed=true],[aria-current]) {border-color:transparent !important;box-shadow:none !important}
+/* Pages enter from the side of the tab you moved to; fields fade in when the entry type changes. */
+@keyframes page-from-right {from {opacity:0;transform:translateX(22px)}}
+@keyframes page-from-left {from {opacity:0;transform:translateX(-22px)}}
+@keyframes fields-in {from {opacity:0;transform:translateY(6px)}}
+.page-in.from-right {animation:page-from-right .38s cubic-bezier(.2,.9,.25,1)}
+.page-in.from-left {animation:page-from-left .38s cubic-bezier(.2,.9,.25,1)}
+.fields-in,.sheet.switching .sheet-form {animation:fields-in .3s cubic-bezier(.2,.9,.25,1)}
+/* Other state changes cross-fade instead of snapping. */
+:is(#themes button,#pendingFilter,.sign-toggle,#categoryChips span,.settings-row,.account-row) {transition:background-color .25s ease,color .25s ease,border-color .25s ease,outline-color .25s ease}
+@media(prefers-reduced-motion:reduce) {
+  .glides > .glider {transition:none}
+  .page-in,.fields-in,.sheet.switching .sheet-form {animation:none}
+}

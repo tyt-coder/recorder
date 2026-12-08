@@ -1,5 +1,6 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
 import {frequencies,ruleFrom} from '../lib/recurring.js'
+import {glide} from './glide.js'
 import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,formatMoney,investmentPerformance,monthFlow,netWorth,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
@@ -114,6 +115,8 @@ const dateLabel=date=>{const [y,m,d]=date.split('-');return Number(m)+'/'+Number
 
 const titles={accounts:'account',goals:'savings goal',transfers:'transfer',deposits:'money in',adjustments:'balance fix'}
 // Switch between adding an expense, money in or a transfer. `choose` receives 'expense', 'deposit' or 'transfer'.
+// The kind picked last, so the next switch (maybe in the other sheet) slides from it.
+let pickedFrom=null
 export function kindSwitch(container,data,active,choose) {
   const usable=activeAccounts(data).length>0
   const options=[['expense','Expense',true],['deposit','Money in',usable],['transfer','Transfer',canTransfer(data)]]
@@ -122,9 +125,12 @@ export function kindSwitch(container,data,active,choose) {
     const button=element('button',label)
     button.type='button'; button.disabled=!enabled; button.dataset.kind=key
     button.setAttribute('aria-pressed',String(key===active))
-    button.onclick=()=>{if(key!==active) choose(key)}
+    button.onclick=()=>{if(key!==active) {pickedFrom=active; choose(key)}}
     return button
   }))
+  const from=pickedFrom && container.querySelector('[data-kind="'+pickedFrom+'"]')
+  pickedFrom=null
+  glide(container,from)
 }
 
 // `app` gives: addExpense(), editExpense(expense), toggleHidden().
@@ -143,6 +149,10 @@ export function accountsScreen(read,save,app) {
     const data=read(), source=record ?? copy
     kind=key; original=record; target=accountId ?? record?.accountId
     $('#accountFields').replaceChildren(); $('#accountError').textContent=''
+    // Switching Money in ↔ Transfer in an open sheet fades the new fields in.
+    const fields=$('#accountFields')
+    fields.classList.remove('fields-in')
+    if(dialog.open) {fields.offsetWidth; fields.classList.add('fields-in')}
     $('#removeAccountItem').hidden=!record
     $('#accountTitle').textContent=(record?'Edit ':copy?'Duplicate ':'New ')+titleOf(key)
     const switcher=$('#accountKinds')

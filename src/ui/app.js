@@ -8,6 +8,7 @@ import {recurringUI} from './recurring.js'
 import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
+import {glide} from './glide.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 const editor=$('#editor')
@@ -57,9 +58,10 @@ on(pendingFilter,'click',()=>{
 })
 const activeKind=()=>$('#typeFilter [aria-pressed=true]').dataset.kind
 function setKind(kind) {
-  for(const button of $('#typeFilter').children) button.setAttribute('aria-pressed',String(button.dataset.kind===kind))
+  for(const button of $('#typeFilter').querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.kind===kind))
+  glide($('#typeFilter'))
 }
-for(const button of $('#typeFilter').children) on(button,'click',()=>{
+for(const button of $('#typeFilter').querySelectorAll('button')) on(button,'click',()=>{
   setKind(button.dataset.kind)
   if(!['all','expense'].includes(button.dataset.kind)) pendingFilter.setAttribute('aria-pressed','false')
   renderRecords()
@@ -351,6 +353,8 @@ function render() {
   $('#reminder').hidden=Date.now()-(typeof lastBackup==='number'?lastBackup:state.settings.created)<7*86400000
   renderSettingsSummary()
   recurring.renderDue(); recurring.renderList()
+  // Re-read the highlights' colours, which follow the theme.
+  glide($('.bottom-nav')); glide($('#typeFilter'))
   renderRecords()
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
@@ -783,13 +787,24 @@ async function refreshStorageInfo() {
   const status=granted===true?'granted':granted===false?'not granted':'unknown'
   $('#storageInfo').textContent=usage+' · Persistent storage '+status
 }
-for(const btn of document.querySelectorAll('.tab')) on(btn,'click',()=>{
-  if(!btn.hasAttribute('aria-current')) tick()
-  for(const tab of document.querySelectorAll('.tab')){
+// Switching tabs slides the highlight along the bar and brings the page in from the side it is on.
+const tabs=[...document.querySelectorAll('.tab')]
+for(const btn of tabs) on(btn,'click',()=>{
+  const current=tabs.find(tab=>tab.hasAttribute('aria-current'))
+  if(btn===current) return
+  tick()
+  for(const tab of tabs){
     const active=tab===btn
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')
     $('#'+tab.dataset.page).hidden=!active
   }
+  glide($('.bottom-nav'))
+  const page=$('#'+btn.dataset.page)
+  page.classList.remove('page-in','from-left','from-right'); page.offsetWidth
+  page.classList.add('page-in',tabs.indexOf(btn)>tabs.indexOf(current)?'from-right':'from-left')
+})
+for(const page of document.querySelectorAll('main > section')) page.addEventListener('animationend',event=>{
+  if(event.target===page) page.classList.remove('page-in','from-left','from-right')
 })
 // Haptics are a device preference, kept outside the ledger. Toggling the switch itself ticks.
 $('#hapticsToggle').checked=hapticsOn()
