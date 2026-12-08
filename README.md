@@ -153,6 +153,19 @@ The account page shows:
 Market changes are left out of the month's In and Out, and never count as spending or income.
 You can also switch an existing Savings account to Investment: its history is kept.
 
+**Portfolios.** To track each holding separately (for example *VOO* and *Tesla*), make one Investment account per holding and give them the same **Portfolio** name, such as *US stocks*.
+They are grouped under one header with the portfolio's total value and gain. Tap the header to collapse or expand it.
+
+**Gain tags.** Each investment and portfolio shows a green (gain) or red (loss) tag, for example `+12.0%`.
+
+**Weekly reminder.** An investment needs a value update once 7 days have passed since its last one, or straight away if it has never had one.
+When any are due:
+- a yellow banner appears on the Accounts tab
+- the account shows an **Update due** tag
+- the Accounts tab in the bottom bar shows a dot
+
+If the value hasn't changed, enter the same value: it's saved as **Value confirmed**, and the reminder resets.
+
 ### Savings goals
 Tap **Add goal**, give it a name and a target, and link it to a savings account.
 The goal shows that account's balance against the target, with a progress bar.

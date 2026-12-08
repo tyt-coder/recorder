@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [57,"2026-12-08","Portfolios, weekly investment reminders, gain tags and thousands separators on Accounts"],
   [56,"2026-12-08","Investment accounts with value updates, gains and net worth"],
   [55,"2026-12-08","± button for negative balances, since the iPhone number pad has no minus key"],
   [54,"2026-12-08","Transfers between accounts in different currencies, with the rate worked out from both amounts"],

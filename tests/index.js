@@ -180,7 +180,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,10)
+  assert.equal(upgraded.version,11)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
@@ -249,13 +249,13 @@ test('v6 migrates without charging old expenses to a new account',()=>{
   delete old.expenses[0].accountId
   for(const key of ['accounts','goals','transfers']) delete old[key]
   const next=restore(JSON.stringify(old))
-  assert.equal(next.version,10)
+  assert.equal(next.version,11)
   assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
   assert.deepEqual(next.accounts,[])
 })
 test('transfers move money once, goals follow balances and backups restore all links',()=>{
   const data=fixture(),purchase=data.expenses[0]
-  data.accounts=['bank','savings'].map((id,i)=>({version:2,id,name:id,currency:'USD',opening:i?0:50000,paymentIds:[],type:'bank',archived:false}))
+  data.accounts=['bank','savings'].map((id,i)=>({version:3,id,name:id,currency:'USD',opening:i?0:50000,paymentIds:[],type:'bank',archived:false,portfolio:''}))
   data.goals.push({version:1,id:'goal',name:'Travel',accountId:'savings',target:100000})
   purchase.accountId='bank';purchase.claim={mode:'partial',expected:200,received:200}
   const transfer={version:2,id:'t',from:'bank',to:'savings',amount:2500,received:2500,date:'2026-12-07'}
@@ -279,7 +279,7 @@ test('v7 migration preserves balances and deposits follow their receiving accoun
   old.accounts=['bank','savings'].map(id=>({version:1,id,name:id,currency:'USD',opening:0,paymentIds:[]}))
   old.goals.push({version:1,id:'trip',name:'Trip',accountId:'savings',target:10000})
   const data=restore(JSON.stringify(old))
-  assert.deepEqual(data,{...old,version:10,deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:2,type:a.id==='savings'?'savings':'bank',archived:false}))})
+  assert.deepEqual(data,{...old,version:11,deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:3,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:''}))})
   const spending=currencyTotals(data.expenses)
   const deposit={version:1,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000}
   data.deposits.push(deposit)
@@ -300,7 +300,7 @@ import {canTransfer} from '../src/lib/accounts.js'
 test('ledger activity mixes expenses, money in and transfers, and groups, searches and totals them by kind',()=>{
   const data=fixture(), purchase=data.expenses[0]
   assert.equal(canTransfer(data),false)
-  data.accounts=['Bank','Savings'].map(name=>({version:2,id:name.toLowerCase(),name,currency:'USD',opening:0,paymentIds:[],type:'bank',archived:false}))
+  data.accounts=['Bank','Savings'].map(name=>({version:3,id:name.toLowerCase(),name,currency:'USD',opening:0,paymentIds:[],type:'bank',archived:false,portfolio:''}))
   assert.equal(canTransfer(data),true)
   purchase.date='2026-12-08'; purchase.claim={mode:'partial',expected:300,received:299}
   data.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-12-08',amount:500000})
@@ -343,9 +343,9 @@ test('v8 migration types accounts, history runs balances, totals skip archived a
   old.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-11-30',amount:2000})
   old.transfers.push({version:1,id:'t',from:'bank',to:'save',amount:3000,date:'2026-12-01'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,10)
+  assert.equal(data.version,11)
   assert.deepEqual(data.transfers,[{...old.transfers[0],version:2,received:3000}])
-  assert.deepEqual(data.accounts.map(a=>[a.version,a.type,a.archived]),[[2,'bank',false],[2,'savings',false],[2,'bank',false]])
+  assert.deepEqual(data.accounts.map(a=>[a.version,a.type,a.archived]),[[3,'bank',false],[3,'savings',false],[3,'bank',false]])
   assert.deepEqual(data.adjustments,[])
   assert.deepEqual(restore(JSON.stringify(data)),data)
   // Newest first, with the balance after each entry; the reimbursed purchase nets to zero.
@@ -375,7 +375,7 @@ test('v8 migration types accounts, history runs balances, totals skip archived a
 import {accountInUse} from '../src/lib/accounts.js'
 test('an account is in use once any entry, fix or goal refers to it',()=>{
   const data=initial()
-  data.accounts=['a','b'].map(id=>({version:2,id,name:id,currency:'MYR',opening:0,paymentIds:[],type:'bank',archived:false}))
+  data.accounts=['a','b'].map(id=>({version:3,id,name:id,currency:'MYR',opening:0,paymentIds:[],type:'bank',archived:false,portfolio:''}))
   assert.equal(accountInUse(data,'a'),false)
   for(const [key,record] of [
     ['deposits',{version:1,id:'d',accountId:'a',source:'Pay',amount:1,date:'2026-12-08'}],
@@ -419,7 +419,7 @@ import {investmentPerformance,netWorth} from '../src/lib/accounts.js'
 test('investment accounts split from cash, net worth stays per currency, and gains come from value updates',()=>{
   const data=initial()
   data.settings.enabled.push('USD')
-  const account=(id,type,currency,opening)=>({version:2,id,name:id,currency,opening,paymentIds:[],type,archived:false})
+  const account=(id,type,currency,opening)=>({version:3,id,name:id,currency,opening,paymentIds:[],type,archived:false,portfolio:''})
   data.accounts=[account('bank','bank','MYR',500000),account('card','credit','MYR',-32050),account('fund','savings','MYR',1000000),account('us','investment','USD',0)]
   data.transfers.push({version:2,id:'t',from:'bank',to:'us',amount:100000,received:21340,date:'2026-12-01'})
   // An existing savings account switches to investment and keeps its history.
@@ -444,4 +444,47 @@ test('investment accounts split from cash, net worth stays per currency, and gai
   // Archived accounts leave every total.
   data.accounts[3].archived=true
   assert.deepEqual([...netWorth(data).investments],[['MYR',1120000n]])
+})
+
+import {formatMoney,portfolioSummary,valuationsDue} from '../src/lib/accounts.js'
+test('v10 accounts gain an empty portfolio, money formats with thousands, valuations fall due after 7 days, portfolios sum per currency',()=>{
+  const old=initial()
+  old.version=10
+  old.settings.enabled.push('USD')
+  const account=(id,type,currency,opening)=>({version:2,id,name:id,currency,opening,paymentIds:[],type,archived:false})
+  old.accounts=[account('bank','bank','MYR',700000),account('voo','investment','USD',100000),account('tsla','investment','USD',50000),account('asw','investment','MYR',300000)]
+  const data=restore(JSON.stringify(old))
+  assert.equal(data.version,11)
+  assert.deepEqual(data.accounts.map(a=>[a.version,a.portfolio]),[[3,''],[3,''],[3,''],[3,'']])
+  data.accounts[1].portfolio=data.accounts[2].portfolio='US stocks'
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  for(const bad of [{portfolio:' US'},{portfolio:'x'.repeat(41)},{portfolio:null}]) assert.throws(()=>validate({...data,accounts:[data.accounts[0],{...data.accounts[1],...bad},...data.accounts.slice(2)]}))
+  assert.throws(()=>validate({...data,accounts:[{...data.accounts[0],portfolio:'Cash'},...data.accounts.slice(1)]}))
+  // Formatting keeps exact digits per currency and groups thousands.
+  assert.deepEqual([[700000n,'MYR'],[7n,'MYR'],[123456789n,'JPY'],[-1234567890n,'KWD'],[0n,'USD']].map(([v,c])=>formatMoney(v,c)),
+    ['7,000.00','0.07','123,456,789','-1,234,567.890','0.00'])
+  // Never updated is due; due again 7 days after the latest update; archived accounts are skipped.
+  assert.deepEqual(valuationsDue(data,'2026-12-08'),['voo','tsla','asw'])
+  data.adjustments.push({version:1,id:'v1',accountId:'voo',amount:12000,date:'2026-12-02'},{version:1,id:'t1',accountId:'tsla',amount:-5000,date:'2026-12-01'},{version:1,id:'a1',accountId:'asw',amount:1,date:'2026-11-20'},{version:1,id:'a2',accountId:'asw',amount:1,date:'2026-12-08'})
+  assert.deepEqual(valuationsDue(data,'2026-12-08'),['tsla'])
+  assert.deepEqual(valuationsDue(data,'2026-12-09'),['voo','tsla'])
+  data.accounts[2].archived=true
+  assert.deepEqual(valuationsDue(data,'2026-12-09'),['voo'])
+  // Portfolio totals per currency: invested 1,500 + gain 70 = value 1,570 (+4.7%).
+  const usd=portfolioSummary(data,['voo','tsla']).get('USD')
+  assert.deepEqual([usd.value,usd.invested,usd.gain],[157000n,150000n,7000n])
+  assert.equal(usd.percent.toFixed(1),'4.7')
+  assert.deepEqual([...portfolioSummary(data,['voo','asw']).keys()],['USD','MYR'])
+})
+
+test('an unchanged investment value is confirmed with a zero change, but ordinary accounts still need a difference',()=>{
+  const data=initial()
+  data.accounts=[['bank','bank'],['fund','investment']].map(([id,type])=>({version:3,id,name:id,currency:'MYR',opening:300000,paymentIds:[],type,archived:false,portfolio:''}))
+  assert.equal(balanceFix(data,'bank',300000,'2026-12-08'),null)
+  const confirm=balanceFix(data,'fund',300000,'2026-12-08')
+  assert.equal(confirm.amount,0)
+  data.adjustments.push(confirm); validate(data)
+  assert.deepEqual(valuationsDue(data,'2026-12-08'),[])
+  assert.equal(balances(data).get('fund'),300000n)
+  assert.throws(()=>validate({...data,adjustments:[{...confirm,accountId:'bank'}]}))
 })
