@@ -573,3 +573,8 @@ select:not([multiple]) {background-image:var(--chevron) !important;background-re
 #categorySummary summary::after {grid-row:1;grid-column:4}
 .slice-meta {display:flex;align-items:center;gap:6px}
 .stat-tile strong {font-size:17px}
+/* Keep iOS from enlarging text in landscape and leaving it enlarged after turning back upright. */
+html {-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Nothing may widen the page sideways, not even a page sliding in: a page wider than the screen
+   makes iOS rescale it, which shows as a zoom that can stick after rotating. */
+html,body {overflow-x:clip}

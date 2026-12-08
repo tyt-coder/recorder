@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [76,"2026-12-08","Fixed the view staying zoomed in after turning the iPhone sideways and back"],
   [75,"2026-12-08","Analytics: quick stats, a donut with the total, share bars with the change from the previous period, and spending by day"],
   [74,"2026-12-08","Portrait only: turning a phone sideways shows a prompt to turn it back"],
   [73,"2026-12-08","Archiving an account offers to pause the recurring items that use it; a duplicate keeps an archived account instead of swapping it"],
