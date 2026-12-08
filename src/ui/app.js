@@ -452,7 +452,7 @@ function movementRow(entry,showDate=true) {
   face.className='record-face '+(deposit?'money-in':'transfer')
   face.setAttribute('aria-label',['Edit '+(deposit?'money in from ':'transfer ')+title,value,r.date].join(', '))
   const kindLabel=deposit?'Money in → '+entry.account.name:crossing?'Transfer · '+rateText(r.amount,entry.currency,r.received,entry.receivedCurrency).split(' · ')[0]:'Transfer'
-  const meta=node('small',[showDate?r.date:null,kindLabel].filter(Boolean).join(' · '))
+  const meta=node('small',[showDate?r.date:null,r.time,kindLabel].filter(Boolean).join(' · '))
   meta.className='record-meta'
   info.append(node('span',title),meta)
   face.append(info,node('b',(deposit?'+':'')+value))

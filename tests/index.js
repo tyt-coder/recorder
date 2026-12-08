@@ -180,7 +180,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,11)
+  assert.equal(upgraded.version,12)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
@@ -249,7 +249,7 @@ test('v6 migrates without charging old expenses to a new account',()=>{
   delete old.expenses[0].accountId
   for(const key of ['accounts','goals','transfers']) delete old[key]
   const next=restore(JSON.stringify(old))
-  assert.equal(next.version,11)
+  assert.equal(next.version,12)
   assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
   assert.deepEqual(next.accounts,[])
 })
@@ -258,7 +258,7 @@ test('transfers move money once, goals follow balances and backups restore all l
   data.accounts=['bank','savings'].map((id,i)=>({version:3,id,name:id,currency:'USD',opening:i?0:50000,paymentIds:[],type:'bank',archived:false,portfolio:''}))
   data.goals.push({version:1,id:'goal',name:'Travel',accountId:'savings',target:100000})
   purchase.accountId='bank';purchase.claim={mode:'partial',expected:200,received:200}
-  const transfer={version:2,id:'t',from:'bank',to:'savings',amount:2500,received:2500,date:'2026-12-07'}
+  const transfer={version:3,id:'t',from:'bank',to:'savings',amount:2500,received:2500,date:'2026-12-07',time:''}
   data.transfers.push(transfer)
   assert.deepEqual(restore(JSON.stringify(data)),data)
   assert.deepEqual([...balances(data).values()],[46401n,2500n])
@@ -279,9 +279,9 @@ test('v7 migration preserves balances and deposits follow their receiving accoun
   old.accounts=['bank','savings'].map(id=>({version:1,id,name:id,currency:'USD',opening:0,paymentIds:[]}))
   old.goals.push({version:1,id:'trip',name:'Trip',accountId:'savings',target:10000})
   const data=restore(JSON.stringify(old))
-  assert.deepEqual(data,{...old,version:11,deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:3,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:''}))})
+  assert.deepEqual(data,{...old,version:12,deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:3,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:''}))})
   const spending=currencyTotals(data.expenses)
-  const deposit={version:1,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000}
+  const deposit={version:2,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000,time:''}
   data.deposits.push(deposit)
   assert.equal(balances(data).get('bank'),2000n)
   deposit.accountId='savings';deposit.amount=3500
@@ -303,8 +303,8 @@ test('ledger activity mixes expenses, money in and transfers, and groups, search
   data.accounts=['Bank','Savings'].map(name=>({version:3,id:name.toLowerCase(),name,currency:'USD',opening:0,paymentIds:[],type:'bank',archived:false,portfolio:''}))
   assert.equal(canTransfer(data),true)
   purchase.date='2026-12-08'; purchase.claim={mode:'partial',expected:300,received:299}
-  data.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-12-08',amount:500000})
-  data.transfers.push({version:2,id:'t',from:'bank',to:'savings',amount:2500,received:2500,date:'2026-12-07'})
+  data.deposits.push({version:2,id:'d',accountId:'bank',source:'Salary',date:'2026-12-08',amount:500000,time:''})
+  data.transfers.push({version:3,id:'t',from:'bank',to:'savings',amount:2500,received:2500,date:'2026-12-07',time:''})
   validate(data)
   const entries=activityEntries(data)
   assert.deepEqual(entries.map(e=>[e.kind,e.currency,e.amount]),[['expense','USD',1000],['deposit','USD',500000],['transfer','USD',2500]])
@@ -343,8 +343,8 @@ test('v8 migration types accounts, history runs balances, totals skip archived a
   old.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-11-30',amount:2000})
   old.transfers.push({version:1,id:'t',from:'bank',to:'save',amount:3000,date:'2026-12-01'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,11)
-  assert.deepEqual(data.transfers,[{...old.transfers[0],version:2,received:3000}])
+  assert.equal(data.version,12)
+  assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,received:3000,time:''}])
   assert.deepEqual(data.accounts.map(a=>[a.version,a.type,a.archived]),[[3,'bank',false],[3,'savings',false],[3,'bank',false]])
   assert.deepEqual(data.adjustments,[])
   assert.deepEqual(restore(JSON.stringify(data)),data)
@@ -378,10 +378,10 @@ test('an account is in use once any entry, fix or goal refers to it',()=>{
   data.accounts=['a','b'].map(id=>({version:3,id,name:id,currency:'MYR',opening:0,paymentIds:[],type:'bank',archived:false,portfolio:''}))
   assert.equal(accountInUse(data,'a'),false)
   for(const [key,record] of [
-    ['deposits',{version:1,id:'d',accountId:'a',source:'Pay',amount:1,date:'2026-12-08'}],
-    ['adjustments',{version:1,id:'x',accountId:'a',amount:-1,date:'2026-12-08'}],
+    ['deposits',{version:2,id:'d',accountId:'a',source:'Pay',amount:1,date:'2026-12-08',time:''}],
+    ['adjustments',{version:2,id:'x',accountId:'a',amount:-1,date:'2026-12-08',time:''}],
     ['goals',{version:1,id:'g',name:'Goal',accountId:'a',target:1}],
-    ['transfers',{version:2,id:'t',from:'b',to:'a',amount:1,received:1,date:'2026-12-08'}]]) {
+    ['transfers',{version:3,id:'t',from:'b',to:'a',amount:1,received:1,date:'2026-12-08',time:''}]]) {
     data[key].push(record); validate(data)
     assert.equal(accountInUse(data,'a'),true); data[key].pop()
   }
@@ -398,10 +398,10 @@ test('cross-currency transfers move the sent and received amounts, derive the ra
   old.accounts=[['myr','MYR',100000],['sgd','SGD',0],['jpy','JPY',0],['myr2','MYR',0]].map(([id,currency,opening])=>({version:2,id,name:id,currency,opening,paymentIds:[],type:'bank',archived:false}))
   old.transfers.push({version:1,id:'same',from:'myr',to:'myr2',amount:1000,date:'2026-12-01'})
   const data=restore(JSON.stringify(old))
-  assert.deepEqual(data.transfers,[{...old.transfers[0],version:2,received:1000}])
+  assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,received:1000,time:''}])
   // MYR 500.00 sent, SGD 149.30 received; JPY has no minor digits.
-  data.transfers.push({version:2,id:'fx',from:'myr',to:'sgd',amount:50000,received:14930,date:'2026-12-08'})
-  data.transfers.push({version:2,id:'yen',from:'sgd',to:'jpy',amount:10000,received:11250,date:'2026-12-08'})
+  data.transfers.push({version:3,id:'fx',from:'myr',to:'sgd',amount:50000,received:14930,date:'2026-12-08',time:''})
+  data.transfers.push({version:3,id:'yen',from:'sgd',to:'jpy',amount:10000,received:11250,date:'2026-12-08',time:''})
   assert.deepEqual(restore(JSON.stringify(data)),data)
   assert.deepEqual([...balances(data)],[['myr',49000n],['sgd',4930n],['jpy',11250n],['myr2',1000n]])
   assert.deepEqual(accountHistory(data,'sgd').map(h=>[h.delta,h.balance]),[[-10000,4930n],[14930,14930n]])
@@ -421,23 +421,23 @@ test('investment accounts split from cash, net worth stays per currency, and gai
   data.settings.enabled.push('USD')
   const account=(id,type,currency,opening)=>({version:3,id,name:id,currency,opening,paymentIds:[],type,archived:false,portfolio:''})
   data.accounts=[account('bank','bank','MYR',500000),account('card','credit','MYR',-32050),account('fund','savings','MYR',1000000),account('us','investment','USD',0)]
-  data.transfers.push({version:2,id:'t',from:'bank',to:'us',amount:100000,received:21340,date:'2026-12-01'})
+  data.transfers.push({version:3,id:'t',from:'bank',to:'us',amount:100000,received:21340,date:'2026-12-01',time:''})
   // An existing savings account switches to investment and keeps its history.
   data.accounts[2].type='investment'; validate(data)
-  data.adjustments.push({version:1,id:'up',accountId:'fund',amount:150000,date:'2026-11-30'},{version:1,id:'down',accountId:'fund',amount:-30000,date:'2026-12-08'})
-  data.adjustments.push({version:1,id:'drop',accountId:'us',amount:-1340,date:'2026-12-08'})
+  data.adjustments.push({version:2,id:'up',accountId:'fund',amount:150000,date:'2026-11-30',time:''},{version:2,id:'down',accountId:'fund',amount:-30000,date:'2026-12-08',time:''})
+  data.adjustments.push({version:2,id:'drop',accountId:'us',amount:-1340,date:'2026-12-08',time:''})
   validate(data)
   const worth=netWorth(data)
   assert.deepEqual([...worth.cash],[['MYR',367950n]])
   assert.deepEqual([...worth.investments],[['MYR',1120000n],['USD',20000n]])
   assert.deepEqual([...worth.net],[['MYR',1487950n],['USD',20000n]])
   // Opening = amount invested, then updates: MYR 10,000 in, worth 11,200, +12%.
-  assert.deepEqual(investmentPerformance(data,'fund'),{value:1120000n,invested:1000000n,gain:120000n,percent:12,updated:'2026-12-08'})
+  assert.deepEqual(investmentPerformance(data,'fund'),{value:1120000n,invested:1000000n,gain:120000n,percent:12,updated:'2026-12-08',updatedTime:''})
   // Cross-currency contribution counts at the amount received; losses are negative.
   const us=investmentPerformance(data,'us')
   assert.deepEqual([us.value,us.invested,us.gain,us.updated],[20000n,21340n,-1340n,'2026-12-08'])
   assert.equal(us.percent.toFixed(2),'-6.28')
-  assert.deepEqual(investmentPerformance({...data,adjustments:[]},'us'),{value:21340n,invested:21340n,gain:0n,percent:0,updated:null})
+  assert.deepEqual(investmentPerformance({...data,adjustments:[]},'us'),{value:21340n,invested:21340n,gain:0n,percent:0,updated:null,updatedTime:''})
   // Nothing invested: no percentage.
   data.accounts.push(account('empty','investment','MYR',0)); validate(data)
   assert.equal(investmentPerformance(data,'empty').percent,null)
@@ -454,7 +454,7 @@ test('v10 accounts gain an empty portfolio, money formats with thousands, valuat
   const account=(id,type,currency,opening)=>({version:2,id,name:id,currency,opening,paymentIds:[],type,archived:false})
   old.accounts=[account('bank','bank','MYR',700000),account('voo','investment','USD',100000),account('tsla','investment','USD',50000),account('asw','investment','MYR',300000)]
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,11)
+  assert.equal(data.version,12)
   assert.deepEqual(data.accounts.map(a=>[a.version,a.portfolio]),[[3,''],[3,''],[3,''],[3,'']])
   data.accounts[1].portfolio=data.accounts[2].portfolio='US stocks'
   assert.deepEqual(restore(JSON.stringify(data)),data)
@@ -465,7 +465,7 @@ test('v10 accounts gain an empty portfolio, money formats with thousands, valuat
     ['7,000.00','0.07','123,456,789','-1,234,567.890','0.00'])
   // Never updated is due; due again 7 days after the latest update; archived accounts are skipped.
   assert.deepEqual(valuationsDue(data,'2026-12-08'),['voo','tsla','asw'])
-  data.adjustments.push({version:1,id:'v1',accountId:'voo',amount:12000,date:'2026-12-02'},{version:1,id:'t1',accountId:'tsla',amount:-5000,date:'2026-12-01'},{version:1,id:'a1',accountId:'asw',amount:1,date:'2026-11-20'},{version:1,id:'a2',accountId:'asw',amount:1,date:'2026-12-08'})
+  data.adjustments.push({version:2,id:'v1',accountId:'voo',amount:12000,date:'2026-12-02',time:''},{version:2,id:'t1',accountId:'tsla',amount:-5000,date:'2026-12-01',time:''},{version:2,id:'a1',accountId:'asw',amount:1,date:'2026-11-20',time:''},{version:2,id:'a2',accountId:'asw',amount:1,date:'2026-12-08',time:''})
   assert.deepEqual(valuationsDue(data,'2026-12-08'),['tsla'])
   assert.deepEqual(valuationsDue(data,'2026-12-09'),['voo','tsla'])
   data.accounts[2].archived=true
@@ -487,4 +487,29 @@ test('an unchanged investment value is confirmed with a zero change, but ordinar
   assert.deepEqual(valuationsDue(data,'2026-12-08'),[])
   assert.equal(balances(data).get('fund'),300000n)
   assert.throws(()=>validate({...data,adjustments:[{...confirm,accountId:'bank'}]}))
+})
+
+test('v11 money in, transfers and fixes gain an empty time, and same-day entries order by time',()=>{
+  const old=initial()
+  old.version=11
+  old.accounts=['a','b'].map(id=>({version:3,id,name:id,currency:'MYR',opening:0,paymentIds:[],type:id==='b'?'investment':'bank',archived:false,portfolio:''}))
+  old.deposits.push({version:1,id:'d',accountId:'a',source:'Pay',amount:500,date:'2026-12-08'})
+  old.transfers.push({version:2,id:'t',from:'a',to:'b',amount:200,received:200,date:'2026-12-08'})
+  old.adjustments.push({version:1,id:'x',accountId:'b',amount:10,date:'2026-12-08'})
+  const data=restore(JSON.stringify(old))
+  assert.equal(data.version,12)
+  assert.deepEqual(data.deposits,[{...old.deposits[0],version:2,time:''}])
+  assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,time:''}])
+  assert.deepEqual(data.adjustments,[{...old.adjustments[0],version:2,time:''}])
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  for(const time of ['24:00','9:30','12:60',undefined]) assert.throws(()=>validate({...data,deposits:[{...data.deposits[0],time}]}))
+  // The transfer happened before the pay arrived: history runs balances in time order, newest first.
+  data.deposits[0].time='18:00'; data.transfers[0].time='09:15'
+  assert.deepEqual(accountHistory(data,'a').map(h=>[h.kind,h.balance]),[['deposit',300n],['transfer',-200n]])
+  assert.deepEqual(groupActivity(activityEntries(data),'day')[0].entries.map(e=>e.kind),['deposit','transfer'])
+  // The latest value update is picked by date and time.
+  data.adjustments.push({version:2,id:'y',accountId:'b',amount:-5,date:'2026-12-08',time:'07:00'},{version:2,id:'z',accountId:'b',amount:5,date:'2026-12-08',time:'21:30'})
+  const perf=investmentPerformance(data,'b')
+  assert.deepEqual([perf.updated,perf.updatedTime],['2026-12-08','21:30'])
+  assert.equal(balanceFix(data,'a',0,'2026-12-08','10:05').time,'10:05')
 })

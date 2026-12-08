@@ -128,11 +128,11 @@ export function activityEntries(data) {
       category:categories.get(e.categoryId),payment:payments.get(e.paymentId) ?? 'Unspecified',text:[e.name,e.note,categories.get(e.categoryId)]})),
     ...data.deposits.map(d=>{
       const account=accounts.get(d.accountId)
-      return {kind:'deposit',record:d,date:d.date,time:'',currency:account.currency,amount:d.amount,account,text:[d.source,account.name]}
+      return {kind:'deposit',record:d,date:d.date,time:d.time ?? '',currency:account.currency,amount:d.amount,account,text:[d.source,account.name]}
     }),
     ...data.transfers.map(t=>{
       const from=accounts.get(t.from), to=accounts.get(t.to)
-      return {kind:'transfer',record:t,date:t.date,time:'',currency:from.currency,amount:t.amount,received:t.received,receivedCurrency:to.currency,from,to,text:[from.name,to.name]}
+      return {kind:'transfer',record:t,date:t.date,time:t.time ?? '',currency:from.currency,amount:t.amount,received:t.received,receivedCurrency:to.currency,from,to,text:[from.name,to.name]}
     })
   ]
 }

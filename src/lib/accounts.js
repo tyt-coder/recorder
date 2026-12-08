@@ -21,8 +21,10 @@ export function validateAccounts(data) {
   const collections=['accounts','goals','transfers']
   if(data.version>=8) collections.push('deposits')
   if(data.version>=9) collections.push('adjustments')
+  if(data.version>=12) for(const key of ['deposits','transfers','adjustments']) for(const item of data[key] ?? []) check(validTime(item?.time),'Invalid '+key+' time.')
   for(const key of collections) {
-    const ids=new Set(), version=key==='accounts' && data.version>=11?3:(key==='accounts' && data.version>=9) || (key==='transfers' && data.version>=10)?2:1
+    const v=data.version, versions={accounts:v>=11?3:v>=9?2:1,transfers:v>=12?3:v>=10?2:1,deposits:v>=12?2:1,adjustments:v>=12?2:1}
+    const ids=new Set(), version=versions[key] ?? 1
     check(Array.isArray(data[key]),'Missing '+key+'.')
     for(const item of data[key]) {
       check(item?.version===version && typeof item.id==='string' && item.id.trim() && !ids.has(item.id),'Invalid '+key+' record.')
@@ -66,6 +68,7 @@ export function validateAccounts(data) {
   for(const e of data.expenses) check(e.accountId===null || accounts.get(e.accountId)?.currency===e.currency,'Expense account must match the expense currency.')
 }
 
+const validTime=time=>typeof time==='string' && (time==='' || /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(time))
 function validDate(date) {
   return typeof date==='string' && /^\d{4}-\d\d-\d\d$/.test(date) && new Date(date+'T00:00:00Z').toJSON()?.slice(0,10)===date
 }
@@ -77,12 +80,12 @@ export const canTransfer=data=>activeAccounts(data).length>1
 export function accountHistory(data,accountId) {
   const account=data.accounts.find(a=>a.id===accountId), items=[]
   for(const e of data.expenses) if(e.accountId===accountId) items.push({kind:'expense',record:e,date:e.date,time:e.time,delta:(e.claim?.received ?? 0)-e.amount})
-  for(const d of data.deposits) if(d.accountId===accountId) items.push({kind:'deposit',record:d,date:d.date,time:'',delta:d.amount})
+  for(const d of data.deposits) if(d.accountId===accountId) items.push({kind:'deposit',record:d,date:d.date,time:d.time ?? '',delta:d.amount})
   for(const t of data.transfers) {
-    if(t.from===accountId) items.push({kind:'transfer',record:t,date:t.date,time:'',delta:-t.amount,other:t.to})
-    if(t.to===accountId) items.push({kind:'transfer',record:t,date:t.date,time:'',delta:t.received,other:t.from})
+    if(t.from===accountId) items.push({kind:'transfer',record:t,date:t.date,time:t.time ?? '',delta:-t.amount,other:t.to})
+    if(t.to===accountId) items.push({kind:'transfer',record:t,date:t.date,time:t.time ?? '',delta:t.received,other:t.from})
   }
-  for(const adj of data.adjustments) if(adj.accountId===accountId) items.push({kind:'adjustment',record:adj,date:adj.date,time:'',delta:adj.amount})
+  for(const adj of data.adjustments) if(adj.accountId===accountId) items.push({kind:'adjustment',record:adj,date:adj.date,time:adj.time ?? '',delta:adj.amount})
   items.sort((a,b)=>a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
   let balance=BigInt(account.opening)
   for(const item of items) {balance+=BigInt(item.delta); item.balance=balance}
@@ -104,11 +107,11 @@ export function accountTotals(data,totals=balances(data)) {
 }
 // The correction that makes an account's balance equal `target`, or null when it already does.
 // On an investment account an unchanged value still records a zero change, confirming the value.
-export function balanceFix(data,accountId,target,date) {
+export function balanceFix(data,accountId,target,date,time='') {
   const difference=BigInt(target)-balances(data).get(accountId)
   check(Number.isSafeInteger(Number(difference)),'Amount is outside the supported range.')
   const investment=data.accounts.find(a=>a.id===accountId)?.type==='investment'
-  return difference===0n && !investment?null:{version:1,id:crypto.randomUUID(),accountId,amount:Number(difference),date}
+  return difference===0n && !investment?null:{version:2,id:crypto.randomUUID(),accountId,amount:Number(difference),date,time}
 }
 // True when anything refers to the account. Such an account can't change currency or be deleted.
 export function accountInUse(data,accountId) {
@@ -136,8 +139,10 @@ export function netWorth(data,totals=balances(data)) {
 export function investmentPerformance(data,accountId,totals=balances(data)) {
   const changes=data.adjustments.filter(a=>a.accountId===accountId)
   const value=totals.get(accountId), gain=changes.reduce((sum,a)=>sum+BigInt(a.amount),0n), invested=value-gain
+  // The latest update by date, then time; `updated` is its date and `updatedTime` its time ('' if unknown).
+  const latest=changes.reduce((best,a)=>!best || a.date+(a.time ?? '')>best.date+(best.time ?? '')?a:best,null)
   return {value,invested,gain,percent:invested>0n?Number(gain)/Number(invested)*100:null,
-    updated:changes.reduce((latest,a)=>a.date>latest?a.date:latest,'') || null}
+    updated:latest?.date ?? null,updatedTime:latest?.time ?? ''}
 }
 // "7,000.00" or "-1,234,567.890": decimal digits from the currency, thousands separated by commas.
 export function formatMoney(value,currency) {

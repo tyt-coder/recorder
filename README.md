@@ -89,12 +89,12 @@ Close any sheet with **×**, or by dragging its top edge down.
 
 ### Money in
 
-Record income or other money arriving: a **Source** (for example *Salary*), the **Amount**, the **Receiving account** and the **Date**.
+Record income or other money arriving: a **Source** (for example *Salary*), the **Amount**, the **Receiving account**, and the **Date** and **Time** (both default to now; the time is optional).
 The amount uses that account's currency.
 
 ### Transfer
 
-Move money between two of your accounts: **Amount sent**, **From account**, **To account** and **Date**.
+Move money between two of your accounts: **Amount sent**, **From account**, **To account**, and the **Date** and **Time** (default now).
 A transfer changes both balances, but never counts as spending or income.
 
 **Between different currencies** (for example MYR to SGD): an **Amount received** field appears.
@@ -148,7 +148,7 @@ Track each brokerage, robo-advisor or fund as one **📈 Investment** account, u
 The account page shows:
 - **Invested**: what you put in
 - **Gain**: the total of all market changes, as an amount and a percentage
-- **Last updated**: the date of the latest value update
+- **Last updated**: the date and time of the latest value update
 
 Market changes are left out of the month's In and Out, and never count as spending or income.
 You can also switch an existing Savings account to Investment: its history is kept.
