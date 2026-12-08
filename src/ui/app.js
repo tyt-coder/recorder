@@ -9,6 +9,7 @@ import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
+import {change,periodStats,priorAmounts,spendingSeries} from '../lib/analytics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 const editor=$('#editor')
@@ -651,6 +652,9 @@ function renderAnalytics(records,totals) {
   names.set(null,'Unspecified')
   $('#categorySummary').setAttribute('aria-label','Spending by '+(byPayment?'payment type':'category'))
   const expanded=new Set([...$('#categorySummary').querySelectorAll('details[open]')].map(d=>d.dataset.key))
+  const today=localDate(), hide=state.settings.totalsHidden, money=value=>hide?'••••':code+' '+decimal(value,code)
+  renderStats(periodStats(state.expenses,code,range,today),code,hide)
+  const prior=priorAmounts(state.expenses,code,field,range,today)
   const slices=spendingBreakdown(records,code,field), stops=[], rows=[]
   const groups=new Map(groupExpenses({expenses:records.filter(e=>e.currency===code),categories:state.categories,paymentTypes:state.paymentTypes},mode).map(([,items])=>[items[0][field],items]))
   const colors=byPayment?new Map(state.paymentTypes.map(p=>[p.id,p.color])):categoryColors(state.categories)
@@ -661,19 +665,25 @@ function renderAnalytics(records,totals) {
     const end=start+slice.percent
     const gap=slices.length>1?Math.min(0.22,slice.percent/6):0
     stops.push(color+' '+start+'% '+(end-gap)+'%')
-    if(gap) stops.push('white '+(end-gap)+'% '+end+'%')
+    if(gap) stops.push('transparent '+(end-gap)+'% '+end+'%')
     start=end
     const row=node('li'), label=node('span',names.get(slice.id)), value=node('span')
     row.style.setProperty('--slice',color)
     if(!state.settings.totalsHidden) value.append(node('b',code+' '+decimal(slice.amount,code)))
     const percent=slice.percent<0.1?'<0.1':String(Number(slice.percent.toFixed(1)))
-    value.append(node('small',percent+'%'))
+    const meta=node('span'); meta.className='slice-meta'; meta.append(node('small',percent+'%')); value.append(meta)
     const details=node('details'), summary=node('summary'), purchases=groups.get(slice.id)
     const key=range.start+'/'+range.end+'/'+code+'/'+mode+'/'+slice.id
     details.dataset.key=key
     details.open=expanded.has(key)
     label.append(node('small',purchases.length+(purchases.length===1?' expense':' expenses')))
-    summary.append(label,value); details.append(summary)
+    // Against the previous period: more spending reads as up, less as down.
+    const moved=change(slice.amount,prior.get(slice.id ?? null)), chip=node('small',{up:'▲ '+moved.percent+'%',down:'▼ '+Math.abs(moved.percent)+'%',new:'New',same:'Same'}[moved.kind])
+    chip.className='change-chip '+moved.kind
+    chip.title={up:'More than',down:'Less than',new:'Nothing spent here in',same:'The same as'}[moved.kind]+' the previous period'
+    meta.append(chip)
+    const share=node('span'); share.className='share-bar'; share.style.setProperty('--share',Math.max(slice.percent,1)+'%')
+    summary.append(label,value,share); details.append(summary)
     for(const e of purchases) {
       const purchase=node('div'), info=node('span',e.name)
       purchase.className='analytics-purchase'
@@ -688,7 +698,43 @@ function renderAnalytics(records,totals) {
   $('#categorySummary').replaceChildren(...rows)
   $('#chartComparison').hidden=state.settings.totalsHidden
   $('#chartComparison').textContent=state.settings.totalsHidden?'':comparisonText(code)
-  $('#chartTotal').textContent=state.settings.totalsHidden?code:'Total spent · '+code+' '+decimal(totals.get(code),code)
+  $('#chartTotal').textContent=hide?'••••':decimal(totals.get(code),code)
+  $('#donutCurrency').textContent=code
+  renderDaily(spendingSeries(state.expenses,code,range),code,today,hide)
+}
+// Daily average, number of expenses and the largest one, for the period so far.
+function renderStats(stats,code,hide) {
+  const money=value=>hide?'••••':decimal(value,code)
+  const tile=(label,value,detail)=>{
+    const box=node('div'); box.className='stat-tile'
+    box.append(node('small',label),node('strong',value)); if(detail) box.append(node('span',detail))
+    return box
+  }
+  $('#analyticsStats').replaceChildren(
+    tile('Per day',money(stats.dailyAverage),'over '+stats.days+(stats.days===1?' day':' days')),
+    tile('Expenses',String(stats.count),'this period'),
+    tile('Largest',stats.largest?money(BigInt(netExpense(stats.largest))):'—',stats.largest?.name ?? ''))
+}
+// Bars for each day (or month, for long ranges); days still to come are faint.
+const shortDate=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',timeZone:'UTC'})
+const shortMonth=new Intl.DateTimeFormat(undefined,{month:'short',year:'2-digit',timeZone:'UTC'})
+function renderDaily({unit,points},code,today,hide) {
+  const label=key=>unit==='month'?shortMonth.format(new Date(key+'-01T00:00:00Z')):shortDate.format(new Date(key+'T00:00:00Z'))
+  const max=points.reduce((m,p)=>p.amount>m?p.amount:m,0n)
+  const peak=points.find(p=>p.amount===max && max>0n)
+  $('#dailyTitle').textContent='Spending by '+unit
+  $('#dailyChart').style.setProperty('--count',points.length)
+  $('#dailyChart').replaceChildren(...points.map(p=>{
+    const bar=node('span'), current=unit==='day'?p.key:p.key===today.slice(0,7)?p.key:null
+    bar.className='bar'+(p===peak?' peak':'')+(p.key>(unit==='day'?today:today.slice(0,7))?' later':'')+(current===today || current===today.slice(0,7)?' now':'')
+    bar.style.setProperty('--h',max>0n?Math.max(Number(p.amount*1000n/max)/10,p.amount>0n?4:0)+'%':'0%')
+    bar.title=label(p.key)+(hide?'':' · '+code+' '+decimal(p.amount,code))
+    return bar
+  }))
+  const marks=points.length>1?[points[0],points[Math.floor((points.length-1)/2)],points.at(-1)]:points
+  $('#dailyAxis').replaceChildren(...marks.map(p=>node('span',label(p.key))))
+  $('#dailyChart').setAttribute('aria-label','Spending by '+unit+(peak?', highest on '+label(peak.key)+(hide?'':' with '+code+' '+decimal(peak.amount,code)):', none yet'))
+  $('#dailyPeak').textContent=peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+decimal(peak.amount,code)):''
 }
 const rangeForm=$('#rangeForm'), fields=rangeForm.elements
 function showRangeDates() {

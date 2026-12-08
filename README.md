@@ -199,9 +199,12 @@ Each account can have one goal.
 
 Shows spending for the same period as the Ledger:
 
-- A ring chart and ranked list by **Category** or **Payment type**, with amounts and percentages. Tap a row to see its expenses.
+- **Quick stats**: average spending per day so far, the number of expenses, and the largest one.
+- A ring chart with the total in its centre, and a ranked list by **Category** or **Payment type**. Each row shows its amount, its share (also as a bar) and a change against the previous period: ▲ more, ▼ less, or *New* when nothing was spent there before. Tap a row to see its expenses.
+- **Spending by day**: a bar for each day of the period (each month, for ranges over two months). The highest day is darker, and days still to come are faint.
 - A **Currency** picker, when you spend in more than one currency.
 - A comparison with the previous period. For the current month, it compares the same number of days.
+- With totals hidden (the eye on the Ledger), amounts show as •••• here too.
 
 Only expenses count. Reimbursements received are subtracted. Money in and transfers aren't spending.
 
