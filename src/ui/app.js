@@ -1,4 +1,4 @@
-import {accountsScreen,kindSwitch} from './accounts.js'
+import {accountsScreen,kindSwitch,rateText} from './accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
@@ -446,11 +446,13 @@ function expenseRow(e,categoryName,showDate=true) {
 function movementRow(entry,showDate=true) {
   const r=entry.record, deposit=entry.kind==='deposit', collection=entry.kind+'s'
   const face=node('button'), info=node('span')
-  const value=entry.currency+' '+decimal(r.amount,entry.currency)
+  const crossing=!deposit && entry.receivedCurrency!==entry.currency
+  const value=entry.currency+' '+decimal(r.amount,entry.currency)+(crossing?' → '+entry.receivedCurrency+' '+decimal(r.received,entry.receivedCurrency):'')
   const title=deposit?r.source:entry.from.name+' → '+entry.to.name
   face.className='record-face '+(deposit?'money-in':'transfer')
   face.setAttribute('aria-label',['Edit '+(deposit?'money in from ':'transfer ')+title,value,r.date].join(', '))
-  const meta=node('small',[showDate?r.date:null,deposit?'Money in → '+entry.account.name:'Transfer'].filter(Boolean).join(' · '))
+  const kindLabel=deposit?'Money in → '+entry.account.name:crossing?'Transfer · '+rateText(r.amount,entry.currency,r.received,entry.receivedCurrency).split(' · ')[0]:'Transfer'
+  const meta=node('small',[showDate?r.date:null,kindLabel].filter(Boolean).join(' · '))
   meta.className='record-meta'
   info.append(node('span',title),meta)
   face.append(info,node('b',(deposit?'+':'')+value))

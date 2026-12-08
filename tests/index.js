@@ -180,7 +180,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,9)
+  assert.equal(upgraded.version,10)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
@@ -249,7 +249,7 @@ test('v6 migrates without charging old expenses to a new account',()=>{
   delete old.expenses[0].accountId
   for(const key of ['accounts','goals','transfers']) delete old[key]
   const next=restore(JSON.stringify(old))
-  assert.equal(next.version,9)
+  assert.equal(next.version,10)
   assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
   assert.deepEqual(next.accounts,[])
 })
@@ -258,15 +258,15 @@ test('transfers move money once, goals follow balances and backups restore all l
   data.accounts=['bank','savings'].map((id,i)=>({version:2,id,name:id,currency:'USD',opening:i?0:50000,paymentIds:[],type:'bank',archived:false}))
   data.goals.push({version:1,id:'goal',name:'Travel',accountId:'savings',target:100000})
   purchase.accountId='bank';purchase.claim={mode:'partial',expected:200,received:200}
-  const transfer={version:1,id:'t',from:'bank',to:'savings',amount:2500,date:'2026-12-07'}
+  const transfer={version:2,id:'t',from:'bank',to:'savings',amount:2500,received:2500,date:'2026-12-07'}
   data.transfers.push(transfer)
   assert.deepEqual(restore(JSON.stringify(data)),data)
   assert.deepEqual([...balances(data).values()],[46401n,2500n])
   assert.equal(currencyTotals(data.expenses).get('USD'),1099n)
-  transfer.amount=3000
+  transfer.amount=transfer.received=3000
   assert.deepEqual([...balances(data).values()],[45901n,3000n])
   transfer.to='bank';assert.throws(()=>validate(data));transfer.to='savings'
-  data.accounts[1].currency='MYR';assert.throws(()=>restore(JSON.stringify(data)))
+  transfer.received=2999;assert.throws(()=>restore(JSON.stringify(data)));transfer.received=3000
   data.transfers=[]
   assert.deepEqual([...balances(data).values()],[48901n,0n])
   assert.equal(balanceText(-12n,'KWD'),'KWD -0.012')
@@ -279,7 +279,7 @@ test('v7 migration preserves balances and deposits follow their receiving accoun
   old.accounts=['bank','savings'].map(id=>({version:1,id,name:id,currency:'USD',opening:0,paymentIds:[]}))
   old.goals.push({version:1,id:'trip',name:'Trip',accountId:'savings',target:10000})
   const data=restore(JSON.stringify(old))
-  assert.deepEqual(data,{...old,version:9,deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:2,type:a.id==='savings'?'savings':'bank',archived:false}))})
+  assert.deepEqual(data,{...old,version:10,deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:2,type:a.id==='savings'?'savings':'bank',archived:false}))})
   const spending=currencyTotals(data.expenses)
   const deposit={version:1,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000}
   data.deposits.push(deposit)
@@ -304,7 +304,7 @@ test('ledger activity mixes expenses, money in and transfers, and groups, search
   assert.equal(canTransfer(data),true)
   purchase.date='2026-12-08'; purchase.claim={mode:'partial',expected:300,received:299}
   data.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-12-08',amount:500000})
-  data.transfers.push({version:1,id:'t',from:'bank',to:'savings',amount:2500,date:'2026-12-07'})
+  data.transfers.push({version:2,id:'t',from:'bank',to:'savings',amount:2500,received:2500,date:'2026-12-07'})
   validate(data)
   const entries=activityEntries(data)
   assert.deepEqual(entries.map(e=>[e.kind,e.currency,e.amount]),[['expense','USD',1000],['deposit','USD',500000],['transfer','USD',2500]])
@@ -343,7 +343,8 @@ test('v8 migration types accounts, history runs balances, totals skip archived a
   old.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-11-30',amount:2000})
   old.transfers.push({version:1,id:'t',from:'bank',to:'save',amount:3000,date:'2026-12-01'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,9)
+  assert.equal(data.version,10)
+  assert.deepEqual(data.transfers,[{...old.transfers[0],version:2,received:3000}])
   assert.deepEqual(data.accounts.map(a=>[a.version,a.type,a.archived]),[[2,'bank',false],[2,'savings',false],[2,'bank',false]])
   assert.deepEqual(data.adjustments,[])
   assert.deepEqual(restore(JSON.stringify(data)),data)
@@ -380,11 +381,36 @@ test('an account is in use once any entry, fix or goal refers to it',()=>{
     ['deposits',{version:1,id:'d',accountId:'a',source:'Pay',amount:1,date:'2026-12-08'}],
     ['adjustments',{version:1,id:'x',accountId:'a',amount:-1,date:'2026-12-08'}],
     ['goals',{version:1,id:'g',name:'Goal',accountId:'a',target:1}],
-    ['transfers',{version:1,id:'t',from:'b',to:'a',amount:1,date:'2026-12-08'}]]) {
+    ['transfers',{version:2,id:'t',from:'b',to:'a',amount:1,received:1,date:'2026-12-08'}]]) {
     data[key].push(record); validate(data)
     assert.equal(accountInUse(data,'a'),true); data[key].pop()
   }
   data.expenses.push({version:5,accountId:'a',paymentId:null,claim:null,time:'',id:'e',name:'Tea',currency:'MYR',amount:1,date:'2026-12-08',categoryId:data.categories[0].id,note:''})
   assert.equal(accountInUse(data,'a'),true)
   assert.equal(accountInUse(data,'b'),false)
+})
+
+import {transferRate} from '../src/lib/accounts.js'
+test('cross-currency transfers move the sent and received amounts, derive the rate, and v9 transfers migrate',()=>{
+  const old=initial()
+  old.version=9
+  old.settings.enabled.push('JPY')
+  old.accounts=[['myr','MYR',100000],['sgd','SGD',0],['jpy','JPY',0],['myr2','MYR',0]].map(([id,currency,opening])=>({version:2,id,name:id,currency,opening,paymentIds:[],type:'bank',archived:false}))
+  old.transfers.push({version:1,id:'same',from:'myr',to:'myr2',amount:1000,date:'2026-12-01'})
+  const data=restore(JSON.stringify(old))
+  assert.deepEqual(data.transfers,[{...old.transfers[0],version:2,received:1000}])
+  // MYR 500.00 sent, SGD 149.30 received; JPY has no minor digits.
+  data.transfers.push({version:2,id:'fx',from:'myr',to:'sgd',amount:50000,received:14930,date:'2026-12-08'})
+  data.transfers.push({version:2,id:'yen',from:'sgd',to:'jpy',amount:10000,received:11250,date:'2026-12-08'})
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  assert.deepEqual([...balances(data)],[['myr',49000n],['sgd',4930n],['jpy',11250n],['myr2',1000n]])
+  assert.deepEqual(accountHistory(data,'sgd').map(h=>[h.delta,h.balance]),[[-10000,4930n],[14930,14930n]])
+  assert.equal(transferRate(50000,'MYR',14930,'SGD').toFixed(4),'0.2986')
+  assert.equal((1/transferRate(50000,'MYR',14930,'SGD')).toFixed(4),'3.3490')
+  assert.equal(transferRate(10000,'SGD',11250,'JPY'),112.5)
+  // Ledger totals count the amount sent, in the sending currency.
+  assert.deepEqual([...activityTotals(activityEntries(data),'transfer')],[['MYR',51000n],['SGD',10000n]])
+  for(const bad of [{received:0},{received:1.5},{to:'myr'}]) assert.throws(()=>validate({...data,transfers:[{...data.transfers[1],...bad}]}))
+  assert.throws(()=>validate({...data,transfers:[{...data.transfers[0],received:999}]}))
+  assert.equal(canTransfer({accounts:[data.accounts[0],data.accounts[1]]}),true)
 })
