@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [49,"2026-12-08","Money in and transfers in the Ledger with type filters"],
   [48,"2026-12-08","Money in and combined account activity"],
   [47,"2026-12-07","Accounts, savings goals and same-currency transfers"],
   [46,"2026-12-04","Compact portrait expense editor and reuse of the last amount and payment type"],

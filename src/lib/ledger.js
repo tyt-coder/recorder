@@ -116,3 +116,47 @@ export function compareRange(expenses,range,currency,today) {
   }
   return {difference,hasPrior,partial:false}
 }
+
+// One list of expenses, money in and transfers, so the Ledger can show and filter all of them.
+export const activityKinds=['expense','deposit','transfer']
+export function activityEntries(data) {
+  const accounts=new Map(data.accounts.map(a=>[a.id,a]))
+  const categories=new Map(data.categories.map(c=>[c.id,c.name]))
+  const payments=new Map(data.paymentTypes.map(p=>[p.id,p.name]))
+  return [
+    ...data.expenses.map(e=>({kind:'expense',record:e,date:e.date,time:e.time,currency:e.currency,amount:netExpense(e),
+      category:categories.get(e.categoryId),payment:payments.get(e.paymentId) ?? 'Unspecified',text:[e.name,e.note,categories.get(e.categoryId)]})),
+    ...data.deposits.map(d=>{
+      const account=accounts.get(d.accountId)
+      return {kind:'deposit',record:d,date:d.date,time:'',currency:account.currency,amount:d.amount,account,text:[d.source,account.name]}
+    }),
+    ...data.transfers.map(t=>{
+      const from=accounts.get(t.from), to=accounts.get(t.to)
+      return {kind:'transfer',record:t,date:t.date,time:'',currency:from.currency,amount:t.amount,from,to,text:[from.name,to.name]}
+    })
+  ]
+}
+
+const kindLabels={deposit:'Money in',transfer:'Transfers'}
+export function groupActivity(entries,view,search='') {
+  const query=search.trim().toLocaleLowerCase()
+  const groups=new Map()
+  const newestFirst=entries.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
+  for(const entry of newestFirst) {
+    if(query && !entry.text.some(value=>value.toLocaleLowerCase().includes(query))) continue
+    const label=view==='day'?entry.date:entry.kind==='expense'?entry[view]:kindLabels[entry.kind]
+    const key=view==='day'?label:entry.kind+':'+label
+    if(!groups.has(key)) groups.set(key,{key,label,kind:view==='day'?null:entry.kind,entries:[]})
+    groups.get(key).entries.push(entry)
+  }
+  const list=[...groups.values()]
+  if(view!=='day') list.sort((a,b)=>activityKinds.indexOf(a.kind)-activityKinds.indexOf(b.kind) || a.label.localeCompare(b.label))
+  return list
+}
+
+// Totals per currency for one kind. Expenses are net of reimbursements received.
+export function activityTotals(entries,kind) {
+  const totals=new Map()
+  for(const entry of entries) if(entry.kind===kind) totals.set(entry.currency,(totals.get(entry.currency) ?? 0n)+BigInt(entry.amount))
+  return totals
+}
