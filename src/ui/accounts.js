@@ -310,8 +310,9 @@ export function accountsScreen(read,save,app) {
     try {
       if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titleOf(kind)+'?')) return
       const next=remove?null:build(read()), repeat=!original && controls.namedItem('repeat')?.value
-      await store(kind,original,next,repeat?ruleFrom(kind.slice(0,-1),next,repeat):null)
+      // Tick before saving, while iOS still treats this as the tap on Save.
       if(!remove) app.tick()
+      await store(kind,original,next,repeat?ruleFrom(kind.slice(0,-1),next,repeat):null)
       dialog.close()
     } catch(error) {$('#accountError').textContent=error.message}
   }

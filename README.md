@@ -210,7 +210,7 @@ Settings is a short list. Tap a row to open its sheet.
 
 | Row | What you can do |
 |---|---|
-| **Appearance** | Choose a theme: OG-Teal, OG-Blue, Ivory & Cobalt, Graphite & Mint (dark), Native iOS Financial (follows your iPhone's light or dark mode), or Sage & Linen. Turn **Haptic feedback** on or off: a light tick when you save an entry, add a due item, swipe a row to delete, or swipe a sheet far enough to close (iPhone with iOS 18 or later; saved on this device only, not in backups). |
+| **Appearance** | Choose a theme: OG-Teal, OG-Blue, Ivory & Cobalt, Graphite & Mint (dark), Native iOS Financial (follows your iPhone's light or dark mode), or Sage & Linen. Turn **Haptic feedback** on or off: a light tick when you tap **+**, save an entry, add a due item, swipe a row to delete, or swipe a sheet closed (iPhone with iOS 18 or later; saved on this device only, not in backups). |
 | **Currencies** | Set the **default currency** for new expenses and accounts. Add more currencies to choose from. |
 | **Payment types** | Set the default payment type. Rename payment types and change their colours, which also mark entries in the Ledger. Add new ones. |
 | **Categories** | Rename categories, set an emoji, add new ones, or delete unused ones. A category that is still used by an expense can't be deleted: change those expenses first. |
