@@ -204,6 +204,12 @@ Shows spending for the same period as the Ledger:
 - **Spending by day**: a bar for each day of the period (each month, for ranges over two months). The highest day is darker, and days still to come are faint.
 - A **Currency** picker, when you spend in more than one currency.
 - A comparison with the previous period. For the current month, it compares the same number of days.
+- **Tap to filter**: everything on the page can be tapped, with a light haptic tick.
+  - Tap a donut slice or a list row to pick that category or payment type. The other slices fade, the centre shows its amount and share, its expenses open below, and the stats and day bars show only that category (its share drawn over each day's total).
+  - Tap a day bar to pick that day (or month). The donut, list and stats then cover just that day.
+  - Both can be picked together, for example Food & drink on Dec 5. Each pick shows as a chip at the top: tap its × to remove it, tap the same slice, row or bar again, or tap the centre of the donut to show everything.
+  - Tap an expense in an open row to edit it.
+  - Picks clear when you change the period, the currency or *Spending by*.
 - With totals hidden (the eye on the Ledger), amounts show as •••• here too.
 
 Only expenses count. Reimbursements received are subtracted. Money in and transfers aren't spending.
