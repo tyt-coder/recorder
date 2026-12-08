@@ -33,6 +33,7 @@ It works fully offline, needs no account, and keeps all data on your device.
 
 After the first visit, the app works without an internet connection.
 Always open it from the Home Screen icon: its data belongs to that installed app, separate from Safari tabs.
+Recorder is portrait only. iOS doesn't let a web app lock its orientation, so if you turn your iPhone sideways it shows a prompt to turn it back. Nothing you typed is lost. To stop it rotating at all, turn on **Portrait Orientation Lock** in Control Center.
 
 ## Quick start
 

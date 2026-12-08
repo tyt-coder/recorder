@@ -525,3 +525,15 @@ select {-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
 select:not([multiple]) {background-image:var(--chevron) !important;background-repeat:no-repeat !important;background-size:12px 8px !important;background-position:right 14px center !important;padding-right:38px !important}
 /* Compact selects inside a field (the currency in an amount box) or in a heading. */
 :is(.money-input select,#chartGroup) {background-position:right 10px center !important;padding-right:30px !important;padding-left:12px}
+/* Portrait only. iOS can't lock a web app's orientation, so a phone held sideways sees this cover
+   (open sheets are hidden too, keeping what you typed) until it is turned back upright. */
+#rotateCover {display:none}
+@media (orientation:landscape) and (max-height:500px) and (hover:none) {
+  #rotateCover {position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px max(24px,env(safe-area-inset-right)) 24px max(24px,env(safe-area-inset-left));background:var(--page);color:var(--ink);text-align:center}
+  #rotateCover svg {color:var(--accent)}
+  #rotateCover p {display:grid;gap:4px;margin:0;max-width:420px;font-size:15px;color:var(--muted)}
+  #rotateCover b {font-size:20px;color:var(--ink)}
+  #rotateCover small {margin-top:8px;font-size:13px}
+  body > :not(#rotateCover),dialog {visibility:hidden}
+  dialog::backdrop {display:none}
+}

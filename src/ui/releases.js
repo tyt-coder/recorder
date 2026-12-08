@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [74,"2026-12-08","Portrait only: turning a phone sideways shows a prompt to turn it back"],
   [73,"2026-12-08","Archiving an account offers to pause the recurring items that use it; a duplicate keeps an archived account instead of swapping it"],
   [72,"2026-12-08","Every dropdown uses the same chevron, the same distance from the edge"],
   [71,"2026-12-08","One design language: the page name in the top bar, matching buttons, corners and cards, tap-to-edit rows for categories and payment types, switches, and the date range as a sheet"],
