@@ -7,6 +7,7 @@ import {ruleFrom} from '../lib/recurring.js'
 import {recurringUI} from './recurring.js'
 import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
+import {hapticsOn,setHaptics,tick} from './haptics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 const editor=$('#editor')
@@ -64,8 +65,8 @@ for(const button of $('#typeFilter').children) on(button,'click',()=>{
   renderRecords()
 })
 function addExpense() {resetEntry(); editor.showModal()}
-const accountScreen=accountsScreen(()=>state,change=>save(change),{addExpense,editExpense:e=>editExpense(e),toggleHidden:()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden})})
-const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message))
+const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e),toggleHidden:()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden})})
+const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message),tick)
 function accountOptions(preferred=f.account.value) {
   // Archived accounts are hidden, except the one an edited expense already uses.
   const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId))
@@ -170,7 +171,10 @@ function draggableSheet(sheet) {
   head.addEventListener('pointermove',event=>{
     if(event.pointerId!==drag?.id) return
     sheet.classList.remove('settling')
-    sheet.style.transform='translateY('+Math.max(0,event.clientY-drag.y)+'px)'
+    const dy=Math.max(0,event.clientY-drag.y)
+    sheet.style.transform='translateY('+dy+'px)'
+    // One tick when the drag passes the point where letting go closes the sheet.
+    if((dy>=72)!==Boolean(drag.past)) {drag.past=dy>=72; if(drag.past) tick()}
   })
   head.addEventListener('pointerup',event=>{
     if(event.pointerId!==drag?.id) return
@@ -515,6 +519,7 @@ function swipeRow(face,edit,remove) {
     start=null
     if(Math.abs(dx)<36 || Math.abs(dx)<=Math.abs(dy)) return
     swiped=true
+    if(dx<0 && !row.classList.contains('revealed')) tick()
     revealDelete(row,dx<0)
   })
   on(face,'click',event=>{
@@ -713,6 +718,9 @@ for(const btn of document.querySelectorAll('.tab')) on(btn,'click',()=>{
     $('#'+tab.dataset.page).hidden=!active
   }
 })
+// Haptics are a device preference, kept outside the ledger. Toggling the switch itself ticks.
+$('#hapticsToggle').checked=hapticsOn()
+$('#hapticsToggle').addEventListener('change',e=>setHaptics(e.target.checked))
 on($('#enableCurrency'),'submit',async e=>{
   const code=e.target.elements.code.value
   await save(data=>{if(!data.settings.enabled.includes(code)) data.settings.enabled.push(code)})
@@ -742,6 +750,7 @@ on(form,'submit',async()=>{
   editor.close(); openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
   resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
+  tick()
   notice(original?'Changes saved.':values.repeat?'Expense saved. It repeats '+values.repeat+'.':'Expense saved.')
 })
 on($('#addCat'),'submit',async e=>{

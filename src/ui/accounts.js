@@ -311,6 +311,7 @@ export function accountsScreen(read,save,app) {
       if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titleOf(kind)+'?')) return
       const next=remove?null:build(read()), repeat=!original && controls.namedItem('repeat')?.value
       await store(kind,original,next,repeat?ruleFrom(kind.slice(0,-1),next,repeat):null)
+      if(!remove) app.tick()
       dialog.close()
     } catch(error) {$('#accountError').textContent=error.message}
   }
