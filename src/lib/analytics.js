@@ -70,3 +70,21 @@ export function change(now,before) {
   const percent=Math.round(Number(now-before)/Number(before)*100)
   return {kind:percent>0?'up':percent<0?'down':'same',percent}
 }
+
+// The dates a bar covers: one day, or a whole month (YYYY-MM) for long ranges.
+export function spanOf(key) {
+  if(key.length===10) return {start:key,end:key}
+  const [y,m]=key.split('-').map(Number)
+  return {start:key+'-01',end:key+'-'+String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,'0')}
+}
+
+// The slice under a point on the donut, given the angle from 12 o'clock going clockwise (0–360).
+export function sliceAt(slices,angle) {
+  const percent=((angle%360)+360)%360/3.6
+  let start=0
+  for(const slice of slices) {
+    if(percent<start+slice.percent) return slice
+    start+=slice.percent
+  }
+  return slices.at(-1) ?? null
+}

@@ -1,4 +1,5 @@
 import {accountsScreen,kindSwitch,rateText} from './accounts.js'
+import {formatMoney} from '../lib/accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
@@ -9,7 +10,7 @@ import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
-import {change,periodStats,priorAmounts,spendingSeries} from '../lib/analytics.js'
+import {change,periodStats,priorAmounts,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 const editor=$('#editor')
@@ -409,7 +410,7 @@ function renderRecords() {
   for(const id of ['#prevMonth','#nextMonth','#analyticsPrev','#analyticsNext']) $(id).hidden=!calendar
   $('#prevMonth').disabled=range.start==='0000-01-01'
   $('#nextMonth').disabled=range.end==='9999-12-31'
-  renderAnalytics(records.filter(e=>netExpense(e)>0),new Map([...totals].filter(([,n])=>n>0n)))
+  refreshAnalytics()
   const pending=state.expenses.filter(e=>e.claim?.received===null)
   const pendingOnly=pendingFilter.getAttribute('aria-pressed')==='true'
   pendingFilter.hidden=!pending.length && !pendingOnly
@@ -487,11 +488,17 @@ function expenseRow(e,categoryName,showDate=true) {
     const badge=node('small',label+' · '+claimAmount+(pending?'':' · Paid '+value))
     badge.className=pending?'claim-note':'claim-note reimbursed'; info.append(badge)
   }
-  face.append(info,node('b',e.currency+' '+decimal(netExpense(e),e.currency)))
+  face.append(info,amountNode('',e.currency,decimal(netExpense(e),e.currency)))
   const pending=e.claim && e.claim.received===null
   return swipeRow(face,()=>editExpense(e),{
     leading:[swipeAction('duplicate','Duplicate',()=>duplicateExpense(e))],
     trailing:[pending?swipeAction('claimed','Claimed',()=>markClaimed(e)):null,swipeAction('remove','Delete',()=>deleteRecord(e))].filter(Boolean)})
+}
+// A Ledger amount with a quieter currency code, so the figures line up and scan quickly.
+function amountNode(sign,code,figure) {
+  const b=node('b'), unit=node('span',sign+code+' ')
+  unit.className='code'; b.append(unit,figure)
+  return b
 }
 // Money in or a transfer, shown in the Ledger and edited in the account dialog.
 function movementRow(entry,showDate=true) {
@@ -506,7 +513,7 @@ function movementRow(entry,showDate=true) {
   const meta=node('small',[showDate?r.date:null,r.time,kindLabel].filter(Boolean).join(' · '))
   meta.className='record-meta'
   info.append(node('span',title),meta)
-  face.append(info,node('b',(deposit?'+':'')+value))
+  face.append(info,crossing?node('b',value):amountNode(deposit?'+':'',entry.currency,decimal(r.amount,entry.currency)))
   return swipeRow(face,()=>accountScreen.open(collection,r),{
     leading:[swipeAction('duplicate','Duplicate',()=>accountScreen.open(collection,null,null,r))],
     trailing:[swipeAction('remove','Delete',async()=>{
@@ -633,6 +640,23 @@ function comparisonText(code) {
   const change=decimal(difference<0n?-difference:difference,code)
   return code+' '+change+(difference>0n?' more than ':' less than ')+period
 }
+// What is picked on the Analytics page: a category or payment type (group) and a day or month (span).
+// Each filters the rest of the page; a new period, currency or grouping clears them.
+let pick={hasGroup:false,group:null,span:null,context:''}, donutSlices=[]
+function refreshAnalytics() {
+  const records=state.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
+  renderAnalytics(records.filter(e=>netExpense(e)>0),new Map([...totals].filter(([,n])=>n>0n)))
+}
+function pickGroup(id) {
+  tick()
+  pick=pick.hasGroup && pick.group===id?{...pick,hasGroup:false,group:null}:{...pick,hasGroup:true,group:id}
+  refreshAnalytics()
+}
+function pickSpan(key) {
+  tick()
+  pick={...pick,span:pick.span?.key===key?null:{key,...spanOf(key)}}
+  refreshAnalytics()
+}
 function renderAnalytics(records,totals) {
   $('#analyticsMonth').textContent=$('#monthLabel').textContent
   $('#analyticsPrev').disabled=$('#prevMonth').disabled
@@ -650,92 +674,171 @@ function renderAnalytics(records,totals) {
   const field=byPayment?'paymentId':'categoryId'
   const names=byPayment?new Map(state.paymentTypes.map(p=>[p.id,p.name])):new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
   names.set(null,'Unspecified')
-  $('#categorySummary').setAttribute('aria-label','Spending by '+(byPayment?'payment type':'category'))
-  const expanded=new Set([...$('#categorySummary').querySelectorAll('details[open]')].map(d=>d.dataset.key))
-  const today=localDate(), hide=state.settings.totalsHidden, money=value=>hide?'••••':code+' '+decimal(value,code)
-  renderStats(periodStats(state.expenses,code,range,today),code,hide)
-  const prior=priorAmounts(state.expenses,code,field,range,today)
-  const slices=spendingBreakdown(records,code,field), stops=[], rows=[]
-  const groups=new Map(groupExpenses({expenses:records.filter(e=>e.currency===code),categories:state.categories,paymentTypes:state.paymentTypes},mode).map(([,items])=>[items[0][field],items]))
+  const context=[range.start,range.end,code,mode].join('/')
+  if(pick.context!==context) pick={hasGroup:false,group:null,span:null,context}
   const colors=byPayment?new Map(state.paymentTypes.map(p=>[p.id,p.color])):categoryColors(state.categories)
   colors.set(null,'#788187')
-  let start=0
+  $('#categorySummary').setAttribute('aria-label','Spending by '+(byPayment?'payment type':'category'))
+  const today=localDate(), hide=state.settings.totalsHidden
+  const inGroup=e=>!pick.hasGroup || (e[field] ?? null)===pick.group
+  const inSpan=e=>!pick.span || (e.date>=pick.span.start && e.date<=pick.span.end)
+  const spanLabel=pick.span && (pick.span.key.length===10?shortDate:shortMonth).format(new Date(pick.span.start+'T00:00:00Z'))
+  renderPicks(names.get(pick.group),colors.get(pick.group),spanLabel)
+  // Stats follow both picks; the donut and list follow the span; the bars follow the group.
+  renderStats(periodStats(state.expenses.filter(inGroup),code,pick.span?{kind:'custom',start:pick.span.start,end:pick.span.end}:range,today),code,hide,spanLabel)
+  const shown=records.filter(inSpan)
+  const prior=priorAmounts(state.expenses,code,field,range,today)
+  const slices=spendingBreakdown(shown,code,field), stops=[], rows=[]
+  const groups=new Map(groupExpenses({expenses:shown.filter(e=>e.currency===code),categories:state.categories,paymentTypes:state.paymentTypes},mode).map(([,items])=>[items[0][field] ?? null,items]))
+  const isPicked=id=>pick.hasGroup && (id ?? null)===pick.group
+  let start=0, total=0n
+  for(const slice of slices) total+=slice.amount
   for(const slice of slices){
-    const color=colors.get(slice.id)
+    const color=colors.get(slice.id ?? null), picked=isPicked(slice.id)
+    const shade=pick.hasGroup && !picked?'color-mix(in srgb,'+color+' 28%,transparent)':color
     const end=start+slice.percent
     const gap=slices.length>1?Math.min(0.22,slice.percent/6):0
-    stops.push(color+' '+start+'% '+(end-gap)+'%')
+    stops.push(shade+' '+start+'% '+(end-gap)+'%')
     if(gap) stops.push('transparent '+(end-gap)+'% '+end+'%')
     start=end
-    const row=node('li'), label=node('span',names.get(slice.id)), value=node('span')
+    const row=node('li'), label=node('span',names.get(slice.id ?? null)), value=node('span')
     row.style.setProperty('--slice',color)
-    if(!state.settings.totalsHidden) value.append(node('b',code+' '+decimal(slice.amount,code)))
+    if(pick.hasGroup && !picked) row.className='dimmed'
+    if(!hide) value.append(node('b',code+' '+decimal(slice.amount,code)))
     const percent=slice.percent<0.1?'<0.1':String(Number(slice.percent.toFixed(1)))
     const meta=node('span'); meta.className='slice-meta'; meta.append(node('small',percent+'%')); value.append(meta)
-    const details=node('details'), summary=node('summary'), purchases=groups.get(slice.id)
-    const key=range.start+'/'+range.end+'/'+code+'/'+mode+'/'+slice.id
-    details.dataset.key=key
-    details.open=expanded.has(key)
+    const details=node('details'), summary=node('summary'), purchases=groups.get(slice.id ?? null) ?? []
+    details.open=picked
     label.append(node('small',purchases.length+(purchases.length===1?' expense':' expenses')))
-    // Against the previous period: more spending reads as up, less as down.
-    const moved=change(slice.amount,prior.get(slice.id ?? null)), chip=node('small',{up:'▲ '+moved.percent+'%',down:'▼ '+Math.abs(moved.percent)+'%',new:'New',same:'Same'}[moved.kind])
-    chip.className='change-chip '+moved.kind
-    chip.title={up:'More than',down:'Less than',new:'Nothing spent here in',same:'The same as'}[moved.kind]+' the previous period'
-    meta.append(chip)
+    // Against the previous period (not shown for a single day or month): more reads as up, less as down.
+    if(!pick.span) {
+      const moved=change(slice.amount,prior.get(slice.id ?? null)), chip=node('small',{up:'▲ '+moved.percent+'%',down:'▼ '+Math.abs(moved.percent)+'%',new:'New',same:'Same'}[moved.kind])
+      chip.className='change-chip '+moved.kind
+      chip.title={up:'More than',down:'Less than',new:'Nothing spent here in',same:'The same as'}[moved.kind]+' the previous period'
+      meta.append(chip)
+    }
     const share=node('span'); share.className='share-bar'; share.style.setProperty('--share',Math.max(slice.percent,1)+'%')
     summary.append(label,value,share); details.append(summary)
+    // Tapping a row picks it (and shows its expenses); tapping it again lets go.
+    summary.addEventListener('click',event=>{event.preventDefault(); pickGroup(slice.id ?? null)})
     for(const e of purchases) {
-      const purchase=node('div'), info=node('span',e.name)
-      purchase.className='analytics-purchase'
+      const purchase=node('button'), info=node('span',e.name)
+      purchase.type='button'; purchase.className='analytics-purchase'
+      purchase.setAttribute('aria-label','Edit '+e.name)
       info.append(node('small',[e.date,e.time].filter(Boolean).join(' · ')))
       if(byPayment && e.claim?.received) info.append(node('small','Paid '+code+' '+decimal(e.amount,code)))
-      purchase.append(info,node('span',code+' '+decimal(netExpense(e),code)))
+      purchase.append(info,node('span',hide?'••••':code+' '+decimal(netExpense(e),code)))
+      purchase.addEventListener('click',()=>editExpense(e))
       details.append(purchase)
     }
     row.append(details); rows.push(row)
   }
-  $('#pie').style.background='conic-gradient('+stops.join(', ')+')'
-  $('#categorySummary').replaceChildren(...rows)
-  $('#chartComparison').hidden=state.settings.totalsHidden
-  $('#chartComparison').textContent=state.settings.totalsHidden?'':comparisonText(code)
-  $('#chartTotal').textContent=hide?'••••':decimal(totals.get(code),code)
-  $('#donutCurrency').textContent=code
-  renderDaily(spendingSeries(state.expenses,code,range),code,today,hide)
+  donutSlices=slices
+  $('#pie').style.background=stops.length?'conic-gradient('+stops.join(', ')+')':'var(--wash)'
+  $('#categorySummary').replaceChildren(...(rows.length?rows:[node('li',pick.span?'No spending on '+spanLabel+'.':'No spending.')]))
+  // The centre: the picked group's share, or everything shown.
+  const chosen=slices.find(slice=>isPicked(slice.id))
+  $('#donutLabel').textContent=pick.hasGroup?names.get(pick.group):pick.span?'Spent · '+spanLabel:'Total spent'
+  $('#chartTotal').textContent=hide?'••••':decimal(pick.hasGroup?chosen?.amount ?? 0n:total,code)
+  $('#donutCurrency').textContent=pick.hasGroup && !hide?code+' · '+(chosen?Number(chosen.percent.toFixed(1)):0)+'%':code
+  const filtered=pick.hasGroup || pick.span
+  $('#chartComparison').hidden=hide && !filtered
+  $('#chartComparison').textContent=filtered?'Tap the centre to show everything':hide?'':comparisonText(code)
+  const all=spendingSeries(state.expenses,code,range)
+  renderDaily(all,pick.hasGroup?spendingSeries(state.expenses.filter(inGroup),code,range):null,code,today,hide,pick.hasGroup?colors.get(pick.group):null)
+}
+// Chips for what is picked, each with × to let go of it.
+function renderPicks(groupName,groupColor,spanLabel) {
+  const chip=(text,clear,color)=>{
+    const button=node('button'), label=node('span',text)
+    button.type='button'; button.className='pick-chip'; button.setAttribute('aria-label','Remove filter '+text)
+    if(color) {button.style.setProperty('--dot',color); button.classList.add('has-dot')}
+    button.append(label,node('span','×'))
+    button.addEventListener('click',()=>{tick(); clear(); refreshAnalytics()})
+    return button
+  }
+  $('#analyticsPicks').replaceChildren(...[
+    pick.hasGroup?chip(groupName,()=>{pick={...pick,hasGroup:false,group:null}},groupColor):null,
+    pick.span?chip(spanLabel,()=>{pick={...pick,span:null}}):null].filter(Boolean))
 }
 // Daily average, number of expenses and the largest one, for the period so far.
-function renderStats(stats,code,hide) {
-  const money=value=>hide?'••••':decimal(value,code)
+// Per day and the count side by side; the largest expense gets a full row, since its name can be long.
+// Tap it to edit that expense.
+function renderStats(stats,code,hide,spanLabel) {
+  const money=value=>hide?'••••':formatMoney(value,code)
   const tile=(label,value,detail)=>{
     const box=node('div'); box.className='stat-tile'
-    box.append(node('small',label),node('strong',value)); if(detail) box.append(node('span',detail))
+    const figure=node('strong',value); figure.classList.toggle('long',value.length>9)
+    box.append(node('small',label),figure); if(detail) box.append(node('span',detail))
     return box
   }
-  $('#analyticsStats').replaceChildren(
-    tile('Per day',money(stats.dailyAverage),'over '+stats.days+(stats.days===1?' day':' days')),
-    tile('Expenses',String(stats.count),'this period'),
-    tile('Largest',stats.largest?money(BigInt(netExpense(stats.largest))):'—',stats.largest?.name ?? ''))
+  const tiles=[
+    tile('Per day',money(stats.dailyAverage),code+' · over '+stats.days+(stats.days===1?' day':' days')),
+    tile('Expenses',String(stats.count),spanLabel?'on '+spanLabel:'this period')]
+  const e=stats.largest
+  if(e) {
+    const largest=node('button'), text=node('span')
+    largest.type='button'; largest.className='stat-tile largest'
+    largest.setAttribute('aria-label','Largest expense: '+e.name+(hide?'':', '+code+' '+formatMoney(BigInt(netExpense(e)),code))+'. Edit it')
+    text.append(node('small','Largest'),node('span',e.name),node('small',shortDate.format(new Date(e.date+'T00:00:00Z'))))
+    const figure=money(BigInt(netExpense(e))), amount=node('strong',figure); amount.append(node('small',code))
+    amount.classList.toggle('long',figure.length>9)
+    largest.append(text,amount)
+    largest.addEventListener('click',()=>editExpense(e))
+    tiles.push(largest)
+  }
+  $('#analyticsStats').replaceChildren(...tiles)
 }
 // Bars for each day (or month, for long ranges); days still to come are faint.
 const shortDate=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',timeZone:'UTC'})
 const shortMonth=new Intl.DateTimeFormat(undefined,{month:'short',year:'2-digit',timeZone:'UTC'})
-function renderDaily({unit,points},code,today,hide) {
+function renderDaily({unit,points},part,code,today,hide,partColor) {
   const label=key=>unit==='month'?shortMonth.format(new Date(key+'-01T00:00:00Z')):shortDate.format(new Date(key+'T00:00:00Z'))
   const max=points.reduce((m,p)=>p.amount>m?p.amount:m,0n)
-  const peak=points.find(p=>p.amount===max && max>0n)
+  const shown=part?.points ?? points
+  const top=shown.reduce((m,p)=>p.amount>m?p.amount:m,0n)
+  const peak=shown.find(p=>p.amount===top && top>0n)
+  const now=unit==='day'?today:today.slice(0,7)
   $('#dailyTitle').textContent='Spending by '+unit
-  $('#dailyChart').style.setProperty('--count',points.length)
-  $('#dailyChart').replaceChildren(...points.map(p=>{
-    const bar=node('span'), current=unit==='day'?p.key:p.key===today.slice(0,7)?p.key:null
-    bar.className='bar'+(p===peak?' peak':'')+(p.key>(unit==='day'?today:today.slice(0,7))?' later':'')+(current===today || current===today.slice(0,7)?' now':'')
+  const chart=$('#dailyChart')
+  chart.style.setProperty('--count',points.length)
+  chart.classList.toggle('has-part',Boolean(part)); chart.classList.toggle('has-pick',Boolean(pick.span))
+  if(partColor) chart.style.setProperty('--part-color',partColor)
+  chart.replaceChildren(...points.map((p,i)=>{
+    const bar=node('span'), amount=shown[i].amount
+    bar.dataset.key=p.key
+    bar.className='bar'+(shown[i]===peak?' peak':'')+(p.key>now?' later':'')+(p.key===now?' now':'')+(pick.span?.key===p.key?' picked':'')
     bar.style.setProperty('--h',max>0n?Math.max(Number(p.amount*1000n/max)/10,p.amount>0n?4:0)+'%':'0%')
-    bar.title=label(p.key)+(hide?'':' · '+code+' '+decimal(p.amount,code))
+    if(part) bar.style.setProperty('--part',p.amount>0n?Number(amount*1000n/p.amount)/10+'%':'0%')
+    bar.title=label(p.key)+(hide?'':' · '+code+' '+decimal(amount,code))
     return bar
   }))
   const marks=points.length>1?[points[0],points[Math.floor((points.length-1)/2)],points.at(-1)]:points
   $('#dailyAxis').replaceChildren(...marks.map(p=>node('span',label(p.key))))
-  $('#dailyChart').setAttribute('aria-label','Spending by '+unit+(peak?', highest on '+label(peak.key)+(hide?'':' with '+code+' '+decimal(peak.amount,code)):', none yet'))
-  $('#dailyPeak').textContent=peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+decimal(peak.amount,code)):''
+  chart.setAttribute('aria-label','Spending by '+unit+(peak?', highest on '+label(peak.key)+(hide?'':' with '+code+' '+decimal(peak.amount,code)):', none yet'))
+  const picked=pick.span && shown.find(p=>p.key===pick.span.key)
+  $('#dailyPeak').textContent=picked?label(picked.key)+(hide?'':' · '+code+' '+decimal(picked.amount,code))+' · tap it again to show all':peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+decimal(peak.amount,code))+' · tap a bar to filter':''
 }
+// Tap a bar (anywhere in its column) to pick that day or month.
+$('#dailyChart').addEventListener('click',event=>{
+  const bars=[...$('#dailyChart').children]
+  if(!bars.length) return
+  const centre=bar=>{const r=bar.getBoundingClientRect(); return r.left+r.width/2}
+  const nearest=bars.reduce((best,bar)=>Math.abs(centre(bar)-event.clientX)<Math.abs(centre(best)-event.clientX)?bar:best)
+  pickSpan(nearest.dataset.key)
+})
+// Tap a slice of the donut to pick it, or the centre to show everything again.
+$('#pie').addEventListener('click',event=>{
+  const r=$('#pie').getBoundingClientRect(), x=event.clientX-r.left-r.width/2, y=event.clientY-r.top-r.height/2
+  const distance=Math.hypot(x,y)/(r.width/2)
+  if(distance>1.04) return
+  if(distance<0.6) {
+    if(!pick.hasGroup && !pick.span) return
+    tick(); pick={...pick,hasGroup:false,group:null,span:null}; refreshAnalytics(); return
+  }
+  const slice=sliceAt(donutSlices,(Math.atan2(x,-y)*180/Math.PI+360)%360)
+  if(slice) pickGroup(slice.id ?? null)
+})
 const rangeForm=$('#rangeForm'), fields=rangeForm.elements
 function showRangeDates() {
   const custom=fields.preset.value==='custom'

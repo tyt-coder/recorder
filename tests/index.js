@@ -634,3 +634,11 @@ test('analytics: comparison windows, stats, spending by day and changes per cate
   assert.deepEqual(change(1500n,1000n),{kind:'up',percent:50}); assert.deepEqual(change(500n,1000n),{kind:'down',percent:-50})
   assert.deepEqual(change(2500n,undefined),{kind:'new'}); assert.deepEqual(change(1000n,1000n),{kind:'same',percent:0})
 })
+import {sliceAt,spanOf} from '../src/lib/analytics.js'
+test('analytics picks: a bar covers a day or a whole month; a donut angle finds its slice',()=>{
+  assert.deepEqual(spanOf('2026-12-05'),{start:'2026-12-05',end:'2026-12-05'})
+  assert.deepEqual(spanOf('2024-02'),{start:'2024-02-01',end:'2024-02-29'})
+  const slices=[{id:'a',percent:50},{id:'b',percent:30},{id:'c',percent:20}]
+  assert.equal(sliceAt(slices,0).id,'a'); assert.equal(sliceAt(slices,179).id,'a'); assert.equal(sliceAt(slices,181).id,'b')
+  assert.equal(sliceAt(slices,300).id,'c'); assert.equal(sliceAt(slices,-10).id,'c'); assert.equal(sliceAt([],90),null)
+})

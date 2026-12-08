@@ -573,3 +573,54 @@ select:not([multiple]) {background-image:var(--chevron) !important;background-re
 #categorySummary summary::after {grid-row:1;grid-column:4}
 .slice-meta {display:flex;align-items:center;gap:6px}
 .stat-tile strong {font-size:17px}
+/* Keep iOS from enlarging text in landscape and leaving it enlarged after turning back upright. */
+html {-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Nothing may widen the page sideways, not even a page sliding in: a page wider than the screen
+   makes iOS rescale it, which shows as a zoom that can stick after rotating. */
+html,body {overflow-x:clip}
+/* Analytics picks: tap a slice, row or bar to filter the page; chips show what is picked. */
+.pick-chips {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pick-chips:empty {display:none}
+.pick-chip {display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:4px 8px 4px 12px;border-radius:var(--r-pill);font-size:14px;animation:fields-in .25s cubic-bezier(.2,.9,.25,1)}
+.pick-chip.has-dot::before {content:"";width:10px;height:10px;border-radius:50%;background:var(--dot)}
+.pick-chip span:last-child {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent);font-size:15px;line-height:1}
+#pie,.bars {cursor:pointer;-webkit-tap-highlight-color:transparent}
+.donut-center {pointer-events:none}
+.donut-center small:first-child {max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#categorySummary li {transition:opacity .25s ease}
+#categorySummary li.dimmed {opacity:.45}
+.analytics-purchase {width:100%;min-height:44px;padding:6px 0 6px 24px;border:0;border-top:1px solid var(--wash);border-radius:0;background:transparent;color:var(--ink);font-weight:400;text-align:left}
+.analytics-purchase span:first-child {display:grid}
+.analytics-purchase small {font-size:12px;color:var(--muted)}
+/* Bars: with a group picked, its share is drawn in its colour over the faint total. */
+.bar {position:relative;overflow:hidden;transition:height .45s cubic-bezier(.2,.9,.25,1),opacity .25s ease,background-color .25s ease}
+.has-part .bar {background:color-mix(in srgb,var(--line) 80%,transparent)}
+.has-part .bar::after {content:"";position:absolute;inset:auto 0 0;height:var(--part,0%);background:var(--part-color);transition:height .45s cubic-bezier(.2,.9,.25,1)}
+.has-pick .bar:not(.picked) {opacity:.35}
+.bar.picked {background:var(--accent)}
+.has-part .bar.picked {box-shadow:0 0 0 1.5px var(--accent)}
+/* Stats: two tiles, then the largest expense across the full width. Nothing is cut or overflows:
+   amounts wrap if they must, the name takes up to two lines. */
+.stat-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat-tile {grid-template-columns:minmax(0,1fr)}
+.stat-tile strong {white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}
+.stat-tile.largest {grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:0;padding:10px 12px;border:0;border-radius:var(--r-control);background:var(--wash);color:var(--ink);font-weight:400;text-align:left}
+.stat-tile.largest > span {display:grid;gap:1px;min-width:0}
+.stat-tile.largest > span > span {font-size:15px;font-weight:500;color:var(--ink);white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:anywhere}
+.stat-tile.largest strong {display:grid;justify-items:end;text-align:right;max-width:55vw}
+.stat-tile.largest strong small {font-size:12px;font-weight:500;color:var(--muted)}
+.stat-tile strong.long {font-size:clamp(13px,3.9vw,16px);letter-spacing:-.01em}
+.stat-tile.largest {grid-template-columns:minmax(40%,1fr) auto}
+.stat-tile.largest strong {max-width:none}
+
+/* Ledger readability: visible hairlines aligned with the text, a firmer name, quieter details,
+   and amounts in tabular figures with a muted currency code. */
+.day-records .record-item + .record-item::before {inset:0 16px auto 14px;z-index:2;background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.day-group .record-face,.day-records .record-face.has-payment {min-height:56px;padding:8px 16px 8px 14px;gap:14px}
+.record-face.has-payment::before {top:12px;bottom:12px}
+.record-face>span>span:first-child {font-weight:500}
+.record-face .record-meta {margin-top:1px}
+.record-face>b {font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.01em}
+.record-face>b .code {font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0}
+.record-face.money-in>b,.record-face.money-in>b .code {color:var(--accent)}
+.record-face.transfer>b {color:var(--muted)}
