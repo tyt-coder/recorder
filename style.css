@@ -335,3 +335,7 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 #editAccount {min-height:44px}
 
 .money-input select:disabled {opacity:.5;cursor:not-allowed}
+.sign-toggle {flex:0 0 auto;min-width:40px;min-height:36px;padding:0 8px;border:0;border-radius:6px;background:var(--wash);color:var(--accent);font-size:18px;font-weight:600;line-height:1}
+.sign-toggle[aria-pressed=true] {background:var(--accent);color:white}
+[data-theme="Graphite & Mint"] .sign-toggle[aria-pressed=true] {color:var(--page)}
+

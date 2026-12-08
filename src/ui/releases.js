@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [55,"2026-12-08","± button for negative balances, since the iPhone number pad has no minus key"],
   [54,"2026-12-08","Transfers between accounts in different currencies, with the rate worked out from both amounts"],
   [53,"2026-12-08","Change an unused account’s currency, with a note when it is locked"],
   [52,"2026-12-08","Account history, totals, balance fixes, account types and archive; tidier Settings"],

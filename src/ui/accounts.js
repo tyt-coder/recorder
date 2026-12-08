@@ -23,15 +23,33 @@ function pair() {
   $('#accountFields').append(row); return row
 }
 // Amount with its currency beside it, like the expense form. `currency` is a select or a fixed code.
-function moneyField(label,name,value,currency) {
+// `signed` adds a ± button, because the iPhone decimal keypad has no minus key.
+function moneyField(label,name,value,currency,signed=false) {
   const wrapper=element('label',label), box=element('div'), input=element('input')
   box.className='money-input'
   input.name=name; input.required=true; input.inputMode='decimal'; input.placeholder='0.00'; input.autocomplete='off'
   if(value!=null) input.value=value
   const code=typeof currency==='string'?element('span',currency):currency
   if(typeof currency==='string') code.className='money-code'
+  if(signed) box.append(signToggle(input))
   box.append(input,code); wrapper.append(box); $('#accountFields').append(wrapper)
   return code
+}
+function signToggle(input) {
+  const button=element('button','±')
+  button.type='button'; button.className='sign-toggle'
+  const sync=()=>{
+    const negative=input.value.trim().startsWith('-')
+    button.setAttribute('aria-pressed',String(negative))
+    button.setAttribute('aria-label',negative?'Negative amount. Tap to make it positive':'Positive amount. Tap to make it negative')
+  }
+  button.onclick=()=>{
+    const value=input.value.trim()
+    input.value=value.startsWith('-')?value.slice(1):'-'+value
+    sync(); input.focus()
+  }
+  input.addEventListener('input',sync); sync()
+  return button
 }
 const currencyOf=(data,accountId)=>data.accounts.find(a=>a.id===accountId)?.currency ?? ''
 function item(title,detail,action) {
@@ -112,7 +130,9 @@ export function accountsScreen(read,save,app) {
       // Amounts are stored in the account's currency, so it can only change before anything uses the account.
       const locked=Boolean(record) && accountInUse(data,record.id)
       currency.disabled=locked
-      moneyField('Opening balance','opening',record?plain(BigInt(record.opening),record.currency):'0',currency)
+      moneyField('Opening balance','opening',record?plain(BigInt(record.opening),record.currency):'0',currency,true)
+      const owed=element('small','Tap ± for money you owe, such as a credit card balance.'); owed.className='field-hint'
+      $('#accountFields').append(owed)
       if(locked) {
         const hint=element('small','The currency can’t change because this account has entries or a goal. To use another currency, add a new account and archive this one.')
         hint.className='field-hint'; $('#accountFields').append(hint)
@@ -135,9 +155,9 @@ export function accountsScreen(read,save,app) {
       }
     } else if(key==='adjustments') {
       const account=data.accounts.find(a=>a.id===target)
-      if(record) moneyField('Adjustment (use - to lower the balance)','change',plain(BigInt(record.amount),account.currency),account.currency)
+      if(record) moneyField('Adjustment (tap ± to lower the balance)','change',plain(BigInt(record.amount),account.currency),account.currency,true)
       else {
-        moneyField('Actual balance','actual','',account.currency)
+        moneyField('Actual balance','actual','',account.currency,true)
         const hint=element('small','The app shows '+balanceText(balances(data).get(account.id),account.currency)+'. The difference is recorded as a balance fix.')
         hint.className='field-hint'; $('#accountFields').append(hint)
       }
