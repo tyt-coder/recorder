@@ -1,5 +1,5 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
-import {accountHistory,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,monthFlow} from '../lib/accounts.js'
+import {accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,monthFlow,transferRate} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
 function element(tag,text) {
@@ -56,6 +56,11 @@ function signedAmount(raw,currency) {
   const magnitude=raw.replace(/^-/,'')
   return /^0+(?:\.0+)?$/.test(magnitude)?0:amount(magnitude,currency)*(raw.startsWith('-')?-1:1)
 }
+// "1 MYR = 0.2986 SGD · 1 SGD = 3.3490 MYR", from the amounts sent and received.
+export function rateText(sent,fromCurrency,received,toCurrency) {
+  const rate=transferRate(sent,fromCurrency,received,toCurrency), show=n=>n.toLocaleString('en',{minimumFractionDigits:4,maximumFractionDigits:4})
+  return '1 '+fromCurrency+' = '+show(rate)+' '+toCurrency+' · 1 '+toCurrency+' = '+show(1/rate)+' '+fromCurrency
+}
 const plain=(value,currency)=>balanceText(value,currency).split(' ')[1]
 const weekday=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'})
 const dateLabel=date=>{const [y,m,d]=date.split('-');return Number(m)+'/'+Number(d)+'/'+y+' '+weekday.format(new Date(date+'T00:00:00Z'))}
@@ -104,8 +109,14 @@ export function accountsScreen(read,save,app) {
       currency.name='currency'; currency.setAttribute('aria-label','Account currency')
       currency.replaceChildren(...data.settings.enabled.map(c=>new Option(c,c)))
       currency.value=record?.currency ?? data.settings.currency
-      currency.disabled=Boolean(record)
+      // Amounts are stored in the account's currency, so it can only change before anything uses the account.
+      const locked=Boolean(record) && accountInUse(data,record.id)
+      currency.disabled=locked
       moneyField('Opening balance','opening',record?plain(BigInt(record.opening),record.currency):'0',currency)
+      if(locked) {
+        const hint=element('small','The currency can’t change because this account has entries or a goal. To use another currency, add a new account and archive this one.')
+        hint.className='field-hint'; $('#accountFields').append(hint)
+      }
       const group=element('fieldset'); group.append(element('legend','Default account for'))
       for(const p of data.paymentTypes) {
         const label=element('label'),box=element('input')
@@ -146,18 +157,37 @@ export function accountsScreen(read,save,app) {
       const sync=()=>code.textContent=currencyOf(data,account.value)
       sync(); account.onchange=sync
     } else {
-      const code=moneyField('Amount','amount',record?decimal(record.amount,currencyOf(data,record.from)):'','')
+      const sentCode=moneyField('Amount sent','amount',record?decimal(record.amount,currencyOf(data,record.from)):'','')
       const row=pair()
-      const sources=usable.filter(a=>usable.some(b=>b.id!==a.id && b.currency===a.currency))
-      const from=field('From account','from',record?.from ?? (sources.some(a=>a.id===target)?target:null),choices(sources),'text',row)
+      const from=field('From account','from',record?.from ?? (usable.some(a=>a.id===target)?target:null),choices(usable),'text',row)
       const to=field('To account','to',null,[],'text',row)
-      function destinations() {
-        const currency=currencyOf(data,from.value)
-        to.replaceChildren(...choices(usable.filter(a=>a.id!==from.value && a.currency===currency)).map(([key,text])=>new Option(text,key)))
-        code.textContent=currency
+      // Across currencies, ask what arrived too; the rate is worked out from the two amounts.
+      const receivedCode=moneyField('Amount received','received',record && record.received!==record.amount?decimal(record.received,currencyOf(data,record.to)):'','')
+      const receivedField=receivedCode.closest('label'), rate=element('small'); rate.className='field-hint transfer-rate'
+      receivedField.after(rate)
+      function showRate() {
+        const fromCurrency=currencyOf(data,from.value), toCurrency=currencyOf(data,to.value)
+        const crossing=fromCurrency!==toCurrency
+        receivedField.hidden=rate.hidden=!crossing
+        controls.namedItem('received').required=crossing
+        sentCode.textContent=fromCurrency; receivedCode.textContent=toCurrency
+        rate.textContent='Enter both amounts to see the rate.'
+        if(!crossing) return
+        try {
+          const sent=amount(controls.namedItem('amount').value.trim(),fromCurrency), got=amount(controls.namedItem('received').value.trim(),toCurrency)
+          rate.textContent=rateText(sent,fromCurrency,got,toCurrency)
+        } catch {}
       }
-      destinations(); from.onchange=destinations
-      if(record) to.value=record.to
+      function destinations() {
+        const keep=to.value
+        to.replaceChildren(...choices(usable.filter(a=>a.id!==from.value)).map(([key,text])=>new Option(text,key)))
+        if([...to.options].some(o=>o.value===keep)) to.value=keep
+        showRate()
+      }
+      destinations()
+      if(record) {to.value=record.to; showRate()}
+      from.onchange=destinations; to.onchange=showRate
+      controls.namedItem('amount').oninput=controls.namedItem('received').oninput=showRate
       field('Date','date',record?.date ?? localDate(),null,'date')
     }
     dialog.showModal()
@@ -187,14 +217,19 @@ export function accountsScreen(read,save,app) {
     check(account,'Account no longer exists.')
     if(kind==='deposits') return {...base,accountId,source:value('source'),amount:amount(value('amount'),account.currency),date:value('date')}
     if(kind==='goals') return {...base,name:value('label'),accountId,target:amount(value('target'),account.currency)}
-    return {...base,from:accountId,to:value('to'),amount:amount(value('amount'),account.currency),date:value('date')}
+    const destination=data.accounts.find(a=>a.id===value('to'))
+    check(destination && destination.id!==accountId,'Choose a different account to receive the transfer.')
+    const sent=amount(value('amount'),account.currency)
+    const received=destination.currency===account.currency?sent:amount(value('received'),destination.currency)
+    return {...base,version:2,from:accountId,to:destination.id,amount:sent,received,date:value('date')}
   }
   async function store(key,prior,next) {
     const remove=next===null
     await save(data=>{
       const list=data[key], index=prior?list.findIndex(r=>r.id===prior.id):-1
       if(prior) check(JSON.stringify(list[index])===JSON.stringify(prior),'This record changed. Reopen it to continue.')
-      if(remove && key==='accounts') check(!data.expenses.some(e=>e.accountId===prior.id) && !data.deposits.some(d=>d.accountId===prior.id) && !data.adjustments.some(a=>a.accountId===prior.id) && !data.goals.some(g=>g.accountId===prior.id) && !data.transfers.some(t=>t.from===prior.id || t.to===prior.id),'This account has history or a goal. Archive it instead to hide it.')
+      if(key==='accounts' && prior && (remove || next.currency!==prior.currency)) check(!accountInUse(data,prior.id),
+        remove?'This account has history or a goal. Archive it instead to hide it.':'This account has entries or a goal, so its currency can’t change.')
       if(remove) list.splice(index,1)
       else if(prior) list[index]=next
       else list.push(next)
@@ -230,7 +265,10 @@ export function accountsScreen(read,save,app) {
     const [title,meta]={
       expense:()=>[r.name,['Expense',r.time,categories.get(r.categoryId)].filter(Boolean).join(' · ')],
       deposit:()=>[r.source,'Money in'],
-      transfer:()=>[(entry.delta<0?'To ':'From ')+others.get(entry.other),'Transfer'],
+      transfer:()=>{
+        const fromCurrency=currencyOf(data,r.from), toCurrency=currencyOf(data,r.to)
+        return [(entry.delta<0?'To ':'From ')+others.get(entry.other),'Transfer'+(fromCurrency===toCurrency?'':' · '+rateText(r.amount,fromCurrency,r.received,toCurrency).split(' · ')[0])]
+      },
       adjustment:()=>['Balance fix','Correction']
     }[entry.kind]()
     row.className='record-item'; face.className='record-face'; face.type='button'; amounts.className='history-amounts'
@@ -256,7 +294,7 @@ export function accountsScreen(read,save,app) {
     const summary=element('div'), label=element('small',icon+' '+type+' · '+account.currency+(account.archived?' · Archived':''))
     summary.className='detail-summary'
     const flows=element('div'); flows.className='detail-flow'
-    flows.append(element('span','This month'),element('span','In '+(hidden()?'••••':'+'+plain(flow.in,account.currency))),element('span','Out '+(hidden()?'••••':'−'+plain(flow.out,account.currency))))
+    flows.append(element('span','This month'),element('span','In '+(hidden()?'••••':(flow.in?'+':'')+plain(flow.in,account.currency))),element('span','Out '+(hidden()?'••••':(flow.out?'−':'')+plain(flow.out,account.currency))))
     summary.append(label,element('strong',money(balance,account.currency)),flows)
     const actions=element('div'); actions.className='detail-actions'
     const fix=element('button','Fix balance'), up=element('button','Move up'), down=element('button','Move down')

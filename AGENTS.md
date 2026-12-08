@@ -10,7 +10,8 @@ Single user, offline-first, all data stays on the device. Edit the defaults belo
 3. Manage categories: add, rename, delete (deleting a category in use needs a replacement or is blocked).
 4. Choose the currency per expense. The default currency is a setting and can be changed.
 5. Export all records to Excel.
-Out of scope for now: budgets, charts, income, recurring items, currency conversion, sync.
+Out of scope for now: budgets, charts, income, recurring items, automatic currency conversion or rate lookups, sync.
+(Transfers between accounts in different currencies store the two amounts the user enters; the rate is derived from them.)
 
 ## Stack (defaults, change if you prefer)
 - Plain HTML, CSS and JavaScript (ES modules). No framework, no bundler, no build step.

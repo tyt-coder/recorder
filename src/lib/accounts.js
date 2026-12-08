@@ -1,4 +1,4 @@
-import {check,decimal} from './model.js'
+import {check,decimal,digits} from './model.js'
 
 export const accountTypes={bank:['Bank','🏦'],cash:['Cash','💵'],ewallet:['E-wallet','📱'],savings:['Savings','🐷'],credit:['Credit card','💳']}
 export function balances(data) {
@@ -10,7 +10,7 @@ export function balances(data) {
   for(const d of data.deposits) totals.set(d.accountId,totals.get(d.accountId)+BigInt(d.amount))
   for(const t of data.transfers) {
     totals.set(t.from,totals.get(t.from)-BigInt(t.amount))
-    totals.set(t.to,totals.get(t.to)+BigInt(t.amount))
+    totals.set(t.to,totals.get(t.to)+BigInt(t.received ?? t.amount))
   }
   return totals
 }
@@ -22,7 +22,7 @@ export function validateAccounts(data) {
   if(data.version>=8) collections.push('deposits')
   if(data.version>=9) collections.push('adjustments')
   for(const key of collections) {
-    const ids=new Set(), version=key==='accounts' && data.version>=9?2:1
+    const ids=new Set(), version=(key==='accounts' && data.version>=9) || (key==='transfers' && data.version>=10)?2:1
     check(Array.isArray(data[key]),'Missing '+key+'.')
     for(const item of data[key]) {
       check(item?.version===version && typeof item.id==='string' && item.id.trim() && !ids.has(item.id),'Invalid '+key+' record.')
@@ -55,8 +55,11 @@ export function validateAccounts(data) {
     linked.add(g.accountId)
   }
   for(const t of data.transfers) {
-    check(accounts.has(t.from) && accounts.has(t.to) && t.from!==t.to && accounts.get(t.from).currency===accounts.get(t.to).currency,'Transfers need two different accounts in the same currency.')
+    check(accounts.has(t.from) && accounts.has(t.to) && t.from!==t.to,'Transfers need two different accounts.')
+    const sameCurrency=accounts.get(t.from).currency===accounts.get(t.to).currency
     check(Number.isSafeInteger(t.amount) && t.amount>0 && validDate(t.date),'Invalid transfer amount or date.')
+    if(data.version>=10) check(Number.isSafeInteger(t.received) && t.received>0 && (!sameCurrency || t.received===t.amount),'The amount received must be positive, and equal the amount sent within one currency.')
+    else check(sameCurrency,'Transfers need two accounts in the same currency.')
   }
   for(const e of data.expenses) check(e.accountId===null || accounts.get(e.accountId)?.currency===e.currency,'Expense account must match the expense currency.')
 }
@@ -66,7 +69,7 @@ function validDate(date) {
 }
 
 export const activeAccounts=(data,keep=[])=>data.accounts.filter(a=>!a.archived || keep.includes(a.id))
-export const canTransfer=data=>activeAccounts(data).some(a=>activeAccounts(data).some(b=>a.id!==b.id && a.currency===b.currency))
+export const canTransfer=data=>activeAccounts(data).length>1
 
 // One account's activity, newest first, with the balance after each entry.
 export function accountHistory(data,accountId) {
@@ -75,7 +78,7 @@ export function accountHistory(data,accountId) {
   for(const d of data.deposits) if(d.accountId===accountId) items.push({kind:'deposit',record:d,date:d.date,time:'',delta:d.amount})
   for(const t of data.transfers) {
     if(t.from===accountId) items.push({kind:'transfer',record:t,date:t.date,time:'',delta:-t.amount,other:t.to})
-    if(t.to===accountId) items.push({kind:'transfer',record:t,date:t.date,time:'',delta:t.amount,other:t.from})
+    if(t.to===accountId) items.push({kind:'transfer',record:t,date:t.date,time:'',delta:t.received,other:t.from})
   }
   for(const adj of data.adjustments) if(adj.accountId===accountId) items.push({kind:'adjustment',record:adj,date:adj.date,time:'',delta:adj.amount})
   items.sort((a,b)=>a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
@@ -102,4 +105,15 @@ export function balanceFix(data,accountId,target,date) {
   const difference=BigInt(target)-balances(data).get(accountId)
   check(Number.isSafeInteger(Number(difference)),'Amount is outside the supported range.')
   return difference===0n?null:{version:1,id:crypto.randomUUID(),accountId,amount:Number(difference),date}
+}
+// True when anything refers to the account. Such an account can't change currency or be deleted.
+export function accountInUse(data,accountId) {
+  return data.expenses.some(e=>e.accountId===accountId) || data.deposits.some(d=>d.accountId===accountId) ||
+    data.adjustments.some(a=>a.accountId===accountId) || data.goals.some(g=>g.accountId===accountId) ||
+    data.transfers.some(t=>t.from===accountId || t.to===accountId)
+}
+// Exchange rate implied by a transfer: units of `to` currency per one unit of `from` currency.
+// Derived from the two amounts the user entered; never stored or fetched.
+export function transferRate(sent,fromCurrency,received,toCurrency) {
+  return (received/10**digits(toCurrency))/(sent/10**digits(fromCurrency))
 }

@@ -94,9 +94,16 @@ The amount uses that account's currency.
 
 ### Transfer
 
-Move money between two of your accounts: **Amount**, **From account**, **To account** and **Date**.
-Both accounts must use the same currency. Currency conversion isn't supported.
+Move money between two of your accounts: **Amount sent**, **From account**, **To account** and **Date**.
 A transfer changes both balances, but never counts as spending or income.
+
+**Between different currencies** (for example MYR to SGD): an **Amount received** field appears.
+Enter exactly what left one account and what arrived in the other, as shown by your bank or exchange service.
+The rate is worked out from the two amounts and shown both ways, for example `1 MYR = 0.2986 SGD · 1 SGD = 3.3490 MYR`.
+Any fee or spread is already included in that rate.
+Recorder never looks up exchange rates online.
+In the Ledger, the transfer shows both amounts (`MYR 500.00 → SGD 149.30`).
+*Total transferred* counts the amount sent, in the sending currency.
 
 ---
 
@@ -204,7 +211,7 @@ A backup from a newer version of Recorder can't be restored into an older versio
 |---|---|
 | The app doesn't open offline | Open it once while online from the Home Screen icon, then try again. |
 | A new version doesn't appear | Close the app completely and open it again. Updates install in the background. |
-| *Money in* or *Transfer* is greyed out | Add an account first. A transfer needs two active accounts in the same currency. |
+| *Money in* or *Transfer* is greyed out | Add an account first. A transfer needs two active accounts. |
 | An account is missing from a picker | It's archived, or it uses a different currency from the entry. |
 | "This record changed. Reopen it to continue." | The data changed in another window. Close the form and open the entry again. |
 | A balance doesn't match your bank | Open the account and use **Fix balance**. |

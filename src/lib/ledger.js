@@ -132,7 +132,7 @@ export function activityEntries(data) {
     }),
     ...data.transfers.map(t=>{
       const from=accounts.get(t.from), to=accounts.get(t.to)
-      return {kind:'transfer',record:t,date:t.date,time:'',currency:from.currency,amount:t.amount,from,to,text:[from.name,to.name]}
+      return {kind:'transfer',record:t,date:t.date,time:'',currency:from.currency,amount:t.amount,received:t.received,receivedCurrency:to.currency,from,to,text:[from.name,to.name]}
     })
   ]
 }
