@@ -33,6 +33,9 @@ export function occurrence(rule,date,ruleId=id()) {
 }
 // Occurrences from each rule's next date through `today` (at most `limit` per rule), oldest first,
 // for rules not paused.
+// Active (not paused) rules that take from or pay into an account: the ones to pause when it is archived.
+export const rulesUsingAccount=(data,accountId)=>(data.recurring ?? []).filter(rule=>!rule.paused &&
+  [rule.entry.accountId,rule.entry.from,rule.entry.to].includes(accountId))
 export function dueItems(data,today,limit=60) {
   const items=[]
   for(const rule of data.recurring ?? []) {

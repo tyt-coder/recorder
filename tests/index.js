@@ -605,3 +605,32 @@ test('v13 accounts remind weekly; an investment can remind monthly, quarterly, y
   assert.deepEqual(valuationsDue({...data,adjustments:[],accounts:[data.accounts[0],{...data.accounts[1],updateEvery:0}]},'2026-12-08'),[])
   for(const bad of [14,'7',null,undefined]) assert.throws(()=>validate({...data,accounts:[data.accounts[0],{...data.accounts[1],updateEvery:bad}]}))
 })
+import {rulesUsingAccount} from '../src/lib/recurring.js'
+test('recurring items that use an account: active rules only, by account, from or to',()=>{
+  const rule=(id,entry,paused=false)=>({version:1,id,kind:'transfer',frequency:'monthly',start:'2026-01-01',next:'2026-02-01',time:'09:00',paused,entry})
+  const data={recurring:[rule('a',{accountId:'card'}),rule('b',{from:'bank',to:'card'}),rule('c',{from:'card',to:'bank'},true),rule('d',{from:'bank',to:'cash'})]}
+  assert.deepEqual(rulesUsingAccount(data,'card').map(r=>r.id),['a','b'])
+  assert.deepEqual(rulesUsingAccount(data,'cash').map(r=>r.id),['d'])
+  assert.deepEqual(rulesUsingAccount({},'card'),[])
+})
+import {change,comparisonWindows,periodStats,priorAmounts,spendingSeries} from '../src/lib/analytics.js'
+test('analytics: comparison windows, stats, spending by day and changes per category',()=>{
+  const e=(id,date,amount,categoryId='food',extra={})=>({version:5,id,name:id,currency:'MYR',amount,date,time:'',categoryId,note:'',paymentId:null,accountId:null,claim:null,...extra})
+  const march={kind:'month',start:'2026-03-01',end:'2026-03-31'}
+  assert.deepEqual(comparisonWindows(march,'2026-03-10'),{current:{start:'2026-03-01',end:'2026-03-10'},prior:{start:'2026-02-01',end:'2026-02-10'}})
+  assert.deepEqual(comparisonWindows(march,'2026-05-01').prior,{start:'2026-02-01',end:'2026-02-28'})
+  assert.deepEqual(comparisonWindows({kind:'custom',start:'2026-03-11',end:'2026-03-20'},'2026-05-01').prior,{start:'2026-03-01',end:'2026-03-10'})
+  const list=[e('a','2026-03-02',1000),e('b','2026-03-05',2500,'bus'),e('c','2026-03-05',500),e('d','2026-02-05',1000),e('e','2026-02-20',9000),
+    e('claimed','2026-03-06',800,'food',{claim:{mode:'full',expected:800,received:800}}),{...e('usd','2026-03-03',99),currency:'USD'}]
+  const stats=periodStats(list,'MYR',march,'2026-03-10')
+  assert.equal(stats.total,4000n); assert.equal(stats.count,3); assert.equal(stats.days,10); assert.equal(stats.dailyAverage,400n); assert.equal(stats.largest.id,'b')
+  const series=spendingSeries(list,'MYR',march)
+  assert.equal(series.unit,'day'); assert.equal(series.points.length,31)
+  assert.deepEqual(series.points[4],{key:'2026-03-05',amount:3000n}); assert.equal(series.points[0].amount,0n)
+  const year=spendingSeries(list,'MYR',{kind:'custom',start:'2026-01-15',end:'2026-03-31'})
+  assert.equal(year.unit,'month'); assert.deepEqual(year.points.map(p=>p.amount),[0n,10000n,4000n])
+  const prior=priorAmounts(list,'MYR','categoryId',march,'2026-03-10')
+  assert.deepEqual([...prior],[['food',1000n]])
+  assert.deepEqual(change(1500n,1000n),{kind:'up',percent:50}); assert.deepEqual(change(500n,1000n),{kind:'down',percent:-50})
+  assert.deepEqual(change(2500n,undefined),{kind:'new'}); assert.deepEqual(change(1000n,1000n),{kind:'same',percent:0})
+})

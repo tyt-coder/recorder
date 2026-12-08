@@ -33,6 +33,7 @@ It works fully offline, needs no account, and keeps all data on your device.
 
 After the first visit, the app works without an internet connection.
 Always open it from the Home Screen icon: its data belongs to that installed app, separate from Safari tabs.
+Recorder is portrait only. iOS doesn't let a web app lock its orientation, so if you turn your iPhone sideways it shows a prompt to turn it back. Nothing you typed is lost. To stop it rotating at all, turn on **Portrait Orientation Lock** in Control Center.
 
 ## Quick start
 
@@ -61,7 +62,7 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 **Editing and deleting**
 
 - Tap an entry to edit it.
-- **Swipe right** on an entry for **Duplicate**: a new entry like it, dated now, ready to save. Handy for the same coffee every morning. Claims aren't copied.
+- **Swipe right** on an entry for **Duplicate**: a new entry like it, dated now, ready to save. Handy for the same coffee every morning. Claims aren't copied. The copy keeps the original's accounts, even an archived one.
 - **Swipe left** for **Delete** and, on an expense with a pending claim, **Claimed**, which records the full claim as received. The row slides aside to show the actions, like swiping right. Tap the row, or anywhere else, to close them.
 - Every change and deletion asks you to confirm. Tapping an action gives a haptic tick (the swipe itself can't, as iOS only allows ticks on taps).
 
@@ -152,7 +153,7 @@ Tap an account to open its page:
 - **Edit** (top): change the name, type, opening balance or payment defaults, archive the account, or delete it.
 
 ### Archiving and deleting
-- **Archive** an account you no longer use, such as a closed card. It moves to *Archived accounts*, is left out of totals, and isn't offered for new entries. Its history is kept. Turn *Archive* off to bring it back.
+- **Archive** an account you no longer use, such as a closed card. It moves to *Archived accounts*, is left out of totals, and isn't offered for new entries. Its history is kept. If recurring items still use it, Recorder offers to pause them, so they stop showing as due. Turn *Archive* off to bring it back.
 - **Delete** works only for an account with no history or goal. Otherwise archive it.
 
 ### Tracking investments
@@ -198,9 +199,12 @@ Each account can have one goal.
 
 Shows spending for the same period as the Ledger:
 
-- A ring chart and ranked list by **Category** or **Payment type**, with amounts and percentages. Tap a row to see its expenses.
+- **Quick stats**: average spending per day so far, the number of expenses, and the largest one.
+- A ring chart with the total in its centre, and a ranked list by **Category** or **Payment type**. Each row shows its amount, its share (also as a bar) and a change against the previous period: ▲ more, ▼ less, or *New* when nothing was spent there before. Tap a row to see its expenses.
+- **Spending by day**: a bar for each day of the period (each month, for ranges over two months). The highest day is darker, and days still to come are faint.
 - A **Currency** picker, when you spend in more than one currency.
 - A comparison with the previous period. For the current month, it compares the same number of days.
+- With totals hidden (the eye on the Ledger), amounts show as •••• here too.
 
 Only expenses count. Reimbursements received are subtracted. Money in and transfers aren't spending.
 
