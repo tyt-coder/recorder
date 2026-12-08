@@ -89,9 +89,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .expense-options summary {min-height:40px;padding-block:8px;font-size:15px}
 #saveExpense,#saveAccount,#receivedToggle {min-height:44px}
 #expense .when {gap:8px}
+/* Sheets slide up when opened and back down when closed (the closing class is set by app.js). */
 @media(prefers-reduced-motion:no-preference) {
-  .sheet[open] {animation:sheet-enter .22s ease-out}
-  @keyframes sheet-enter {from{transform:translateY(64px);opacity:.5}to{transform:none;opacity:1}}
+  .sheet[open] {animation:sheet-enter .32s cubic-bezier(.2,.9,.25,1)}
+  .sheet[open]::backdrop {animation:backdrop-fade .32s ease-out}
+  .sheet.switching,.sheet.switching::backdrop {animation:none}
+  .sheet.closing {animation:sheet-exit .24s cubic-bezier(.4,0,1,1) forwards}
+  .sheet.closing::backdrop {animation:backdrop-fade .24s ease-in reverse forwards}
+  .sheet.settling {transition:transform .24s cubic-bezier(.2,.9,.25,1)}
+  @keyframes sheet-enter {from{transform:translateY(100%)}}
+  @keyframes sheet-exit {to{transform:translateY(100%)}}
+  @keyframes backdrop-fade {from{opacity:0}}
 }
 .sheet::backdrop {background:rgb(19 29 32 / 40%)}
 .editor-head {position:relative;display:flex;align-items:center;gap:8px;padding-top:9px;touch-action:none;user-select:none}

@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [60,"2026-12-08","Sheets slide down smoothly when closed, by button, swipe or Escape"],
   [59,"2026-12-08","Recurring items with a Due card, one Excel CSV with every transaction, and a 7-day backup reminder"],
   [58,"2026-12-08","Money in, transfers and balance fixes record a time, and same-day entries sort by it"],
   [57,"2026-12-08","Portfolios, weekly investment reminders, gain tags and thousands separators on Accounts"],

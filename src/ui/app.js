@@ -93,7 +93,7 @@ function resetEntry() {
   $('#deleteInEditor').hidden=true
   $('#editorTitle').textContent='Add expense'
   $('#repeatField').hidden=false
-  kindSwitch($('#editorKinds'),state,'expense',kind=>{editor.close(); accountScreen.open(kind+'s')})
+  kindSwitch($('#editorKinds'),state,'expense',kind=>editor.switchTo($('#accountDialog'),()=>accountScreen.open(kind+'s')))
   form.querySelector('details').open=false
   showCategoryField()
 }
@@ -124,13 +124,43 @@ on($('#addRecord'),'click',()=>{
   if(kind!=='expense' && choice && !choice.disabled) accountScreen.open(kind+'s')
   else editor.showModal()
 })
+// Every way of closing a sheet (×, Escape, drag, saving) slides it down before it closes.
+// Opening it again mid-slide finishes the close at once.
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function animatedSheet(sheet) {
+  const close=sheet.close.bind(sheet), showModal=sheet.showModal.bind(sheet)
+  let finish=null
+  sheet.close=(...args)=>{
+    if(!sheet.open || finish) return
+    if(reducedMotion.matches) return close(...args)
+    const timeout=setTimeout(()=>finish?.(),400)
+    finish=()=>{
+      clearTimeout(timeout); sheet.removeEventListener('animationend',onEnd); finish=null
+      sheet.classList.remove('closing'); sheet.style.removeProperty('transform'); close(...args)
+    }
+    const onEnd=event=>{if(event.target===sheet) finish?.()}
+    sheet.addEventListener('animationend',onEnd)
+    sheet.classList.remove('settling'); sheet.classList.add('closing')
+  }
+  sheet.showModal=()=>{finish?.(); showModal()}
+  // Switching between Expense, Money in and Transfer swaps sheets in place, with no slide.
+  sheet.switchTo=(next,open)=>{
+    next.classList.add('switching'); close(); open()
+  }
+  sheet.addEventListener('close',()=>sheet.classList.remove('switching'))
+  sheet.addEventListener('cancel',event=>{event.preventDefault(); sheet.close()})
+}
 // Drag a sheet's header down to dismiss it. Used by the expense and money-in/transfer sheets.
 function draggableSheet(sheet) {
   const head=sheet.querySelector('.editor-head')
   let drag=null
+  // A drag too short to dismiss eases back up instead of jumping.
   function resetDrag() {
     drag=null
+    if(!sheet.style.transform || sheet.classList.contains('closing')) return
+    sheet.classList.add('settling')
     sheet.style.removeProperty('transform')
+    setTimeout(()=>sheet.classList.remove('settling'),260)
   }
   head.addEventListener('pointerdown',event=>{
     if(!event.isPrimary || event.button!==0 || event.target.closest('button')) return
@@ -139,19 +169,20 @@ function draggableSheet(sheet) {
   })
   head.addEventListener('pointermove',event=>{
     if(event.pointerId!==drag?.id) return
+    sheet.classList.remove('settling')
     sheet.style.transform='translateY('+Math.max(0,event.clientY-drag.y)+'px)'
   })
   head.addEventListener('pointerup',event=>{
     if(event.pointerId!==drag?.id) return
     const dy=event.clientY-drag.y
     const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
-    resetDrag()
-    if(dismiss) sheet.close()
+    // Dismissing slides on from where the finger let go.
+    if(dismiss) {drag=null; sheet.close()}
+    else resetDrag()
   })
-  head.addEventListener('lostpointercapture',resetDrag)
-  sheet.addEventListener('close',resetDrag)
+  head.addEventListener('lostpointercapture',()=>{if(drag) resetDrag()})
 }
-for(const sheet of document.querySelectorAll('.sheet')) draggableSheet(sheet)
+for(const sheet of document.querySelectorAll('.sheet')) {animatedSheet(sheet); draggableSheet(sheet)}
 on($('#cancelEdit'),'click',()=>editor.close())
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
 // Status messages show in the top open sheet, and return to the page when it closes.
