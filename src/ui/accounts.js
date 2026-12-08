@@ -17,6 +17,14 @@ function field(label,name,value,options,type='text',parent=$('#accountFields')) 
   wrapper.append(input); parent.append(wrapper)
   return input
 }
+// Date and time side by side, like the expense form. New records default to now; the time is optional.
+const clock=()=>{const now=new Date(); return [now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')}
+function when(record) {
+  const row=element('div'); row.className='when'
+  $('#accountFields').append(row)
+  field('Date','date',record?.date ?? localDate(),null,'date',row)
+  field('Time','time',record?record.time ?? '':clock(),null,'time',row).required=false
+}
 // Two fields side by side, like "Paid with" and "From account" in the expense form.
 function pair() {
   const row=element('div'); row.className='expense-account'
@@ -191,14 +199,14 @@ export function accountsScreen(read,save,app) {
         const hint=element('small','The app shows '+balanceText(balances(data).get(account.id),account.currency)+'. The difference is recorded as '+(investment?'a market change.':'a balance fix.'))
         hint.className='field-hint'; $('#accountFields').append(hint)
       }
-      field('Date','date',record?.date ?? localDate(),null,'date')
+      when(record)
     } else if(key==='deposits') {
       field('Source','source',record?.source).placeholder='Where did it come from?'
       const code=moneyField('Amount','amount',record?decimal(record.amount,currencyOf(data,record.accountId)):'','')
       const account=field('Receiving account','account',record?.accountId ?? target,choices(usable))
       const sync=()=>code.textContent=currencyOf(data,account.value)
       sync(); account.onchange=sync
-      field('Date','date',record?.date ?? localDate(),null,'date')
+      when(record)
     } else if(key==='goals') {
       field('Goal name','label',record?.name)
       const code=moneyField('Target amount','target',record?decimal(record.target,currencyOf(data,record.accountId)):'','')
@@ -238,7 +246,7 @@ export function accountsScreen(read,save,app) {
       if(record) {to.value=record.to; showRate()}
       from.onchange=destinations; to.onchange=showRate
       controls.namedItem('amount').oninput=controls.namedItem('received').oninput=showRate
-      field('Date','date',record?.date ?? localDate(),null,'date')
+      when(record)
     }
     dialog.showModal()
   }
@@ -258,22 +266,22 @@ export function accountsScreen(read,save,app) {
       if(original) {
         const change=signedAmount(value('change'),account.currency)
         check(change!==0 || account.type==='investment','A balance fix cannot be zero. Delete it instead.')
-        return {...original,amount:change,date:value('date')}
+        return {...original,version:2,amount:change,date:value('date'),time:value('time')}
       }
-      const fix=balanceFix(data,account.id,signedAmount(value('actual'),account.currency),value('date'))
+      const fix=balanceFix(data,account.id,signedAmount(value('actual'),account.currency),value('date'),value('time'))
       check(fix,'The balance already matches.')
       return fix
     }
     const accountId=value(kind==='transfers'?'from':'account')
     const account=data.accounts.find(a=>a.id===accountId)
     check(account,'Account no longer exists.')
-    if(kind==='deposits') return {...base,accountId,source:value('source'),amount:amount(value('amount'),account.currency),date:value('date')}
+    if(kind==='deposits') return {...base,accountId,source:value('source'),version:2,amount:amount(value('amount'),account.currency),date:value('date'),time:value('time')}
     if(kind==='goals') return {...base,name:value('label'),accountId,target:amount(value('target'),account.currency)}
     const destination=data.accounts.find(a=>a.id===value('to'))
     check(destination && destination.id!==accountId,'Choose a different account to receive the transfer.')
     const sent=amount(value('amount'),account.currency)
     const received=destination.currency===account.currency?sent:amount(value('received'),destination.currency)
-    return {...base,version:2,from:accountId,to:destination.id,amount:sent,received,date:value('date')}
+    return {...base,version:3,from:accountId,to:destination.id,amount:sent,received,date:value('date'),time:value('time')}
   }
   async function store(key,prior,next) {
     const remove=next===null
@@ -316,12 +324,15 @@ export function accountsScreen(read,save,app) {
     const others=new Map(data.accounts.map(a=>[a.id,a.name])), categories=new Map(data.categories.map(c=>[c.id,c.name]))
     const [title,meta]={
       expense:()=>[r.name,['Expense',r.time,categories.get(r.categoryId)].filter(Boolean).join(' · ')],
-      deposit:()=>[r.source,'Money in'],
+      deposit:()=>[r.source,['Money in',r.time].filter(Boolean).join(' · ')],
       transfer:()=>{
         const fromCurrency=currencyOf(data,r.from), toCurrency=currencyOf(data,r.to)
-        return [(entry.delta<0?'To ':'From ')+others.get(entry.other),'Transfer'+(fromCurrency===toCurrency?'':' · '+rateText(r.amount,fromCurrency,r.received,toCurrency).split(' · ')[0])]
+        return [(entry.delta<0?'To ':'From ')+others.get(entry.other),['Transfer',r.time,fromCurrency===toCurrency?null:rateText(r.amount,fromCurrency,r.received,toCurrency).split(' · ')[0]].filter(Boolean).join(' · ')]
       },
-      adjustment:()=>account.type==='investment'?(r.amount===0?['Value confirmed','No change']:['Market change','Value update']):['Balance fix','Correction']
+      adjustment:()=>{
+        const [label,note]=account.type==='investment'?(r.amount===0?['Value confirmed','No change']:['Market change','Value update']):['Balance fix','Correction']
+        return [label,[note,r.time].filter(Boolean).join(' · ')]
+      }
     }[entry.kind]()
     row.className='record-item'; face.className='record-face'; face.type='button'; amounts.className='history-amounts'
     info.append(element('span',title),element('small',meta))
@@ -344,7 +355,7 @@ export function accountsScreen(read,save,app) {
     const sign=p.gain>0n?'+':p.gain<0n?'−':''
     const gain=hidden()?'••••':sign+c+' '+formatMoney(p.gain<0n?-p.gain:p.gain,c)+(p.percent===null?'':' · '+(p.percent>0?'+':'')+p.percent.toFixed(1)+'%')
     const due=valuationsDue(data,localDate()).includes(account.id)
-    for(const [term,value,cls] of [['Invested',money(p.invested,c)],['Gain',gain,p.gain>0n?'gain':p.gain<0n?'loss':''],['Last updated',(p.updated ?? 'Not yet')+(due?' · Update due':''),due?'loss':'']]) {
+    for(const [term,value,cls] of [['Invested',money(p.invested,c)],['Gain',gain,p.gain>0n?'gain':p.gain<0n?'loss':''],['Last updated',(p.updated?[p.updated,p.updatedTime].filter(Boolean).join(' '):'Not yet')+(due?' · Update due':''),due?'loss':'']]) {
       const dt=element('dt',term), dd=element('dd',value)
       if(cls) dd.className=cls
       box.append(dt,dd)
