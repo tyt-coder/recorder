@@ -129,7 +129,7 @@ transfer to savings: when you add an expense, money in or a transfer, set **Repe
 ### Total balance
 The card at the top adds up all active accounts, one line per currency.
 Different currencies are never added together. The eye icon hides the totals and every balance.
-Once you have an investment account, the card shows **Net worth**, with **Cash** (every other account, credit cards subtracting) and **Investments** listed below it.
+Once you have an investment account, the card shows **Net worth**, with a small table below it: one row per currency, and columns for **Cash** (every other account, credit cards subtracting) and **Investments**.
 
 ### Adding an account
 Tap **Add account** and enter:
@@ -175,7 +175,9 @@ They are grouped under one header with the portfolio's total value and gain. Tap
 
 **Gain tags.** Each investment and portfolio shows a green (gain) or red (loss) tag, for example `+12.0%`.
 
-**Weekly reminder.** An investment needs a value update once 7 days have passed since its last one, or straight away if it has never had one.
+**Update reminder.** An investment needs a value update once 7 days have passed since its last one, or straight away if it has never had one.
+To change that, edit the account and set **Remind me to update the value** to *Every week*, *Every month*, *Every 3 months*, *Every year* or *Never*.
+For a pension or other slow-moving fund, *Every 3 months*, *Every year* (when your statement arrives) or *Never* stops the weekly prompt.
 When any are due:
 - a yellow banner appears on the Accounts tab
 - the account shows an **Update due** tag

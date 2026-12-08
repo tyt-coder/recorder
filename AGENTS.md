@@ -17,7 +17,8 @@ Single user, offline-first, all data stays on the device. Edit the defaults belo
 7. Money in and transfers between accounts, with date and time. Transfers between currencies
    store the two amounts the user enters; the rate is derived from them.
 8. Investments: opening balance is the amount invested, then value updates; gain and percentage,
-   portfolios, net worth per currency, and a reminder after 7 days without an update.
+   portfolios, net worth per currency, and a value update reminder per account (weekly by default;
+   monthly, every 3 months, yearly or never).
 9. Savings goals linked to an account.
 10. Recurring expenses, money in and transfers (weekly, monthly, yearly). Due items appear in the
     Ledger and are only added when the user confirms; they are edited in Settings › Recurring.

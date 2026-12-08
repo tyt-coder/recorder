@@ -44,17 +44,22 @@ function customPaymentColor(index) {
 }
 const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map(paymentType)
 export function initial() {
-  return {version:13,recurring:[],deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+  return {version:14,recurring:[],deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
     settings:{version:5,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
 export function migrate(data) {
   if (retiredThemes.has(data?.settings?.theme)) {
     data = {...data,settings:{...data.settings,theme:appearance.theme}}
   }
+  if (data?.version === 13) {
+    validateVersion(data,13)
+    // Investment accounts choose how often to ask for a value update; 7 days was the fixed rule.
+    return validate({...data,version:14,accounts:data.accounts.map(a=>({...a,version:4,updateEvery:7}))})
+  }
   if (data?.version === 12) {
     validateVersion(data,12)
     // Recurring items start empty.
-    return validate({...data,version:13,recurring:[]})
+    return migrate({...data,version:13,recurring:[]})
   }
   if (data?.version === 11) {
     validateVersion(data,11)
@@ -114,7 +119,7 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,13)
+export const validate = data => validateVersion(data,14)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
