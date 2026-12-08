@@ -112,11 +112,12 @@ In the Ledger, the transfer shows both amounts (`MYR 500.00 → SGD 149.30`).
 ### Total balance
 The card at the top adds up all active accounts, one line per currency.
 Different currencies are never added together. The eye icon hides the totals and every balance.
+Once you have an investment account, the card shows **Net worth**, with **Cash** (every other account, credit cards subtracting) and **Investments** listed below it.
 
 ### Adding an account
 Tap **Add account** and enter:
 - **Name**
-- **Type**: 🏦 Bank, 💵 Cash, 📱 E-wallet, 🐷 Savings or 💳 Credit card
+- **Type**: 🏦 Bank, 💵 Cash, 📱 E-wallet, 🐷 Savings, 💳 Credit card or 📈 Investment
 - **Opening balance** and **currency**. For money you owe, such as a credit card balance, tap **±** to make it negative (for example −320.50). **Fix balance** has the same button.
 - **Default account for**: optionally tick payment types (for example *Debit card*). The account is then picked automatically when you use that payment type on an expense.
 
@@ -134,6 +135,23 @@ Tap an account to open its page:
 ### Archiving and deleting
 - **Archive** an account you no longer use, such as a closed card. It moves to *Archived accounts*, is left out of totals, and isn't offered for new entries. Its history is kept. Untick *Archive* to bring it back.
 - **Delete** works only for an account with no history or goal. Otherwise archive it.
+
+### Tracking investments
+Track each brokerage, robo-advisor or fund as one **📈 Investment** account, using its total value. Individual shares and live prices aren't tracked.
+
+1. **Add the account.** For an investment you already hold, enter **the amount you put in** as the opening balance.
+2. Open the account, tap **Update value**, and enter today's value from the platform's app. The difference is recorded as a **Market change**, so your gain shows right away.
+3. **Putting money in or taking it out:** record a **Transfer** from or to your bank account. For a platform that holds another currency, enter both amounts.
+4. **Dividends paid to your bank:** record them as **Money in**.
+5. **Every month or so,** tap **Update value** again.
+
+The account page shows:
+- **Invested**: what you put in
+- **Gain**: the total of all market changes, as an amount and a percentage
+- **Last updated**: the date of the latest value update
+
+Market changes are left out of the month's In and Out, and never count as spending or income.
+You can also switch an existing Savings account to Investment: its history is kept.
 
 ### Savings goals
 Tap **Add goal**, give it a name and a target, and link it to a savings account.
