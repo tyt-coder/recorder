@@ -147,7 +147,7 @@ export function accountsScreen(read,save,app) {
     const switcher=$('#accountKinds')
     if(record || !['deposits','transfers'].includes(key)) switcher.hidden=true
     else kindSwitch(switcher,data,key.slice(0,-1),next=>{
-      if(next==='expense') {dialog.close(); app.addExpense()}
+      if(next==='expense') dialog.switchTo($('#editor'),app.addExpense)
       else open(next+'s')
     })
     $('#saveAccount').textContent=record?'Save changes':'Save '+titleOf(key)
