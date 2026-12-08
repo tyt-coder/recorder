@@ -22,7 +22,7 @@ export function validateAccounts(data) {
   if(data.version>=8) collections.push('deposits')
   if(data.version>=9) collections.push('adjustments')
   for(const key of collections) {
-    const ids=new Set(), version=(key==='accounts' && data.version>=9) || (key==='transfers' && data.version>=10)?2:1
+    const ids=new Set(), version=key==='accounts' && data.version>=11?3:(key==='accounts' && data.version>=9) || (key==='transfers' && data.version>=10)?2:1
     check(Array.isArray(data[key]),'Missing '+key+'.')
     for(const item of data[key]) {
       check(item?.version===version && typeof item.id==='string' && item.id.trim() && !ids.has(item.id),'Invalid '+key+' record.')
@@ -37,6 +37,7 @@ export function validateAccounts(data) {
     check(data.settings.enabled.includes(a.currency) && Number.isSafeInteger(a.opening),'Invalid account currency or opening balance.')
     check(Array.isArray(a.paymentIds),'Invalid account payment defaults.')
     if(data.version>=9) check(Object.hasOwn(accountTypes,a.type) && typeof a.archived==='boolean','Invalid account type or archive state.')
+    if(data.version>=11) check(typeof a.portfolio==='string' && a.portfolio===a.portfolio.trim() && a.portfolio.length<=40 && (a.type==='investment' || a.portfolio===''),'A portfolio name is up to 40 characters, on investment accounts only.')
     for(const p of a.paymentIds) {
       check(data.paymentTypes.some(type=>type.id===p) && !assigned.has(p),'A payment type can default to only one account.')
       assigned.add(p)
@@ -47,7 +48,8 @@ export function validateAccounts(data) {
     check(Number.isSafeInteger(d.amount) && d.amount>0 && validDate(d.date),'Invalid deposit amount or date.')
   }
   if(data.version>=9) for(const adj of data.adjustments) {
-    check(accounts.has(adj.accountId) && Number.isSafeInteger(adj.amount) && adj.amount!==0 && validDate(adj.date),'A balance fix needs an account, a nonzero amount and a date.')
+    // Zero is allowed on investment accounts only: it confirms an unchanged value.
+    check(accounts.has(adj.accountId) && Number.isSafeInteger(adj.amount) && (adj.amount!==0 || accounts.get(adj.accountId).type==='investment') && validDate(adj.date),'A balance fix needs an account, a nonzero amount and a date.')
   }
   const linked=new Set()
   for(const g of data.goals) {
@@ -101,10 +103,12 @@ export function accountTotals(data,totals=balances(data)) {
   return result
 }
 // The correction that makes an account's balance equal `target`, or null when it already does.
+// On an investment account an unchanged value still records a zero change, confirming the value.
 export function balanceFix(data,accountId,target,date) {
   const difference=BigInt(target)-balances(data).get(accountId)
   check(Number.isSafeInteger(Number(difference)),'Amount is outside the supported range.')
-  return difference===0n?null:{version:1,id:crypto.randomUUID(),accountId,amount:Number(difference),date}
+  const investment=data.accounts.find(a=>a.id===accountId)?.type==='investment'
+  return difference===0n && !investment?null:{version:1,id:crypto.randomUUID(),accountId,amount:Number(difference),date}
 }
 // True when anything refers to the account. Such an account can't change currency or be deleted.
 export function accountInUse(data,accountId) {
@@ -134,4 +138,28 @@ export function investmentPerformance(data,accountId,totals=balances(data)) {
   const value=totals.get(accountId), gain=changes.reduce((sum,a)=>sum+BigInt(a.amount),0n), invested=value-gain
   return {value,invested,gain,percent:invested>0n?Number(gain)/Number(invested)*100:null,
     updated:changes.reduce((latest,a)=>a.date>latest?a.date:latest,'') || null}
+}
+// "7,000.00" or "-1,234,567.890": decimal digits from the currency, thousands separated by commas.
+export function formatMoney(value,currency) {
+  const [whole,fraction]=decimal(value<0n?-value:value,currency).split('.')
+  return (value<0n?'-':'')+whole.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(fraction===undefined?'':'.'+fraction)
+}
+// Investment accounts whose value was never updated, or not within `days` days of `today` (local ISO dates).
+export function valuationsDue(data,today,days=7) {
+  const day=date=>Date.parse(date+'T00:00:00Z')/86400000
+  return data.accounts.filter(a=>a.type==='investment' && !a.archived).filter(a=>{
+    const updated=investmentPerformance(data,a.id).updated
+    return updated===null || day(today)-day(updated)>=days
+  }).map(a=>a.id)
+}
+// Value, invested and gain for several investment accounts, per currency.
+export function portfolioSummary(data,accountIds,totals=balances(data)) {
+  const result=new Map()
+  for(const id of accountIds) {
+    const account=data.accounts.find(a=>a.id===id), p=investmentPerformance(data,id,totals)
+    const sum=result.get(account.currency) ?? {value:0n,invested:0n,gain:0n}
+    result.set(account.currency,{value:sum.value+p.value,invested:sum.invested+p.invested,gain:sum.gain+p.gain})
+  }
+  for(const sum of result.values()) sum.percent=sum.invested>0n?Number(sum.gain)/Number(sum.invested)*100:null
+  return result
 }

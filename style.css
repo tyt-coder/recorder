@@ -350,3 +350,37 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 [data-theme="Graphite & Mint"] .performance .gain {color:#8bd9b5}
 [data-theme="Graphite & Mint"] .performance .loss {color:#ffa69e}
 
+/* Account rows: currency tag before the amount, then gain and reminder tags. */
+.account-row b {font-size:16px}
+.row-amount {display:grid;justify-items:end;gap:3px}
+.row-figure {display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.currency-tag {display:inline-block;padding:1px 5px;border-radius:5px;background:var(--wash);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.02em}
+.row-tags {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.gain-pill,.due-tag {display:inline-block;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.gain-pill.up {background:#dcf3e4;color:#17663a}
+.gain-pill.down {background:#fde2dd;color:#a3311f}
+.gain-pill.flat {background:var(--wash);color:var(--muted)}
+.due-tag {background:#fdf0cf;color:#835b00}
+[data-theme="Graphite & Mint"] .gain-pill.up {background:#1f4635;color:#9fe6c3}
+[data-theme="Graphite & Mint"] .gain-pill.down {background:#4a2724;color:#ffb3aa}
+[data-theme="Graphite & Mint"] .due-tag {background:#4a3d1c;color:#ffd98a}
+@media (prefers-color-scheme:dark) {
+  [data-theme="Native iOS Financial"] .gain-pill.up {background:#163d25;color:#5ee08a}
+  [data-theme="Native iOS Financial"] .gain-pill.down {background:#4a1f1c;color:#ff8a80}
+  [data-theme="Native iOS Financial"] .due-tag {background:#4a3a12;color:#ffcf66}
+}
+.value-reminder {margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fdf0cf;color:#5f4300;font-size:14px}
+[data-theme="Graphite & Mint"] .value-reminder {background:#4a3d1c;color:#ffe3a6}
+.tab.has-alert {position:relative}
+.tab.has-alert::after {content:"";position:absolute;top:8px;right:calc(50% - 40px);width:8px;height:8px;border-radius:50%;background:#e0662f}
+
+/* Portfolio groups */
+.portfolio {margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg-card,var(--surface,white));overflow:hidden}
+.portfolio summary {display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 14px;list-style:none}
+.portfolio summary::-webkit-details-marker {display:none}
+.portfolio summary>span:nth-child(2) {display:grid}
+.portfolio summary small {font-size:13px}
+.portfolio-values {display:grid;gap:4px;justify-items:end}
+.portfolio-list {padding:0 8px 4px 22px}
+.portfolio-list .account-row {border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:transparent}
+

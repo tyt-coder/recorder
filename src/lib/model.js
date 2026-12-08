@@ -43,17 +43,22 @@ function customPaymentColor(index) {
 }
 const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map(paymentType)
 export function initial() {
-  return {version:10,deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+  return {version:11,deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
     settings:{version:5,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
 export function migrate(data) {
   if (retiredThemes.has(data?.settings?.theme)) {
     data = {...data,settings:{...data.settings,theme:appearance.theme}}
   }
+  if (data?.version === 10) {
+    validateVersion(data,10)
+    // Investment accounts can be grouped under a portfolio name; '' means no portfolio.
+    return validate({...data,version:11,accounts:data.accounts.map(a=>({...a,version:3,portfolio:''}))})
+  }
   if (data?.version === 9) {
     validateVersion(data,9)
     // Transfers record the amount received, which differs from the amount sent across currencies.
-    return validate({...data,version:10,transfers:data.transfers.map(t=>({...t,version:2,received:t.amount}))})
+    return migrate({...data,version:10,transfers:data.transfers.map(t=>({...t,version:2,received:t.amount}))})
   }
   if (data?.version === 8) {
     validateVersion(data,8)
@@ -97,7 +102,7 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,10)
+export const validate = data => validateVersion(data,11)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
