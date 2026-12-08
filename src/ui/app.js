@@ -62,15 +62,16 @@ for(const button of $('#typeFilter').children) on(button,'click',()=>{
   renderRecords()
 })
 function addExpense() {resetEntry(); editor.showModal()}
-const accountScreen=accountsScreen(()=>state,change=>save(change),addExpense)
+const accountScreen=accountsScreen(()=>state,change=>save(change),{addExpense,editExpense:e=>editExpense(e),toggleHidden:()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden})})
 function accountOptions(preferred=f.account.value) {
-  const accounts=state.accounts.filter(a=>a.currency===f.currency.value)
-  $('#expenseAccountField').hidden=!state.accounts.length
+  // Archived accounts are hidden, except the one an edited expense already uses.
+  const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId))
+  $('#expenseAccountField').hidden=!accounts.length && !state.accounts.some(a=>!a.archived)
   f.account.replaceChildren(new Option('Untracked',''),...accounts.map(a=>new Option(a.name,a.id)))
   f.account.value=accounts.some(a=>a.id===preferred)?preferred:''
 }
 function paymentAccount() {
-  return state.accounts.find(a=>a.currency===f.currency.value && a.paymentIds.includes(f.payment.value))?.id
+  return state.accounts.find(a=>!a.archived && a.currency===f.currency.value && a.paymentIds.includes(f.payment.value))?.id
 }
 f.currency.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 f.payment.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
@@ -148,12 +149,15 @@ function draggableSheet(sheet) {
 for(const sheet of document.querySelectorAll('.sheet')) draggableSheet(sheet)
 on($('#cancelEdit'),'click',()=>editor.close())
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
+// Status messages show in the top open sheet, and return to the page when it closes.
+for(const sheet of document.querySelectorAll('dialog')) sheet.addEventListener('close',()=>{
+  if(sheet.contains($('#status'))) document.querySelector('main').append($('#status'))
+})
 editor.addEventListener('close',()=>{
-  document.querySelector('main').append($('#status'))
   if(!document.activeElement || document.activeElement===document.body) $('#addRecord').focus()
 })
 function notice(message) {
-  const parent=editor.open?editor:document.querySelector('main')
+  const parent=[...document.querySelectorAll('dialog[open]')].pop() ?? document.querySelector('main')
   parent.append($('#status'))
   $('#status').textContent=message
   clearTimeout(timer); timer=setTimeout(()=>$('#status').textContent='',6500)
@@ -304,6 +308,7 @@ function render() {
   const lastBackup=state.settings.lastBackup
   $('#lastBackup').textContent=lastBackup==='unknown'?'Unknown — no JSON backup recorded by this version':lastBackup===null?'No backup yet':new Date(lastBackup).toLocaleString()
   $('#reminder').hidden=Date.now()-(typeof lastBackup==='number'?lastBackup:state.settings.created)<30*86400000
+  renderSettingsSummary()
   renderRecords()
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
@@ -622,6 +627,25 @@ function categoryRow(c) {
   })
   return row
 }
+// One-line summaries on the Settings list; the full controls live in each row's sheet.
+const count=(n,word)=>n+' '+word+(n===1?'':'s')
+function renderSettingsSummary() {
+  const s=state.settings, theme=s.theme
+  $('#sumAppearance').textContent=theme==='Teal' || theme==='Blue'?'OG-'+theme:theme
+  $('#sumCurrencies').textContent=s.currency+' · '+s.enabled.length+' enabled'
+  $('#sumPayments').textContent=count(state.paymentTypes.length,'type')
+  $('#sumCategories').textContent=count(state.categories.length,'category').replace('categorys','categories')
+  const last=s.lastBackup, days=typeof last==='number'?Math.floor((Date.now()-last)/86400000):null
+  $('#sumBackup').textContent=days===null?'No backup yet':days===0?'Backed up today':'Last backup '+count(days,'day')+' ago'
+  $('#sumBackup').classList.toggle('overdue',!$('#reminder').hidden)
+  $('#sumAbout').textContent='Version '+releases[0][0]
+}
+for(const row of document.querySelectorAll('.settings-row')) on(row,'click',()=>{
+  const sheet=$('#'+row.dataset.sheet)
+  if(sheet.id==='settingsAbout') refreshStorageInfo()
+  sheet.showModal()
+})
+for(const sheet of document.querySelectorAll('.settings-sheet')) sheet.querySelector('.sheet-close').addEventListener('click',()=>sheet.close())
 async function refreshStorageInfo() {
   const storage=navigator.storage
   const [estimate,persistence]=await Promise.allSettled([
@@ -645,7 +669,6 @@ for(const btn of document.querySelectorAll('.tab')) on(btn,'click',()=>{
     const active=tab===btn
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')
     $('#'+tab.dataset.page).hidden=!active
-    if(active && tab.dataset.page==='settings') refreshStorageInfo()
   }
 })
 on($('#enableCurrency'),'submit',async e=>{

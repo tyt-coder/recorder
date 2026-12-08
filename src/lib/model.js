@@ -43,16 +43,23 @@ function customPaymentColor(index) {
 }
 const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map(paymentType)
 export function initial() {
-  return {version:8,deposits:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+  return {version:9,deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
     settings:{version:5,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
 export function migrate(data) {
   if (retiredThemes.has(data?.settings?.theme)) {
     data = {...data,settings:{...data.settings,theme:appearance.theme}}
   }
+  if (data?.version === 8) {
+    validateVersion(data,8)
+    // Accounts gain a type and an archived flag. Accounts linked to a goal start as savings accounts.
+    const goalAccounts=new Set(data.goals.map(g=>g.accountId))
+    return validate({...data,version:9,adjustments:[],
+      accounts:data.accounts.map(a=>({...a,version:2,type:goalAccounts.has(a.id)?'savings':'bank',archived:false}))})
+  }
   if (data?.version === 7) {
     validateVersion(data,7)
-    return validate({...data,version:8,deposits:[]})
+    return migrate({...data,version:8,deposits:[]})
   }
   if (data?.version === 6) {
     validateVersion(data,6)
@@ -85,7 +92,7 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,8)
+export const validate = data => validateVersion(data,9)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0

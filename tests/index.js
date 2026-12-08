@@ -180,7 +180,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,8)
+  assert.equal(upgraded.version,9)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
@@ -249,13 +249,13 @@ test('v6 migrates without charging old expenses to a new account',()=>{
   delete old.expenses[0].accountId
   for(const key of ['accounts','goals','transfers']) delete old[key]
   const next=restore(JSON.stringify(old))
-  assert.equal(next.version,8)
+  assert.equal(next.version,9)
   assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
   assert.deepEqual(next.accounts,[])
 })
 test('transfers move money once, goals follow balances and backups restore all links',()=>{
   const data=fixture(),purchase=data.expenses[0]
-  data.accounts=['bank','savings'].map((id,i)=>({version:1,id,name:id,currency:'USD',opening:i?0:50000,paymentIds:[]}))
+  data.accounts=['bank','savings'].map((id,i)=>({version:2,id,name:id,currency:'USD',opening:i?0:50000,paymentIds:[],type:'bank',archived:false}))
   data.goals.push({version:1,id:'goal',name:'Travel',accountId:'savings',target:100000})
   purchase.accountId='bank';purchase.claim={mode:'partial',expected:200,received:200}
   const transfer={version:1,id:'t',from:'bank',to:'savings',amount:2500,date:'2026-12-07'}
@@ -279,7 +279,7 @@ test('v7 migration preserves balances and deposits follow their receiving accoun
   old.accounts=['bank','savings'].map(id=>({version:1,id,name:id,currency:'USD',opening:0,paymentIds:[]}))
   old.goals.push({version:1,id:'trip',name:'Trip',accountId:'savings',target:10000})
   const data=restore(JSON.stringify(old))
-  assert.deepEqual(data,{...old,version:8,deposits:[]})
+  assert.deepEqual(data,{...old,version:9,deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:2,type:a.id==='savings'?'savings':'bank',archived:false}))})
   const spending=currencyTotals(data.expenses)
   const deposit={version:1,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000}
   data.deposits.push(deposit)
@@ -300,7 +300,7 @@ import {canTransfer} from '../src/lib/accounts.js'
 test('ledger activity mixes expenses, money in and transfers, and groups, searches and totals them by kind',()=>{
   const data=fixture(), purchase=data.expenses[0]
   assert.equal(canTransfer(data),false)
-  data.accounts=['Bank','Savings'].map((name,i)=>({version:1,id:name.toLowerCase(),name,currency:'USD',opening:0,paymentIds:[]}))
+  data.accounts=['Bank','Savings'].map(name=>({version:2,id:name.toLowerCase(),name,currency:'USD',opening:0,paymentIds:[],type:'bank',archived:false}))
   assert.equal(canTransfer(data),true)
   purchase.date='2026-12-08'; purchase.claim={mode:'partial',expected:300,received:299}
   data.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-12-08',amount:500000})
@@ -328,4 +328,45 @@ test('cached currency digits stay correct and still reject unknown codes',()=>{
     assert.deepEqual(['JPY','USD','KWD','MYR'].map(digits),[0,2,3,2])
     assert.throws(()=>digits('XYZ')); assert.throws(()=>digits('usd'))
   }
+})
+
+import {accountHistory,accountTotals,balanceFix,monthFlow} from '../src/lib/accounts.js'
+test('v8 migration types accounts, history runs balances, totals skip archived and fixes match the target',()=>{
+  const old=fixture()
+  old.version=8
+  delete old.adjustments
+  old.accounts=[{version:1,id:'bank',name:'Bank',currency:'USD',opening:10000,paymentIds:[]},{version:1,id:'save',name:'Save',currency:'USD',opening:0,paymentIds:[]},{version:1,id:'yen',name:'Yen',currency:'JPY',opening:500,paymentIds:[]}]
+  old.settings.enabled.push('JPY')
+  old.goals.push({version:1,id:'g',name:'Trip',accountId:'save',target:5000})
+  const purchase=old.expenses[0]
+  purchase.accountId='bank'; purchase.date='2026-12-03'; purchase.claim={mode:'full',expected:1299,received:1299}
+  old.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-11-30',amount:2000})
+  old.transfers.push({version:1,id:'t',from:'bank',to:'save',amount:3000,date:'2026-12-01'})
+  const data=restore(JSON.stringify(old))
+  assert.equal(data.version,9)
+  assert.deepEqual(data.accounts.map(a=>[a.version,a.type,a.archived]),[[2,'bank',false],[2,'savings',false],[2,'bank',false]])
+  assert.deepEqual(data.adjustments,[])
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  // Newest first, with the balance after each entry; the reimbursed purchase nets to zero.
+  const history=accountHistory(data,'bank')
+  assert.deepEqual(history.map(h=>[h.kind,h.delta,h.balance]),[['expense',0,9000n],['transfer',-3000,9000n],['deposit',2000,12000n]])
+  assert.equal(history[0].balance,balances(data).get('bank'))
+  assert.deepEqual(accountHistory(data,'save').map(h=>[h.delta,h.other]),[[3000,'bank']])
+  assert.deepEqual(monthFlow(history,'2026-12'),{in:0n,out:3000n})
+  assert.deepEqual(monthFlow(history,'2026-11'),{in:2000n,out:0n})
+  // Totals stay per currency and leave out archived accounts.
+  assert.deepEqual([...accountTotals(data)],[['USD',12000n],['JPY',500n]])
+  data.accounts[2].archived=true
+  assert.deepEqual([...accountTotals(data)],[['USD',12000n]])
+  // A fix records exactly the difference, can be negative, and is skipped when nothing differs.
+  const fix=balanceFix(data,'bank',8500,'2026-12-08')
+  assert.equal(fix.amount,-500)
+  data.adjustments.push(fix)
+  assert.equal(balances(data).get('bank'),8500n)
+  assert.equal(accountHistory(data,'bank')[0].kind,'adjustment')
+  assert.deepEqual(monthFlow(accountHistory(data,'bank'),'2026-12'),{in:0n,out:3000n})
+  assert.equal(balanceFix(data,'bank',8500,'2026-12-08'),null)
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  for(const bad of [{amount:0},{accountId:'missing'},{date:'2026-13-01'}]) assert.throws(()=>validate({...data,adjustments:[{...fix,...bad}]}))
+  for(const bad of [{type:'loan'},{archived:'no'}]) assert.throws(()=>validate({...data,accounts:[{...data.accounts[0],...bad},...data.accounts.slice(1)]}))
 })
