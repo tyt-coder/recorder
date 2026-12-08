@@ -105,6 +105,23 @@ Recorder never looks up exchange rates online.
 In the Ledger, the transfer shows both amounts (`MYR 500.00 → SGD 149.30`).
 *Total transferred* counts the amount sent, in the sending currency.
 
+### Recurring items
+
+For anything that comes back on a schedule, such as rent, a subscription, your salary or a monthly
+transfer to savings: when you add an expense, money in or a transfer, set **Repeat** to *Weekly*,
+*Monthly* or *Yearly*. The entry you save is the first one.
+
+- **Due card.** When an item falls due, it appears in a **Due** card at the top of the Ledger.
+  Nothing is added on its own. Check the amount (change it if this bill differs), then tap **Add**,
+  or tap **Skip** if it didn't happen. If you missed several, the card says how many more are due
+  and shows them one at a time.
+- **Dates.** A monthly item keeps its day of the month. One that starts on the 31st falls on the
+  last day of shorter months (28 or 29 February, 30 April) and returns to the 31st after.
+- **Changing or stopping.** Open **Settings → Recurring** and tap an item to change how often it
+  repeats, its next date or its amount, to pause it, or to delete it. Deleting a recurring item
+  keeps the entries it already added.
+- A category or account used by a recurring item can't be deleted until the item is deleted.
+
 ---
 
 ## Accounts
@@ -195,6 +212,7 @@ Settings is a short list. Tap a row to open its sheet.
 | **Currencies** | Set the **default currency** for new expenses and accounts. Add more currencies to choose from. |
 | **Payment types** | Set the default payment type. Rename payment types and change their colours, which also mark entries in the Ledger. Add new ones. |
 | **Categories** | Rename categories, set an emoji, add new ones, or delete unused ones. A category that is still used by an expense can't be deleted: change those expenses first. |
+| **Recurring** | Change how often an item repeats, its next date and amount, pause it or delete it. See [Recurring items](#recurring-items). |
 | **Backup & data** | Export a JSON backup or an Excel CSV, import or restore, and clear all data. See below. |
 | **About** | Storage used, whether iOS has granted persistent storage, the current version, and the version history. |
 
@@ -210,10 +228,10 @@ iOS protects it with your passcode and Face ID. **If you delete the app from the
 | Export | Contains | Use it for |
 |---|---|---|
 | **Export JSON backup** | Everything: expenses, money in, transfers, accounts, balance fixes, goals, categories, payment types and settings | Restoring the app exactly, or moving to a new phone |
-| **Export Excel CSV** | Expenses only, one row each: date, name, category, currency, amount, note | Opening in Excel or Numbers |
+| **Export Excel CSV** | Every transaction, one row each, oldest first: date, time, type (*Expense*, *Money in*, *Transfer*, *Balance fix* or *Value update*), name, category, account, to account, currency, amount, received currency, received amount, note | Opening in Excel or Numbers |
 
 On iPhone, the share sheet opens: choose **Save to Files** and pick **iCloud Drive**. Backup files include the date in their name.
-The Backup & data row shows when you last backed up, and a reminder appears after 30 days without a JSON backup.
+The Backup & data row shows when you last backed up, and a reminder appears after 7 days without a JSON backup.
 
 **Recommended routine**
 1. In **Settings → About**, check that persistent storage shows *granted*.
@@ -226,7 +244,9 @@ Backup files aren't password-protected. Anyone who opens one can read it, so sto
 ### Importing and restoring
 In **Backup & data → Import CSV or restore JSON**:
 - **A `.json` backup** replaces everything in the app with the backup, after you confirm.
-- **A `.csv` file** with the columns above adds its expenses to your existing ones. Categories and currencies that don't exist yet are created. Importing the same file twice creates duplicates.
+- **A `.csv` file** with the columns above adds its entries to your existing ones. Categories and currencies that don't exist yet are created. Accounts are matched by name and must already exist, in the same currency. Importing the same file twice creates duplicates.
+  CSV files from older versions (date, name, category, currency, amount, note) still import as expenses.
+  Recurring items, claims, payment types and goals aren't in the CSV: use the JSON backup to keep everything.
 
 Every file is checked in full before anything changes. If any row is invalid, nothing is imported.
 A backup from a newer version of Recorder can't be restored into an older version.

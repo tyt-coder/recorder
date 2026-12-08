@@ -384,3 +384,18 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .portfolio-list {padding:0 8px 4px 22px}
 .portfolio-list .account-row {border:0;border-top:1px solid var(--line);border-radius:0;margin:0;background:transparent}
 
+/* Recurring items: the Due card in the Ledger and the rules in Settings › Recurring. */
+.due-card {background:var(--bg-card,var(--surface,white));border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.due-card h2 {font-size:18px;margin:0 0 4px}
+.due-item {display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.due-item:first-child {border-top:0}
+.due-head span {font-weight:600}
+.due-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.due-buttons {display:flex;justify-content:flex-end;gap:8px}
+.due-buttons button {min-height:44px;min-width:76px}
+.due-buttons .sheet-delete {margin-right:auto}
+#recurringList .rule {border-bottom:1px solid var(--line);padding:10px 0}
+#recurringList summary {list-style:none;display:grid;gap:2px}
+#recurringList summary::-webkit-details-marker {display:none}
+#recurringList summary span {font-weight:600}
+.rule-form {margin-top:10px}
