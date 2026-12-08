@@ -66,20 +66,24 @@ export function recurringUI(read,save,notice,tick=()=>{}) {
     }))
   }
   function ruleRow(data,rule) {
-    const box=element('details',undefined,'rule'), summary=element('summary'), form=element('form',undefined,'rule-form')
+    const box=element('details',undefined,'rule edit-row'), summary=element('summary'), form=element('form',undefined,'rule-form')
     const [currency]=currencies(data,rule)
-    summary.append(element('span',title(data,rule)),
+    const text=element('span'), mark=element('span',{expense:'🧾',deposit:'💰',transfer:'🔄'}[rule.kind],'row-mark')
+    mark.setAttribute('aria-hidden','true')
+    text.append(element('span',title(data,rule)),
       element('small',[kindLabels[rule.kind],frequencies[rule.frequency],rule.paused?'Paused':'Next '+showDate(rule.next),currency+' '+decimal(rule.entry.amount,currency)].join(' · ')))
+    summary.append(mark,text,element('span'))
     const repeat=element('select'), next=element('input'), paused=element('input'), pausedLabel=element('label',undefined,'archive-toggle')
     repeat.replaceChildren(...Object.entries(frequencies).map(([key,text])=>new Option(text,key))); repeat.value=rule.frequency
     next.type='date'; next.required=true; next.value=rule.next
-    paused.type='checkbox'; paused.checked=rule.paused
+    paused.type='checkbox'; paused.setAttribute('switch',''); paused.checked=rule.paused
     const when=element('div',undefined,'when'), repeatLabel=element('label','Repeat'), nextLabel=element('label','Next date')
     repeatLabel.append(repeat); nextLabel.append(next); when.append(repeatLabel,nextLabel)
     form.append(when)
     const values=amountFields(data,rule,form)
-    pausedLabel.append(paused,document.createTextNode('Paused: don’t show it as due'))
-    const buttons=element('div',undefined,'due-buttons'), remove=element('button','Delete','sheet-delete'), store=element('button','Save','primary')
+    const pausedText=element('span','Paused'); pausedText.append(element('small','Don’t show it as due.'))
+    pausedLabel.className='toggle-row toggle-card'; pausedLabel.append(pausedText,paused)
+    const buttons=element('div',undefined,'edit-buttons'), remove=element('button','Delete','sheet-delete'), store=element('button','Save','primary')
     remove.type='button'
     buttons.append(remove,store); form.append(pausedLabel,buttons)
     form.onsubmit=async event=>{

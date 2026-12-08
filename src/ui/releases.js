@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [71,"2026-12-08","One design language: the page name in the top bar, matching buttons, corners and cards, tap-to-edit rows for categories and payment types, switches, and the date range as a sheet"],
   [70,"2026-12-08","While searching or filtering pending claims, the total covers exactly the listed matches"],
   [69,"2026-12-08","Swiping left now moves the row to show Claimed and Delete; roomier swipe buttons"],
   [68,"2026-12-08","Sliding highlights on the tab bar, the entry type switch and the Ledger chips; pages slide in from the side"],

@@ -111,7 +111,8 @@ export function rateText(sent,fromCurrency,received,toCurrency) {
 }
 const plain=(value,currency)=>balanceText(value,currency).split(' ')[1]
 const weekday=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'})
-const dateLabel=date=>{const [y,m,d]=date.split('-');return Number(m)+'/'+Number(d)+'/'+y+' '+weekday.format(new Date(date+'T00:00:00Z'))}
+// The Ledger's day heading: 12/8 Tuesday, with the year only for other years.
+const dateLabel=date=>{const [y,m,d]=date.split('-');return Number(m)+'/'+Number(d)+(y===localDate().slice(0,4)?'':'/'+y)+' '+weekday.format(new Date(date+'T00:00:00Z'))}
 
 const titles={accounts:'account',goals:'savings goal',transfers:'transfer',deposits:'money in',adjustments:'balance fix'}
 // Switch between adding an expense, money in or a transfer. `choose` receives 'expense', 'deposit' or 'transfer'.
@@ -192,20 +193,21 @@ export function accountsScreen(read,save,app) {
         const hint=element('small','The currency can’t change because this account has entries or a goal. To use another currency, add a new account and archive this one.')
         hint.className='field-hint'; $('#accountFields').append(hint)
       }
-      const group=element('fieldset'); group.append(element('legend','Default account for'))
+      const group=element('fieldset'); group.className='toggle-list'; group.append(element('legend','Default account for'))
       for(const p of data.paymentTypes) {
         const label=element('label'),box=element('input')
-        box.type='checkbox'; box.name='payment'; box.value=p.id
+        box.type='checkbox'; box.setAttribute('switch',''); box.name='payment'; box.value=p.id
         box.checked=record?.paymentIds.includes(p.id) ?? false
         box.disabled=data.accounts.some(a=>a.id!==record?.id && a.paymentIds.includes(p.id))
-        label.append(box,document.createTextNode(p.name));group.append(label)
+        label.append(document.createTextNode(p.name),box);group.append(label)
       }
       $('#accountFields').append(group)
       if(record) {
         const label=element('label'),box=element('input')
-        box.type='checkbox'; box.name='archived'; box.checked=record.archived
-        label.className='archive-toggle'
-        label.append(box,document.createTextNode('Archive: hide from lists and new entries, keep its history'))
+        box.type='checkbox'; box.setAttribute('switch',''); box.name='archived'; box.checked=record.archived
+        label.className='toggle-row toggle-card'
+        const text=element('span','Archive'); text.append(element('small','Hide it from lists and new entries. Its history stays.'))
+        label.append(text,box)
         $('#accountFields').append(label)
       }
     } else if(key==='adjustments') {

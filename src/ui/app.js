@@ -293,20 +293,25 @@ function renderPayments() {
   f.payment.value=selected
   $('#defaultPayment').value=state.settings.defaultPayment ?? ''
   $('#paymentTypes').replaceChildren(...state.paymentTypes.map(p=>{
-    const row=node('div'), input=node('input'), color=node('input'), apply=node('button','Save')
-    row.className='payment-setting'
+    const dot=node('span'); dot.className='row-dot'; dot.style.setProperty('--dot',p.color)
+    const isDefault=state.settings.defaultPayment===p.id
+    const {row,form,buttons}=editRow(dot,p.name,isDefault?'Default':'')
+    const input=node('input'), color=node('input'), apply=node('button','Save'), nameLabel=node('label','Name'), colorLabel=node('label','Colour')
+    apply.className='primary'
     color.type='color'; color.value=p.color; color.setAttribute('list','paymentColors')
-    color.setAttribute('aria-label','Color for '+p.name)
-    input.value=p.name; input.setAttribute('aria-label','Payment name for '+p.name)
-    on(apply,'click',async()=>{
+    input.value=p.name; input.required=true; input.autocomplete='off'
+    nameLabel.append(input); colorLabel.append(color)
+    const fields=node('div'); fields.className='category-fields'; fields.append(nameLabel,colorLabel)
+    on(form,'submit',async event=>{
+      event.preventDefault()
       const name=input.value.trim(), chosen=color.value
-      if(name===p.name && chosen===p.color) return
+      if(name===p.name && chosen===p.color) {row.open=false; return}
       tick()
       if(!confirm('Save changes to '+p.name+'?')) return
       await save(data=>{const item=data.paymentTypes.find(type=>type.id===p.id)
         check(item,'Payment type no longer exists.'); item.name=name; item.color=chosen})
     })
-    row.append(color,input,apply); return row
+    buttons.append(node('span'),apply); form.prepend(fields); return row
   }))
 }
 on($('#addPayment'),'submit',async e=>{
@@ -700,7 +705,6 @@ function openRangePicker() {
 for(const label of ['#monthLabel','#analyticsMonth']) on($(label),'click',openRangePicker)
 fields.preset.addEventListener('change',()=>{fields.through.setCustomValidity('');showRangeDates()})
 rangeForm.addEventListener('input',()=>fields.through.setCustomValidity(''))
-on($('#cancelRange'),'click',()=>$('#rangeDialog').close())
 on(rangeForm,'submit',()=>{
   const today=localDate(), month=today.slice(0,7)
   switch(fields.preset.value) {
@@ -727,15 +731,30 @@ for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1],['#analyticsPrev'
 $('#search').addEventListener('input',renderRecords)
 $('#viewBy').addEventListener('change',renderRecords)
 async function save(change) {state=await update(change); render()}
+// A row in a Settings list (categories, payment types): tap it to show its fields, with Save and,
+// where allowed, Delete. Shared look with Settings › Recurring.
+function editRow(mark,title,detail) {
+  const row=node('details'), summary=node('summary'), text=node('span'), form=node('form'), buttons=node('div')
+  row.className='edit-row'; buttons.className='edit-buttons'
+  if(!mark.className) mark.className='row-mark'
+  mark.setAttribute('aria-hidden','true')
+  text.append(node('span',title)); if(detail) text.append(node('small',detail))
+  summary.append(mark,text,node('span'))
+  form.append(buttons); row.append(summary,form)
+  return {row,form,buttons}
+}
 function categoryRow(c) {
-  const row=node('div'), input=node('input'), emoji=node('input')
+  const {row,form,buttons}=editRow(node('span',c.emoji || '🏷️'),c.name)
+  const input=node('input'), emoji=node('input'), nameLabel=node('label','Name'), emojiLabel=node('label','Emoji')
   const saveButton=node('button','Save'), del=node('button','Delete')
-  row.className='cat'; input.value=c.name; emoji.value=c.emoji
-  input.setAttribute('aria-label','Name for '+c.name)
-  emoji.setAttribute('aria-label','Emoji for '+c.name)
+  saveButton.className='primary'; del.className='sheet-delete'; del.type='button'
+  input.value=c.name; input.required=true; input.autocomplete='off'; emoji.value=c.emoji
   emoji.placeholder='🏷️'; emoji.maxLength=64
-  row.append(input,emoji,saveButton,del)
-  on(saveButton,'click',async()=>{
+  nameLabel.append(input); emojiLabel.append(emoji)
+  const fields=node('div'); fields.className='category-fields'; fields.append(nameLabel,emojiLabel)
+  form.prepend(fields); buttons.append(del,saveButton)
+  on(form,'submit',async event=>{
+    event.preventDefault()
     tick()
     if(!confirm('Save changes to '+c.name+'?')) return
     await save(data=>{
@@ -798,6 +817,7 @@ for(const btn of tabs) on(btn,'click',()=>{
   const current=tabs.find(tab=>tab.hasAttribute('aria-current'))
   if(btn===current) return
   tick()
+  $('#pageTitle').textContent=btn.textContent
   for(const tab of tabs){
     const active=tab===btn
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')
