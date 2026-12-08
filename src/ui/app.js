@@ -118,6 +118,7 @@ function editExpense(e) {
 }
 on($('#addRecord'),'click',()=>{
   if(!state) return
+  tick()
   const kind=activeKind()
   resetEntry()
   // Follow the Ledger filter: Money in and Transfers open their own form when it can be used.
@@ -173,15 +174,13 @@ function draggableSheet(sheet) {
     sheet.classList.remove('settling')
     const dy=Math.max(0,event.clientY-drag.y)
     sheet.style.transform='translateY('+dy+'px)'
-    // One tick when the drag passes the point where letting go closes the sheet.
-    if((dy>=72)!==Boolean(drag.past)) {drag.past=dy>=72; if(drag.past) tick()}
   })
   head.addEventListener('pointerup',event=>{
     if(event.pointerId!==drag?.id) return
     const dy=event.clientY-drag.y
     const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
     // Dismissing slides on from where the finger let go.
-    if(dismiss) {drag=null; sheet.close()}
+    if(dismiss) {tick(); drag=null; sheet.close()}
     else resetDrag()
   })
   head.addEventListener('lostpointercapture',()=>{if(drag) resetDrag()})
@@ -733,6 +732,8 @@ on(form,'submit',async()=>{
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
   record.claim=readClaim(values,record.amount)
+  // The entry is valid: tick now, while iOS still treats this as the tap on Save.
+  tick()
   const claiming=record.claim?.received!=null && original?.claim?.received!==record.claim.received
   if(claiming && !confirm('Confirm '+record.currency+' '+decimal(record.claim.received,record.currency)+' received for '+record.name+'?')) return
   if(original && !claiming && !confirm('Save changes to '+original.name+'?')) return
@@ -750,7 +751,6 @@ on(form,'submit',async()=>{
   editor.close(); openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
   resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
-  tick()
   notice(original?'Changes saved.':values.repeat?'Expense saved. It repeats '+values.repeat+'.':'Expense saved.')
 })
 on($('#addCat'),'submit',async e=>{

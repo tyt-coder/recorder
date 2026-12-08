@@ -409,8 +409,6 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 #recurringList summary::-webkit-details-marker {display:none}
 #recurringList summary span {font-weight:600}
 .rule-form {margin-top:10px}
-/* Hidden switch toggled by haptics.js; it must stay rendered (not display:none) to play the tick. */
-.haptic-switch {position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .haptics-setting {display:flex;align-items:flex-start;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:16px}
 .haptics-setting input {width:auto;flex:none;margin-top:3px}
 .haptics-setting small {display:block;margin-top:2px}

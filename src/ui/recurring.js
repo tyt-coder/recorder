@@ -41,8 +41,8 @@ export function recurringUI(read,save,notice,tick=()=>{}) {
   }
   async function act(rule,date,add,values) {
     try {
-      await save(data=>settle(data,rule.id,date,add,...(values ?? [])))
       if(add) tick()
+      await save(data=>settle(data,rule.id,date,add,...(values ?? [])))
       notice(add?kindLabels[rule.kind]+' added.':'Skipped '+showDate(date)+'.')
     } catch(error) {notice(error.message)}
   }
