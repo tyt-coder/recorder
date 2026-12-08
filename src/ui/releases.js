@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [64,"2026-12-08","Swipe haptics play when the finger lifts, which iPhone may allow"],
   [63,"2026-12-08","Haptic ticks play during the tap (the + button too), so iPhone allows them"],
   [62,"2026-12-08","Light haptic ticks on iPhone (iOS 18+) when saving, adding a due item and swiping, with an on/off switch in Appearance"],
   [61,"2026-12-08","Net worth breakdown as a table per currency, and a value update reminder per investment (weekly to never)"],
