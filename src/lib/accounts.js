@@ -1,6 +1,8 @@
 import {check,decimal,digits} from './model.js'
 
 export const accountTypes={bank:['Bank','🏦'],cash:['Cash','💵'],ewallet:['E-wallet','📱'],savings:['Savings','🐷'],credit:['Credit card','💳'],investment:['Investment','📈']}
+// How often an investment asks for a value update, in days; 0 never asks (for example a pension).
+export const updateIntervals={7:'Every week',30:'Every month',91:'Every 3 months',365:'Every year',0:'Never'}
 export function balances(data) {
   const totals=new Map(data.accounts.map(a=>[a.id,BigInt(a.opening)]))
   for(const adj of data.adjustments ?? []) totals.set(adj.accountId,totals.get(adj.accountId)+BigInt(adj.amount))
@@ -23,7 +25,7 @@ export function validateAccounts(data) {
   if(data.version>=9) collections.push('adjustments')
   if(data.version>=12) for(const key of ['deposits','transfers','adjustments']) for(const item of data[key] ?? []) check(validTime(item?.time),'Invalid '+key+' time.')
   for(const key of collections) {
-    const v=data.version, versions={accounts:v>=11?3:v>=9?2:1,transfers:v>=12?3:v>=10?2:1,deposits:v>=12?2:1,adjustments:v>=12?2:1}
+    const v=data.version, versions={accounts:v>=14?4:v>=11?3:v>=9?2:1,transfers:v>=12?3:v>=10?2:1,deposits:v>=12?2:1,adjustments:v>=12?2:1}
     const ids=new Set(), version=versions[key] ?? 1
     check(Array.isArray(data[key]),'Missing '+key+'.')
     for(const item of data[key]) {
@@ -40,6 +42,7 @@ export function validateAccounts(data) {
     check(Array.isArray(a.paymentIds),'Invalid account payment defaults.')
     if(data.version>=9) check(Object.hasOwn(accountTypes,a.type) && typeof a.archived==='boolean','Invalid account type or archive state.')
     if(data.version>=11) check(typeof a.portfolio==='string' && a.portfolio===a.portfolio.trim() && a.portfolio.length<=40 && (a.type==='investment' || a.portfolio===''),'A portfolio name is up to 40 characters, on investment accounts only.')
+    if(data.version>=14) check(Number.isInteger(a.updateEvery) && Object.hasOwn(updateIntervals,a.updateEvery),'Invalid value update reminder.')
     for(const p of a.paymentIds) {
       check(data.paymentTypes.some(type=>type.id===p) && !assigned.has(p),'A payment type can default to only one account.')
       assigned.add(p)
@@ -150,12 +153,13 @@ export function formatMoney(value,currency) {
   const [whole,fraction]=decimal(value<0n?-value:value,currency).split('.')
   return (value<0n?'-':'')+whole.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(fraction===undefined?'':'.'+fraction)
 }
-// Investment accounts whose value was never updated, or not within `days` days of `today` (local ISO dates).
-export function valuationsDue(data,today,days=7) {
+// Investment accounts whose value was never updated, or not within their reminder interval of
+// `today` (local ISO dates). Accounts set to never remind are left out.
+export function valuationsDue(data,today) {
   const day=date=>Date.parse(date+'T00:00:00Z')/86400000
-  return data.accounts.filter(a=>a.type==='investment' && !a.archived).filter(a=>{
+  return data.accounts.filter(a=>a.type==='investment' && !a.archived && a.updateEvery!==0).filter(a=>{
     const updated=investmentPerformance(data,a.id).updated
-    return updated===null || day(today)-day(updated)>=days
+    return updated===null || day(today)-day(updated)>=(a.updateEvery ?? 7)
   }).map(a=>a.id)
 }
 // Value, invested and gain for several investment accounts, per currency.

@@ -1,6 +1,6 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
 import {frequencies,ruleFrom} from '../lib/recurring.js'
-import {accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,formatMoney,investmentPerformance,monthFlow,netWorth,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
+import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,formatMoney,investmentPerformance,monthFlow,netWorth,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
 function element(tag,text) {
@@ -173,7 +173,9 @@ export function accountsScreen(read,save,app) {
       const names=element('datalist'); names.id='portfolioNames'
       names.append(...[...new Set(data.accounts.map(a=>a.portfolio).filter(Boolean))].map(n=>new Option(n)))
       portfolio.after(names)
-      const showHint=()=>{const investment=typeField.value==='investment'; owed.hidden=investment; invest.hidden=!investment || Boolean(record); portfolio.closest('label').hidden=!investment}
+      // Slow-moving investments such as a pension can ask less often, or never.
+      const interval=field('Remind me to update the value','updateEvery',String(record?.updateEvery ?? 7),Object.entries(updateIntervals).sort(([a],[b])=>(Number(a) || 1e9)-(Number(b) || 1e9)))
+      const showHint=()=>{const investment=typeField.value==='investment'; owed.hidden=investment; invest.hidden=!investment || Boolean(record); portfolio.closest('label').hidden=interval.closest('label').hidden=!investment}
       showHint(); typeField.addEventListener('change',showHint)
       if(locked) {
         const hint=element('small','The currency can’t change because this account has entries or a goal. To use another currency, add a new account and archive this one.')
@@ -263,9 +265,10 @@ export function accountsScreen(read,save,app) {
     if(kind==='accounts') {
       const currency=value('currency')
       const type=value('type')
-      return {...base,version:3,name:value('label'),type,currency,opening:signedAmount(value('opening'),currency),
+      return {...base,version:4,name:value('label'),type,currency,opening:signedAmount(value('opening'),currency),
         paymentIds:new FormData(form).getAll('payment'),archived:controls.namedItem('archived')?.checked ?? false,
-        portfolio:type==='investment'?value('portfolio').replace(/\s+/g,' '):''}
+        portfolio:type==='investment'?value('portfolio').replace(/\s+/g,' '):'',
+        updateEvery:type==='investment'?Number(value('updateEvery')):original?.updateEvery ?? 7}
     }
     if(kind==='adjustments') {
       const account=data.accounts.find(a=>a.id===target)
@@ -445,10 +448,14 @@ export function accountsScreen(read,save,app) {
     const worth=netWorth(data,totals), split=worth.investments.size>0
     $('#accountTotalLabel').textContent=split?'Net worth':'Total balance'
     $('#worthBreakdown').hidden=!split
-    $('#worthBreakdown').replaceChildren(...[['Cash',worth.cash],['Investments',worth.investments]].map(([label,map])=>{
-      const row=element('div'), values=element('span',[...map].sort(([a],[b])=>a.localeCompare(b)).map(([c,v])=>c+' '+(masked?'••••':formatMoney(v,c))).join(' · ') || '—')
-      row.append(element('span',label),values); return row
-    }))
+    // One row per currency, with cash and investments in aligned columns.
+    const codes=[...new Set([...worth.cash.keys(),...worth.investments.keys()])].sort()
+    const cell=(text,role='cell')=>{const el=element('span',text); el.setAttribute('role',role); return el}
+    const line=cells=>{const row=element('div'); row.setAttribute('role','row'); row.append(...cells); return row}
+    const amount=(map,c)=>map.has(c)?(masked?'••••':formatMoney(map.get(c),c)):'—'
+    $('#worthBreakdown').replaceChildren(
+      line([cell('Currency','columnheader'),cell('Cash','columnheader'),cell('Investments','columnheader')]),
+      ...codes.map(c=>line([cell(c,'rowheader'),cell(amount(worth.cash,c)),cell(amount(worth.investments,c))])))
     $('#newGoal').disabled=!activeAccounts(data).some(a=>!data.goals.some(g=>g.accountId===a.id))
     const list=(selector,items,empty)=>$(selector).replaceChildren(...(items.length?items:[element('p',empty)]))
     const due=new Set(valuationsDue(data,localDate()))
@@ -467,7 +474,7 @@ export function accountsScreen(read,save,app) {
     list('#accountList',rows.map(entry=>typeof entry==='string'?portfolioGroup(data,entry,groups.get(entry),row,totals):entry),
       data.accounts.length?'All accounts are archived.':'Add an account with its current balance to get started.')
     $('#valueReminder').hidden=!due.size
-    $('#valueReminder').textContent=(due.size===1?'1 investment needs':due.size+' investments need')+' a value update. Open it and tap Update value (every 7 days).'
+    $('#valueReminder').textContent=(due.size===1?'1 investment needs':due.size+' investments need')+' a value update. Open it and tap Update value.'
     const tab=document.querySelector('.tab[data-page=accounts]')
     tab.classList.toggle('has-alert',due.size>0)
     tab.setAttribute('aria-label',due.size?'Accounts, '+due.size+' value '+(due.size===1?'update':'updates')+' due':'Accounts')
