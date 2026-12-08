@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {amount,decimal,initial,localDate,validate} from '../src/lib/model.js'
-import {csv,importCSV,restore} from '../src/lib/files.js'
+import {added,csv,importCSV,restore} from '../src/lib/files.js'
 import {deliver} from '../src/ui/share.js'
 test('minor units preserve precision for zero, two and three digits',()=>{
   for(const [value,currency,n] of [['45','JPY',45],['1.03','USD',103],['0.001','KWD',1],['90071992547409.91','USD',Number.MAX_SAFE_INTEGER]]){
@@ -93,9 +93,11 @@ test('new currency defaults, date-only CSV imports, and invalid time rejection',
   const data=initial()
   assert.deepEqual(data.settings.enabled,['MYR','SGD'])
   assert.equal(data.settings.currency,'MYR')
-  const imported=importCSV(data,csv(fixture()))
+  // A version 1 CSV (expenses only, no time column) still imports.
+  const imported=importCSV(data,'\uFEFFdate,name,category,currency,amount,note\r\n2026-12-01,"\'=Lunch",Food,USD,12.50,"\'-note"\r\n')
   assert.ok(imported.settings.enabled.includes('USD'))
   assert.equal(imported.expenses[0].time,'')
+  assert.deepEqual([imported.expenses[0].name,imported.expenses[0].note,imported.expenses[0].amount],['=Lunch','-note',1250])
   imported.expenses[0].time='24:00'
   assert.throws(()=>validate(imported))
 })
@@ -180,7 +182,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,12)
+  assert.equal(upgraded.version,13)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const copy=importCSV(initial(),csv(upgraded))
   assert.equal(copy.expenses[0].claim,null)
@@ -249,7 +251,7 @@ test('v6 migrates without charging old expenses to a new account',()=>{
   delete old.expenses[0].accountId
   for(const key of ['accounts','goals','transfers']) delete old[key]
   const next=restore(JSON.stringify(old))
-  assert.equal(next.version,12)
+  assert.equal(next.version,13)
   assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
   assert.deepEqual(next.accounts,[])
 })
@@ -279,7 +281,7 @@ test('v7 migration preserves balances and deposits follow their receiving accoun
   old.accounts=['bank','savings'].map(id=>({version:1,id,name:id,currency:'USD',opening:0,paymentIds:[]}))
   old.goals.push({version:1,id:'trip',name:'Trip',accountId:'savings',target:10000})
   const data=restore(JSON.stringify(old))
-  assert.deepEqual(data,{...old,version:12,deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:3,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:''}))})
+  assert.deepEqual(data,{...old,version:13,recurring:[],deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:3,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:''}))})
   const spending=currencyTotals(data.expenses)
   const deposit={version:2,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000,time:''}
   data.deposits.push(deposit)
@@ -343,7 +345,7 @@ test('v8 migration types accounts, history runs balances, totals skip archived a
   old.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-11-30',amount:2000})
   old.transfers.push({version:1,id:'t',from:'bank',to:'save',amount:3000,date:'2026-12-01'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,12)
+  assert.equal(data.version,13)
   assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,received:3000,time:''}])
   assert.deepEqual(data.accounts.map(a=>[a.version,a.type,a.archived]),[[3,'bank',false],[3,'savings',false],[3,'bank',false]])
   assert.deepEqual(data.adjustments,[])
@@ -454,7 +456,7 @@ test('v10 accounts gain an empty portfolio, money formats with thousands, valuat
   const account=(id,type,currency,opening)=>({version:2,id,name:id,currency,opening,paymentIds:[],type,archived:false})
   old.accounts=[account('bank','bank','MYR',700000),account('voo','investment','USD',100000),account('tsla','investment','USD',50000),account('asw','investment','MYR',300000)]
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,12)
+  assert.equal(data.version,13)
   assert.deepEqual(data.accounts.map(a=>[a.version,a.portfolio]),[[3,''],[3,''],[3,''],[3,'']])
   data.accounts[1].portfolio=data.accounts[2].portfolio='US stocks'
   assert.deepEqual(restore(JSON.stringify(data)),data)
@@ -497,7 +499,7 @@ test('v11 money in, transfers and fixes gain an empty time, and same-day entries
   old.transfers.push({version:2,id:'t',from:'a',to:'b',amount:200,received:200,date:'2026-12-08'})
   old.adjustments.push({version:1,id:'x',accountId:'b',amount:10,date:'2026-12-08'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,12)
+  assert.equal(data.version,13)
   assert.deepEqual(data.deposits,[{...old.deposits[0],version:2,time:''}])
   assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,time:''}])
   assert.deepEqual(data.adjustments,[{...old.adjustments[0],version:2,time:''}])
@@ -512,4 +514,75 @@ test('v11 money in, transfers and fixes gain an empty time, and same-day entries
   const perf=investmentPerformance(data,'b')
   assert.deepEqual([perf.updated,perf.updatedTime],['2026-12-08','21:30'])
   assert.equal(balanceFix(data,'a',0,'2026-12-08','10:05').time,'10:05')
+})
+
+test('the Excel CSV holds every transaction with a type, round trips, and rejects unknown accounts whole',()=>{
+  const data=initial()
+  data.accounts=[['bank','Bank','MYR','bank'],['sgd','=SG','SGD','bank'],['fund','Fund','MYR','investment']].map(([id,name,currency,type])=>({version:3,id,name,currency,opening:0,paymentIds:[],type,archived:false,portfolio:''}))
+  data.expenses.push({version:5,accountId:'bank',paymentId:null,claim:null,time:'12:00',id:'e',name:'Lunch',currency:'MYR',amount:1250,date:'2026-12-02',categoryId:data.categories[0].id,note:''})
+  data.deposits.push({version:2,id:'d',accountId:'bank',source:'Salary',amount:500000,date:'2026-12-01',time:'09:00'})
+  data.transfers.push({version:3,id:'t',from:'bank',to:'sgd',amount:50000,received:14930,date:'2026-12-02',time:'08:30'})
+  data.adjustments.push({version:2,id:'x',accountId:'bank',amount:-75,date:'2026-12-03',time:''},{version:2,id:'v',accountId:'fund',amount:0,date:'2026-12-03',time:'10:00'})
+  const text=csv(data)
+  assert.deepEqual(text.split('\r\n').slice(0,6),[
+    '﻿"date","time","type","name","category","account","to account","currency","amount","received currency","received amount","note"',
+    '"2026-12-01","09:00","Money in","Salary","","Bank","","MYR","5000.00","","",""',
+    '"2026-12-02","08:30","Transfer","","","Bank","\'=SG","MYR","500.00","SGD","149.30",""',
+    '"2026-12-02","12:00","Expense","Lunch","Food & drink","Bank","","MYR","12.50","","",""',
+    '"2026-12-03","","Balance fix","","","Bank","","MYR","-0.75","","",""',
+    '"2026-12-03","10:00","Value update","","","Fund","","MYR","0.00","","",""'])
+  // Import into the same accounts with no entries, then export again: identical.
+  const empty={...structuredClone(data),expenses:[],deposits:[],transfers:[],adjustments:[]}
+  const imported=importCSV(empty,text)
+  assert.equal(csv(imported),text)
+  assert.equal(added(empty,imported),5)
+  assert.deepEqual([...balances(imported)],[...balances(data)])
+  // Missing accounts or a wrong currency reject the whole file.
+  assert.throws(()=>importCSV(initial(),text),/No account named Bank/)
+  assert.throws(()=>importCSV(empty,text.replace('"MYR","5000.00"','"SGD","5000.00"')),/holds MYR/)
+  assert.throws(()=>importCSV(empty,text.replace('"Money in"','"Gift"')),/Unknown type/)
+  assert.throws(()=>importCSV(empty,text+'"2026-12-04","","Money in","Pay","","","","MYR","1.00","","",""\r\n'),/need an account/)
+})
+
+import {dueItems,nextDate,ruleFrom,settle} from '../src/lib/recurring.js'
+test('recurring items: dates keep their day, due items need a confirm, rules validate and migrate from v12',()=>{
+  const rule=f=>({frequency:f,start:'2026-01-31'})
+  assert.deepEqual(['2026-01-31','2026-02-28','2026-03-31'].map(d=>nextDate(rule('monthly'),d)),['2026-02-28','2026-03-31','2026-04-30'])
+  assert.equal(nextDate(rule('monthly'),'2026-12-31'),'2027-01-31')
+  assert.equal(nextDate(rule('weekly'),'2026-12-29'),'2027-01-05')
+  assert.equal(nextDate({frequency:'yearly',start:'2028-02-29'},'2028-02-29'),'2029-02-28')
+  assert.equal(nextDate({frequency:'yearly',start:'2028-02-29'},'2031-02-28'),'2032-02-29')
+  const old=initial(); old.version=12
+  delete old.recurring
+  const data=restore(JSON.stringify(old))
+  assert.equal(data.version,13); assert.deepEqual(data.recurring,[])
+  data.accounts.push({version:3,id:'bank',name:'Bank',currency:'MYR',opening:0,paymentIds:[],type:'bank',archived:false,portfolio:''},{version:3,id:'cash',name:'Cash',currency:'MYR',opening:0,paymentIds:[],type:'cash',archived:false,portfolio:''})
+  const rent={version:5,accountId:'bank',paymentId:null,claim:{mode:'full',expected:120000,received:null},time:'09:00',id:'e',name:'Rent',currency:'MYR',amount:120000,date:'2026-10-31',categoryId:data.categories[3].id,note:''}
+  data.expenses.push(rent)
+  const r=ruleFrom('expense',rent,'monthly')
+  assert.deepEqual([r.next,r.time,r.entry.name,'claim' in r.entry,'id' in r.entry],['2026-11-30','09:00','Rent',false,false])
+  data.recurring.push(r)
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  assert.ok(accountInUse({...data,expenses:[]},'bank'))
+  // Due on 30 Nov and 31 Dec; nothing is added until confirmed.
+  assert.deepEqual(dueItems(data,'2026-12-31').map(i=>i.date),['2026-11-30','2026-12-31'])
+  assert.deepEqual(dueItems({...data,recurring:[{...r,paused:true}]},'2026-12-31'),[])
+  assert.equal(data.expenses.length,1)
+  settle(data,r.id,'2026-11-30',true,125000)
+  assert.deepEqual(data.expenses.map(e=>[e.date,e.amount,e.claim]).slice(1),[['2026-11-30',125000,null]])
+  assert.equal(r.entry.amount,120000)
+  settle(data,r.id,'2026-12-31',false)
+  assert.equal(data.expenses.length,2); assert.equal(r.next,'2027-01-31')
+  assert.throws(()=>settle(data,r.id,'2026-12-31',true),/already handled/)
+  validate(data)
+  // Transfers repeat too; the amount received follows the amount sent within one currency.
+  const t={version:3,id:'t',from:'bank',to:'cash',amount:5000,received:5000,date:'2026-12-01',time:''}
+  data.transfers.push(t); const tr=ruleFrom('transfer',t,'weekly'); data.recurring.push(tr)
+  settle(data,tr.id,'2026-12-08',true,6000)
+  assert.deepEqual([data.transfers[1].amount,data.transfers[1].received],[6000,6000])
+  validate(data)
+  // A rule must point at real records and keep its next date after its start.
+  for(const bad of [{frequency:'daily'},{next:'2026-10-01'},{paused:'no'},{entry:{...r.entry,categoryId:'gone'}},{entry:{...r.entry,id:'x'}}]) {
+    assert.throws(()=>validate({...data,recurring:[{...r,...bad}]}))
+  }
 })

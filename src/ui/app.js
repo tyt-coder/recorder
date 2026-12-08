@@ -2,7 +2,9 @@ import {accountsScreen,kindSwitch,rateText} from './accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
-import {csv,importCSV,restore} from '../lib/files.js'
+import {added,csv,importCSV,restore} from '../lib/files.js'
+import {ruleFrom} from '../lib/recurring.js'
+import {recurringUI} from './recurring.js'
 import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 const $ = selector=>document.querySelector(selector)
@@ -63,6 +65,7 @@ for(const button of $('#typeFilter').children) on(button,'click',()=>{
 })
 function addExpense() {resetEntry(); editor.showModal()}
 const accountScreen=accountsScreen(()=>state,change=>save(change),{addExpense,editExpense:e=>editExpense(e),toggleHidden:()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden})})
+const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message))
 function accountOptions(preferred=f.account.value) {
   // Archived accounts are hidden, except the one an edited expense already uses.
   const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId))
@@ -89,6 +92,7 @@ function resetEntry() {
   $('#saveExpense').textContent='Save expense'
   $('#deleteInEditor').hidden=true
   $('#editorTitle').textContent='Add expense'
+  $('#repeatField').hidden=false
   kindSwitch($('#editorKinds'),state,'expense',kind=>{editor.close(); accountScreen.open(kind+'s')})
   form.querySelector('details').open=false
   showCategoryField()
@@ -107,6 +111,7 @@ function editExpense(e) {
   $('#saveExpense').textContent='Save changes'
   $('#deleteInEditor').hidden=false
   $('#editorTitle').textContent='Edit expense'
+  $('#repeatField').hidden=true
   $('#editorKinds').hidden=true
   editor.showModal()
 }
@@ -307,8 +312,9 @@ function render() {
   $('#enableCurrency').hidden=!available.length
   const lastBackup=state.settings.lastBackup
   $('#lastBackup').textContent=lastBackup==='unknown'?'Unknown — no JSON backup recorded by this version':lastBackup===null?'No backup yet':new Date(lastBackup).toLocaleString()
-  $('#reminder').hidden=Date.now()-(typeof lastBackup==='number'?lastBackup:state.settings.created)<30*86400000
+  $('#reminder').hidden=Date.now()-(typeof lastBackup==='number'?lastBackup:state.settings.created)<7*86400000
   renderSettingsSummary()
+  recurring.renderDue(); recurring.renderList()
   renderRecords()
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
@@ -622,7 +628,10 @@ function categoryRow(c) {
     })
   })
   on(del,'click',async()=>{
-    const unused=data=>check(!data.expenses.some(e=>e.categoryId===c.id),'This category is in use. Edit those expenses before deleting it.')
+    const unused=data=>{
+      check(!data.expenses.some(e=>e.categoryId===c.id),'This category is in use. Edit those expenses before deleting it.')
+      check(!data.recurring.some(r=>r.entry.categoryId===c.id),'A recurring item uses this category. Delete it in Settings › Recurring first.')
+    }
     unused(state)
     if(!confirm('Delete '+c.name+'?')) return
     await save(data=>{unused(data); data.categories=data.categories.filter(item=>item.id!==c.id)})
@@ -690,7 +699,11 @@ on(form,'submit',async()=>{
   if(original && !claiming && !confirm('Save changes to '+original.name+'?')) return
   await save(data=>{
     if(chosen) data.categories.push(chosen)
-    if(!original) {data.expenses.push(record); return}
+    if(!original) {
+      data.expenses.push(record)
+      if(values.repeat) data.recurring.push(ruleFrom('expense',record,values.repeat))
+      return
+    }
     const index=data.expenses.findIndex(e=>e.id===original.id)
     check(JSON.stringify(data.expenses[index])===JSON.stringify(original),'Expense changed or was deleted. Reopen it to edit.')
     data.expenses[index]=record
@@ -698,7 +711,7 @@ on(form,'submit',async()=>{
   editor.close(); openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
   resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
-  notice(original?'Changes saved.':'Expense saved.')
+  notice(original?'Changes saved.':values.repeat?'Expense saved. It repeats '+values.repeat+'.':'Expense saved.')
 })
 on($('#addCat'),'submit',async e=>{
   const fields=e.target.elements
@@ -734,7 +747,7 @@ on($('#importFile'),'change',async e=>{
     await save(()=>backup); resetEntry()
   } else {
     const preview=importCSV(state,text)
-    if(!confirm('Append '+(preview.expenses.length-state.expenses.length)+' expenses? Importing twice creates duplicates.')) return
+    if(!confirm('Append '+added(state,preview)+' entries? Importing twice creates duplicates.')) return
     await save(data=>importCSV(data,text))
   }
   notice('Import complete.')
@@ -755,4 +768,5 @@ window.addEventListener('focus',async()=>{
   if(!state) return
   const latest=await update(data=>data)
   if(JSON.stringify(latest)!==JSON.stringify(state)) {state=latest; render()}
+  else recurring.renderDue()
 })

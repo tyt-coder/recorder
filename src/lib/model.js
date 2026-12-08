@@ -1,4 +1,5 @@
 import {validateAccounts} from './accounts.js'
+import {validateRecurring} from './recurring.js'
 export const currencies = Intl.supportedValuesOf('currency')
 export const id = () => crypto.randomUUID()
 export const localDate = (d = new Date()) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
@@ -43,18 +44,23 @@ function customPaymentColor(index) {
 }
 const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map(paymentType)
 export function initial() {
-  return {version:12,deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+  return {version:13,recurring:[],deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
     settings:{version:5,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
 }
 export function migrate(data) {
   if (retiredThemes.has(data?.settings?.theme)) {
     data = {...data,settings:{...data.settings,theme:appearance.theme}}
   }
+  if (data?.version === 12) {
+    validateVersion(data,12)
+    // Recurring items start empty.
+    return validate({...data,version:13,recurring:[]})
+  }
   if (data?.version === 11) {
     validateVersion(data,11)
     // Money in, transfers and balance fixes gain a time like expenses; '' means unknown.
     const timed=(list,version)=>list.map(r=>({...r,version,time:''}))
-    return validate({...data,version:12,deposits:timed(data.deposits,2),transfers:timed(data.transfers,3),adjustments:timed(data.adjustments,2)})
+    return migrate({...data,version:12,deposits:timed(data.deposits,2),transfers:timed(data.transfers,3),adjustments:timed(data.adjustments,2)})
   }
   if (data?.version === 10) {
     validateVersion(data,10)
@@ -108,7 +114,7 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,12)
+export const validate = data => validateVersion(data,13)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
@@ -154,5 +160,6 @@ function validateVersion(data,version) {
     digits(e.currency); ids.add(e.id)
   }
   if(version>=7) validateAccounts(data)
+  if(version>=13) validateRecurring(data,probe=>validateVersion(probe,version))
   return data
 }

@@ -1,4 +1,5 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
+import {frequencies,ruleFrom} from '../lib/recurring.js'
 import {accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,formatMoney,investmentPerformance,monthFlow,netWorth,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
@@ -24,6 +25,10 @@ function when(record) {
   $('#accountFields').append(row)
   field('Date','date',record?.date ?? localDate(),null,'date',row)
   field('Time','time',record?record.time ?? '':clock(),null,'time',row).required=false
+}
+// New money in and transfers can repeat; existing ones are changed in Settings › Recurring.
+function repeatField(record) {
+  if(!record) field('Repeat','repeat','',[['','Never'],...Object.entries(frequencies)]).required=false
 }
 // Two fields side by side, like "Paid with" and "From account" in the expense form.
 function pair() {
@@ -207,6 +212,7 @@ export function accountsScreen(read,save,app) {
       const sync=()=>code.textContent=currencyOf(data,account.value)
       sync(); account.onchange=sync
       when(record)
+      repeatField(record)
     } else if(key==='goals') {
       field('Goal name','label',record?.name)
       const code=moneyField('Target amount','target',record?decimal(record.target,currencyOf(data,record.accountId)):'','')
@@ -247,6 +253,7 @@ export function accountsScreen(read,save,app) {
       from.onchange=destinations; to.onchange=showRate
       controls.namedItem('amount').oninput=controls.namedItem('received').oninput=showRate
       when(record)
+      repeatField(record)
     }
     dialog.showModal()
   }
@@ -283,9 +290,10 @@ export function accountsScreen(read,save,app) {
     const received=destination.currency===account.currency?sent:amount(value('received'),destination.currency)
     return {...base,version:3,from:accountId,to:destination.id,amount:sent,received,date:value('date'),time:value('time')}
   }
-  async function store(key,prior,next) {
+  async function store(key,prior,next,rule=null) {
     const remove=next===null
     await save(data=>{
+      if(rule) data.recurring.push(rule)
       const list=data[key], index=prior?list.findIndex(r=>r.id===prior.id):-1
       if(prior) check(JSON.stringify(list[index])===JSON.stringify(prior),'This record changed. Reopen it to continue.')
       if(key==='accounts' && prior && (remove || next.currency!==prior.currency)) check(!accountInUse(data,prior.id),
@@ -298,7 +306,8 @@ export function accountsScreen(read,save,app) {
   async function submit(remove) {
     try {
       if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titleOf(kind)+'?')) return
-      await store(kind,original,remove?null:build(read()))
+      const next=remove?null:build(read()), repeat=!original && controls.namedItem('repeat')?.value
+      await store(kind,original,next,repeat?ruleFrom(kind.slice(0,-1),next,repeat):null)
       dialog.close()
     } catch(error) {$('#accountError').textContent=error.message}
   }

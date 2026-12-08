@@ -117,7 +117,8 @@ export function balanceFix(data,accountId,target,date,time='') {
 export function accountInUse(data,accountId) {
   return data.expenses.some(e=>e.accountId===accountId) || data.deposits.some(d=>d.accountId===accountId) ||
     data.adjustments.some(a=>a.accountId===accountId) || data.goals.some(g=>g.accountId===accountId) ||
-    data.transfers.some(t=>t.from===accountId || t.to===accountId)
+    data.transfers.some(t=>t.from===accountId || t.to===accountId) ||
+    (data.recurring ?? []).some(r=>[r.entry.accountId,r.entry.from,r.entry.to].includes(accountId))
 }
 // Exchange rate implied by a transfer: units of `to` currency per one unit of `from` currency.
 // Derived from the two amounts the user entered; never stored or fetched.

@@ -4,14 +4,26 @@
 Personal money manager for iPhone, built as an installable PWA (no native code, no Mac).
 Single user, offline-first, all data stays on the device. Edit the defaults below to match your choices.
 
-## Features (version 1, nothing else unless asked)
-1. Record an expense: name, amount, currency, category, date, optional note.
-2. Pick a category from a list, or create a new one while adding an expense.
-3. Manage categories: add, rename, delete (deleting a category in use needs a replacement or is blocked).
-4. Choose the currency per expense. The default currency is a setting and can be changed.
-5. Export all records to Excel.
-Out of scope for now: budgets, charts, income, recurring items, automatic currency conversion or rate lookups, sync.
-(Transfers between accounts in different currencies store the two amounts the user enters; the rate is derived from them.)
+## Features (what exists now; nothing else unless asked)
+1. Expenses: name, amount, currency, category, date, time, optional note, payment type, optional
+   source account, optional claim (full or partial reimbursement).
+2. Categories: pick, create while adding, rename, set an emoji, delete (blocked while in use).
+3. Currencies: chosen per entry; a default currency setting; a list of enabled currencies.
+4. Payment types with colours and a default.
+5. Ledger: expenses, money in and transfers in one list, with type chips, month or custom range,
+   search, and grouping by date, category or payment type. Totals per currency.
+6. Accounts: types (bank, cash, e-wallet, savings, credit, investment), opening balance (may be
+   negative), history with running balance, Fix balance, archive, reorder, totals with a hide toggle.
+7. Money in and transfers between accounts, with date and time. Transfers between currencies
+   store the two amounts the user enters; the rate is derived from them.
+8. Investments: opening balance is the amount invested, then value updates; gain and percentage,
+   portfolios, net worth per currency, and a reminder after 7 days without an update.
+9. Savings goals linked to an account.
+10. Recurring expenses, money in and transfers (weekly, monthly, yearly). Due items appear in the
+    Ledger and are only added when the user confirms; they are edited in Settings › Recurring.
+11. Analytics of spending by category or payment type for the Ledger's period.
+12. Themes, backup (JSON), Excel CSV export, import and restore, a version history in Settings.
+Out of scope for now: budgets, automatic currency conversion or rate lookups, sync, bank links.
 
 ## Stack (defaults, change if you prefer)
 - Plain HTML, CSS and JavaScript (ES modules). No framework, no bundler, no build step.
@@ -35,8 +47,11 @@ Out of scope for now: budgets, charts, income, recurring items, automatic curren
   Minor-unit digits depend on the currency (JPY has 0, USD 2, KWD 3): derive them from
   `Intl.NumberFormat` and never hard-code 100. Format only for display.
 - Never add amounts of different currencies together. Totals are shown per currency.
-- Excel export, version 1: a CSV file with UTF-8 BOM that opens correctly in Excel (one row per
-  expense, columns: date, name, category, currency, amount as a decimal, note). A real .xlsx
+- Excel export, version 2: a CSV file with UTF-8 BOM that opens correctly in Excel, one row per
+  transaction, oldest first, columns: date, time, type (Expense, Money in, Transfer, Balance fix,
+  Value update), name, category, account, to account, currency, amount as a decimal (negative for a
+  lowering fix), received currency, received amount, note. Import also accepts version 1 files
+  (date, name, category, currency, amount, note) as expenses. A real .xlsx
   may come later; if it needs a library, vendor it into `vendor/` and ask first.
 - On iPhone, deliver the file with the Web Share API (`navigator.share` with a file) and fall
   back to a download link. Test both paths.
@@ -45,7 +60,7 @@ Out of scope for now: budgets, charts, income, recurring items, automatic curren
 - Never delete or overwrite user data without an explicit confirmation in the UI.
 - Export and import (JSON for full backup, CSV for transactions) must always work and be tested.
   Import validates input and never partially applies a bad file.
-- Call `navigator.storage.persist()` on first run. Show a backup reminder after 30 days without an export.
+- Call `navigator.storage.persist()` on first run. Show a backup reminder after 7 days without a JSON backup.
 
 ## PWA and iOS rules
 - Cache name is versioned. A new release must clear old caches in the `activate` handler.
