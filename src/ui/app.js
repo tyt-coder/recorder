@@ -7,7 +7,7 @@ import {ruleFrom} from '../lib/recurring.js'
 import {recurringUI} from './recurring.js'
 import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
-import {hapticsOn,setHaptics,tick} from './haptics.js'
+import {hapticsOn,setHaptics,tick,tickOnSwipe} from './haptics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 const editor=$('#editor')
@@ -180,10 +180,12 @@ function draggableSheet(sheet) {
     const dy=event.clientY-drag.y
     const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
     // Dismissing slides on from where the finger let go.
-    if(dismiss) {tick(); drag=null; sheet.close()}
+    if(dismiss) {if(event.pointerType!=='touch') tick(); drag=null; sheet.close()}
     else resetDrag()
   })
   head.addEventListener('lostpointercapture',()=>{if(drag) resetDrag()})
+  // Same rule as pointerup above: far enough down, and more down than sideways.
+  tickOnSwipe(head,(dx,dy)=>dy>=72 && dy>Math.abs(dx))
 }
 for(const sheet of document.querySelectorAll('.sheet')) {animatedSheet(sheet); draggableSheet(sheet)}
 on($('#cancelEdit'),'click',()=>editor.close())
@@ -299,6 +301,7 @@ function renderPayments() {
     on(apply,'click',async()=>{
       const name=input.value.trim(), chosen=color.value
       if(name===p.name && chosen===p.color) return
+      tick()
       if(!confirm('Save changes to '+p.name+'?')) return
       await save(data=>{const item=data.paymentTypes.find(type=>type.id===p.id)
         check(item,'Payment type no longer exists.'); item.name=name; item.color=chosen})
@@ -308,6 +311,7 @@ function renderPayments() {
 }
 on($('#addPayment'),'submit',async e=>{
   const input=e.target.elements.name
+  tick()
   await save(data=>{data.paymentTypes.push(paymentType(input.value,data.paymentTypes.length))})
   input.value=''
 })
@@ -518,7 +522,7 @@ function swipeRow(face,edit,remove) {
     start=null
     if(Math.abs(dx)<36 || Math.abs(dx)<=Math.abs(dy)) return
     swiped=true
-    if(dx<0 && !row.classList.contains('revealed')) tick()
+    if(dx<0 && !row.classList.contains('revealed') && event.pointerType!=='touch') tick()
     revealDelete(row,dx<0)
   })
   on(face,'click',event=>{
@@ -527,6 +531,10 @@ function swipeRow(face,edit,remove) {
     else {revealDelete(row,false); edit()}
   })
   on(del,'click',remove)
+  // A left swipe that reveals Delete, as in pointerup above; the row's state is read as the swipe starts.
+  const reveal=(dx,dy,wasRevealed)=>!wasRevealed && dx<=-36 && Math.abs(dx)>Math.abs(dy)
+  reveal.start=()=>row.classList.contains('revealed')
+  tickOnSwipe(face,reveal)
   row.append(del,face); return row
 }
 $('#chartGroup').addEventListener('change',renderRecords)
@@ -634,6 +642,7 @@ on(rangeForm,'submit',()=>{
       }
       range={kind:'custom',start:fields.from.value,end:fields.through.value}; break
   }
+  tick()
   $('#rangeDialog').close(); renderRecords()
 })
 $('#filterScope').addEventListener('change',renderRecords)
@@ -655,6 +664,7 @@ function categoryRow(c) {
   emoji.placeholder='🏷️'; emoji.maxLength=64
   row.append(input,emoji,saveButton,del)
   on(saveButton,'click',async()=>{
+    tick()
     if(!confirm('Save changes to '+c.name+'?')) return
     await save(data=>{
       const target=data.categories.find(item=>item.id===c.id)
@@ -711,6 +721,7 @@ async function refreshStorageInfo() {
   $('#storageInfo').textContent=usage+' · Persistent storage '+status
 }
 for(const btn of document.querySelectorAll('.tab')) on(btn,'click',()=>{
+  if(!btn.hasAttribute('aria-current')) tick()
   for(const tab of document.querySelectorAll('.tab')){
     const active=tab===btn
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')
@@ -722,6 +733,7 @@ $('#hapticsToggle').checked=hapticsOn()
 $('#hapticsToggle').addEventListener('change',e=>setHaptics(e.target.checked))
 on($('#enableCurrency'),'submit',async e=>{
   const code=e.target.elements.code.value
+  tick()
   await save(data=>{if(!data.settings.enabled.includes(code)) data.settings.enabled.push(code)})
 })
 
@@ -755,6 +767,7 @@ on(form,'submit',async()=>{
 })
 on($('#addCat'),'submit',async e=>{
   const fields=e.target.elements
+  tick()
   await save(data=>{data.categories.push(category(fields.name.value,fields.emoji.value))})
   e.target.reset()
 })

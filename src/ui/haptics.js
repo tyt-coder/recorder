@@ -5,6 +5,21 @@
 const key='recorder-haptics'
 export const hapticsOn=()=>localStorage.getItem(key)!=='off'
 export function setHaptics(on) {localStorage.setItem(key,on?'on':'off')}
+// iOS does not count a pointerup after a drag as a tap, but may allow the tick on touchend.
+// `ticks(dx,dy)` decides from the finger's travel whether this swipe should tick. Mouse and pen
+// swipes tick from the caller's pointerup handler instead.
+export function tickOnSwipe(el,ticks) {
+  let start=null
+  el.addEventListener('touchstart',event=>{
+    const t=event.touches[0]
+    start=event.touches.length===1?{x:t.clientX,y:t.clientY,state:ticks.start?.()}:null
+  },{passive:true})
+  el.addEventListener('touchend',event=>{
+    const t=event.changedTouches[0]
+    if(start && ticks(t.clientX-start.x,t.clientY-start.y,start.state)) tick()
+    start=null
+  },{passive:true})
+}
 export function tick() {
   if(!hapticsOn()) return
   // A fresh switch in <head> is never rendered, so it is unaffected by open modal sheets.
