@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [69,"2026-12-08","Swiping left now moves the row to show Claimed and Delete; roomier swipe buttons"],
   [68,"2026-12-08","Sliding highlights on the tab bar, the entry type switch and the Ledger chips; pages slide in from the side"],
   [67,"2026-12-08","Swipe right to duplicate an entry; swipe left to mark a claim received or delete, with redesigned swipe actions"],
   [66,"2026-12-08","Swipe haptics removed: iPhone only allows ticks on taps"],

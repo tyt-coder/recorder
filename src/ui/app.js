@@ -529,7 +529,7 @@ function swipeRow(face,edit,{leading=[],trailing=[]}) {
   row.className='record-item'; lead.className='swipe-actions leading'; trail.className='swipe-actions trailing'
   lead.append(...leading); trail.append(...trailing)
   // Tiles of 72px with 4px gaps and 4px padding around them.
-  const width=panel=>panel.childElementCount*76+4
+  const width=panel=>panel.childElementCount*90+6
   row.style.setProperty('--lead-w',width(lead)+'px'); row.style.setProperty('--trail-w',width(trail)+'px')
   const place=x=>{row.style.setProperty('--x',x+'px'); lead.inert=x<=0; trail.inert=x>=0}
   let start=null, offset=0, swiped=false
