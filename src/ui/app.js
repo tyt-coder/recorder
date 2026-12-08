@@ -1,4 +1,5 @@
 import {accountsScreen,kindSwitch,rateText} from './accounts.js'
+import {formatMoney} from '../lib/accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
@@ -755,17 +756,32 @@ function renderPicks(groupName,groupColor,spanLabel) {
     pick.span?chip(spanLabel,()=>{pick={...pick,span:null}}):null].filter(Boolean))
 }
 // Daily average, number of expenses and the largest one, for the period so far.
+// Per day and the count side by side; the largest expense gets a full row, since its name can be long.
+// Tap it to edit that expense.
 function renderStats(stats,code,hide,spanLabel) {
-  const money=value=>hide?'••••':decimal(value,code)
+  const money=value=>hide?'••••':formatMoney(value,code)
   const tile=(label,value,detail)=>{
     const box=node('div'); box.className='stat-tile'
-    box.append(node('small',label),node('strong',value)); if(detail) box.append(node('span',detail))
+    const figure=node('strong',value); figure.classList.toggle('long',value.length>9)
+    box.append(node('small',label),figure); if(detail) box.append(node('span',detail))
     return box
   }
-  $('#analyticsStats').replaceChildren(
-    tile('Per day',money(stats.dailyAverage),'over '+stats.days+(stats.days===1?' day':' days')),
-    tile('Expenses',String(stats.count),spanLabel?'on '+spanLabel:'this period'),
-    tile('Largest',stats.largest?money(BigInt(netExpense(stats.largest))):'—',stats.largest?.name ?? ''))
+  const tiles=[
+    tile('Per day',money(stats.dailyAverage),code+' · over '+stats.days+(stats.days===1?' day':' days')),
+    tile('Expenses',String(stats.count),spanLabel?'on '+spanLabel:'this period')]
+  const e=stats.largest
+  if(e) {
+    const largest=node('button'), text=node('span')
+    largest.type='button'; largest.className='stat-tile largest'
+    largest.setAttribute('aria-label','Largest expense: '+e.name+(hide?'':', '+code+' '+formatMoney(BigInt(netExpense(e)),code))+'. Edit it')
+    text.append(node('small','Largest'),node('span',e.name),node('small',shortDate.format(new Date(e.date+'T00:00:00Z'))))
+    const figure=money(BigInt(netExpense(e))), amount=node('strong',figure); amount.append(node('small',code))
+    amount.classList.toggle('long',figure.length>9)
+    largest.append(text,amount)
+    largest.addEventListener('click',()=>editExpense(e))
+    tiles.push(largest)
+  }
+  $('#analyticsStats').replaceChildren(...tiles)
 }
 // Bars for each day (or month, for long ranges); days still to come are faint.
 const shortDate=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',timeZone:'UTC'})
