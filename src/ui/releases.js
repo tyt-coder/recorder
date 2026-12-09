@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [83,"2026-12-09","Motion that feels like iOS: no bounce, instant tab switches, iOS-style sheets, and buttons and rows that highlight while pressed"],
   [82,"2026-12-09","Analytics stays still at the top of the page too: the filter chips row and the Largest tile keep their place, with a hint when nothing is picked"],
   [81,"2026-12-09","The Excel CSV now includes each expense's payment type and claim, and imports them back"],
   [80,"2026-12-09","Analytics stays still when you tap a slice, row, day bar or filter chip, instead of jumping up and down"],

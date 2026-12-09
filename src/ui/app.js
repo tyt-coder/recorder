@@ -141,7 +141,7 @@ function animatedSheet(sheet) {
   sheet.close=(...args)=>{
     if(!sheet.open || finish) return
     if(reducedMotion.matches) return close(...args)
-    const timeout=setTimeout(()=>finish?.(),400)
+    const timeout=setTimeout(()=>finish?.(),600)
     finish=()=>{
       clearTimeout(timeout); sheet.removeEventListener('animationend',onEnd); finish=null
       sheet.classList.remove('closing'); sheet.style.removeProperty('transform'); close(...args)
@@ -168,7 +168,7 @@ function draggableSheet(sheet) {
     if(!sheet.style.transform || sheet.classList.contains('closing')) return
     sheet.classList.add('settling')
     sheet.style.removeProperty('transform')
-    setTimeout(()=>sheet.classList.remove('settling'),260)
+    setTimeout(()=>sheet.classList.remove('settling'),400)
   }
   head.addEventListener('pointerdown',event=>{
     if(!event.isPrimary || event.button!==0 || event.target.closest('button')) return
@@ -998,13 +998,9 @@ for(const btn of tabs) on(btn,'click',()=>{
     $('#'+tab.dataset.page).hidden=!active
   }
   glide($('.bottom-nav'))
-  const page=$('#'+btn.dataset.page)
-  page.classList.remove('page-in','from-left','from-right'); page.offsetWidth
-  page.classList.add('page-in',tabs.indexOf(btn)>tabs.indexOf(current)?'from-right':'from-left')
 })
-for(const page of document.querySelectorAll('main > section')) page.addEventListener('animationend',event=>{
-  if(event.target===page) page.classList.remove('page-in','from-left','from-right')
-})
+// Safari on iPhone only shows :active (the press dimming) when the page listens for touches.
+document.addEventListener('touchstart',()=>{},{passive:true})
 // Haptics are a device preference, kept outside the ledger. Toggling the switch itself ticks.
 $('#hapticsToggle').checked=hapticsOn()
 $('#hapticsToggle').addEventListener('change',e=>setHaptics(e.target.checked))
