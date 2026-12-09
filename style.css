@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .day-group summary {display:flex;align-items:center;gap:10px;min-height:60px;padding:12px 14px;list-style:none;background:transparent;color:#303030}
 .day-group summary::-webkit-details-marker {display:none}
 .day-group summary::before {content:'›';color:#666;font-size:22px}
-.day-group[open]>summary::before {transform:rotate(90deg)}
+.day-group[open]:not(.closing)>summary::before {transform:rotate(90deg)}
 .day-amounts {margin-left:auto;text-align:right;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .day-amounts b {display:block;color:inherit}
 .day-group summary:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
@@ -178,7 +178,7 @@ h3,b,strong {font-weight:700}
 #categorySummary summary {grid-template-columns:12px minmax(0,1fr) auto 12px;list-style:none}
 #categorySummary summary::-webkit-details-marker{display:none}
 #categorySummary summary::after{content:"›";color:var(--muted)}
-#categorySummary details[open]>summary::after{transform:rotate(90deg)}
+#categorySummary details[open]:not(.closing)>summary::after{transform:rotate(90deg)}
 .analytics-purchase{display:flex;justify-content:space-between;gap:10px;padding:6px 0 6px 24px;font-size:14px;border-top:1px solid var(--wash)}
 #chartComparison{margin-top:4px;text-align:center}
 
@@ -486,13 +486,12 @@ main>section>h1 {display:none}
 .edit-row > summary {display:grid;grid-template-columns:28px minmax(0,1fr) auto 12px;align-items:center;gap:10px;min-height:52px;padding:8px 14px;list-style:none;cursor:pointer}
 .edit-row > summary::-webkit-details-marker {display:none}
 .edit-row > summary::after {content:"›";color:var(--muted);font-size:22px;line-height:1;transition:transform var(--t-move) var(--ease)}
-.edit-row[open] > summary::after {transform:rotate(90deg)}
+.edit-row[open]:not(.closing) > summary::after {transform:rotate(90deg)}
 .edit-row > summary > span:nth-child(2) {display:grid;min-width:0}
 .edit-row > summary small {font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .edit-row .row-mark {font-size:18px;text-align:center}
 .edit-row .row-dot {width:14px;height:14px;margin:auto;border-radius:50%;background:var(--dot)}
 .edit-row form {display:grid;gap:12px;padding:4px 14px 14px}
-.edit-row[open] form {animation:fields-in var(--t-fade) var(--ease-fade)}
 .edit-buttons {display:flex;justify-content:space-between;gap:8px}
 .edit-buttons button {min-width:96px}
 .add-form {display:grid;gap:12px}
@@ -640,3 +639,13 @@ button,.file-button,summary {transition:opacity var(--t-fade) var(--ease-fade),f
 :is(.record-item:not(.dragging,.open) > .record-face,.settings-row,.account-row,.edit-row > summary,.analytics-purchase):active {background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent)) !important;transition:none}
 .swipe-action:active {filter:brightness(.85);transition:none}
 @media(prefers-reduced-motion:reduce) {button,.file-button,summary {transition:none}}
+
+/* Chevrons turn as a section opens or closes (disclosure.js glides the height). */
+.day-group > summary::before,#categorySummary summary::after {transition:transform var(--t-move) var(--ease)}
+@media(prefers-reduced-motion:reduce) {.day-group > summary::before,#categorySummary summary::after,.edit-row > summary::after {transition:none}}
+/* Sections that showed the browser's triangle get the app's chevron, which turns the same way. */
+:is(.expense-options,#accounts) > details:not(.portfolio) > summary,#archivedAccounts > summary {list-style:none;display:flex;align-items:center;gap:8px}
+:is(.expense-options,#accounts) > details:not(.portfolio) > summary::-webkit-details-marker,#archivedAccounts > summary::-webkit-details-marker {display:none}
+.expense-options > details > summary::before,#archivedAccounts > summary::before {content:"›";display:inline-block;width:12px;text-align:center;font-size:20px;line-height:1;color:var(--muted);transition:transform var(--t-move) var(--ease)}
+.expense-options > details[open]:not(.closing) > summary::before,#archivedAccounts[open]:not(.closing) > summary::before {transform:rotate(90deg)}
+@media(prefers-reduced-motion:reduce) {.expense-options > details > summary::before,#archivedAccounts > summary::before {transition:none}}
