@@ -15,12 +15,13 @@ function highlight(container) {
   return el
 }
 // The selected button's look, read with the group's own styles switched off for a moment.
+// Transitions are paused while reading, or a colour fade would be read at its transparent start.
 function look(container,button) {
-  container.classList.remove('glides')
+  container.classList.add('measuring'); container.classList.remove('glides')
   const s=getComputedStyle(button)
   const value={background:s.backgroundColor,radius:s.borderRadius,shadow:s.boxShadow,
     border:s.borderTopStyle==='none'?'0 solid transparent':s.borderTopWidth+' '+s.borderTopStyle+' '+s.borderTopColor}
-  container.classList.add('glides')
+  container.classList.add('glides'); container.classList.remove('measuring')
   return value
 }
 // Moves the highlight onto `button`, looking like the selected button.
