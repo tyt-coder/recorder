@@ -242,7 +242,7 @@ iOS protects it with your passcode and Face ID. **If you delete the app from the
 | Export | Contains | Use it for |
 |---|---|---|
 | **Export JSON backup** | Everything: expenses, money in, transfers, accounts, balance fixes, goals, categories, payment types and settings | Restoring the app exactly, or moving to a new phone |
-| **Export Excel CSV** | Every transaction, one row each, oldest first: date, time, type (*Expense*, *Money in*, *Transfer*, *Balance fix* or *Value update*), name, category, account, to account, currency, amount, received currency, received amount, note | Opening in Excel or Numbers |
+| **Export Excel CSV** | Every transaction, one row each, oldest first: date, time, type (*Expense*, *Money in*, *Transfer*, *Balance fix* or *Value update*), name, category, payment type, account, to account, currency, amount, received currency, received amount, note, claim (*Full* or *Partial*), claim amount, claim received. The amount is the full price; a claim's received amount is what came back. | Opening in Excel or Numbers |
 
 On iPhone, the share sheet opens: choose **Save to Files** and pick **iCloud Drive**. Backup files include the date in their name.
 The Backup & data row shows when you last backed up, and a reminder appears after 7 days without a JSON backup.
@@ -258,9 +258,9 @@ Backup files aren't password-protected. Anyone who opens one can read it, so sto
 ### Importing and restoring
 In **Backup & data → Import CSV or restore JSON**:
 - **A `.json` backup** replaces everything in the app with the backup, after you confirm.
-- **A `.csv` file** with the columns above adds its entries to your existing ones. Categories and currencies that don't exist yet are created. Accounts are matched by name and must already exist, in the same currency. Importing the same file twice creates duplicates.
-  CSV files from older versions (date, name, category, currency, amount, note) still import as expenses.
-  Recurring items, claims, payment types and goals aren't in the CSV: use the JSON backup to keep everything.
+- **A `.csv` file** with the columns above adds its entries to your existing ones. Categories, payment types and currencies that don't exist yet are created (a new payment type gets the next colour). Accounts are matched by name and must already exist, in the same currency. Importing the same file twice creates duplicates.
+  CSV files from older versions still import: those without the payment type and claim columns, and the oldest ones (date, name, category, currency, amount, note) as expenses.
+  Accounts, goals, recurring items and settings aren't in the CSV: use the JSON backup to keep everything.
 
 Every file is checked in full before anything changes. If any row is invalid, nothing is imported.
 A backup from a newer version of Recorder can't be restored into an older version.

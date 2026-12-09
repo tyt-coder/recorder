@@ -48,11 +48,12 @@ Out of scope for now: budgets, automatic currency conversion or rate lookups, sy
   Minor-unit digits depend on the currency (JPY has 0, USD 2, KWD 3): derive them from
   `Intl.NumberFormat` and never hard-code 100. Format only for display.
 - Never add amounts of different currencies together. Totals are shown per currency.
-- Excel export, version 2: a CSV file with UTF-8 BOM that opens correctly in Excel, one row per
+- Excel export, version 3: a CSV file with UTF-8 BOM that opens correctly in Excel, one row per
   transaction, oldest first, columns: date, time, type (Expense, Money in, Transfer, Balance fix,
-  Value update), name, category, account, to account, currency, amount as a decimal (negative for a
-  lowering fix), received currency, received amount, note. Import also accepts version 1 files
-  (date, name, category, currency, amount, note) as expenses. A real .xlsx
+  Value update), name, category, payment type, account, to account, currency, amount as a decimal
+  (negative for a lowering fix), received currency, received amount, note, claim (Full or Partial),
+  claim amount, claim received. Import also accepts version 2 files (the same without payment type
+  and the claim columns) and version 1 files (date, name, category, currency, amount, note) as expenses. A real .xlsx
   may come later; if it needs a library, vendor it into `vendor/` and ask first.
 - On iPhone, deliver the file with the Web Share API (`navigator.share` with a file) and fall
   back to a download link. Test both paths.

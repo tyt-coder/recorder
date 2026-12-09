@@ -184,9 +184,9 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   const upgraded=restore(JSON.stringify(old))
   assert.equal(upgraded.version,14)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
-  const copy=importCSV(initial(),csv(upgraded))
-  assert.equal(copy.expenses[0].claim,null)
-  assert.equal(copy.expenses[0].amount,old.expenses[0].amount)
+  const plain=importCSV(initial(),csv(upgraded))
+  assert.equal(plain.expenses[0].claim,null)
+  assert.equal(plain.expenses[0].amount,old.expenses[0].amount)
 })
 
 test('migrates an ambiguous export date without treating it as a JSON backup',()=>{
@@ -231,7 +231,8 @@ test('payment migration, backup and CSV preserve ledger compatibility',()=>{
   const card=data.paymentTypes.find(p=>p.name==='Credit card')
   data.expenses[0].paymentId=data.settings.defaultPayment=card.id
   assert.deepEqual(restore(JSON.stringify(data)),data)
-  assert.equal(importCSV(initial(),csv(data)).expenses[0].paymentId,null)
+  const copy=importCSV(initial(),csv(data))
+  assert.equal(copy.paymentTypes.find(p=>p.id===copy.expenses[0].paymentId).name,'Credit card')
   data.expenses[0].paymentId='missing'
   assert.throws(()=>validate(data))
 })
@@ -525,12 +526,12 @@ test('the Excel CSV holds every transaction with a type, round trips, and reject
   data.adjustments.push({version:2,id:'x',accountId:'bank',amount:-75,date:'2026-12-03',time:''},{version:2,id:'v',accountId:'fund',amount:0,date:'2026-12-03',time:'10:00'})
   const text=csv(data)
   assert.deepEqual(text.split('\r\n').slice(0,6),[
-    '﻿"date","time","type","name","category","account","to account","currency","amount","received currency","received amount","note"',
-    '"2026-12-01","09:00","Money in","Salary","","Bank","","MYR","5000.00","","",""',
-    '"2026-12-02","08:30","Transfer","","","Bank","\'=SG","MYR","500.00","SGD","149.30",""',
-    '"2026-12-02","12:00","Expense","Lunch","Food & drink","Bank","","MYR","12.50","","",""',
-    '"2026-12-03","","Balance fix","","","Bank","","MYR","-0.75","","",""',
-    '"2026-12-03","10:00","Value update","","","Fund","","MYR","0.00","","",""'])
+    '﻿"date","time","type","name","category","payment type","account","to account","currency","amount","received currency","received amount","note","claim","claim amount","claim received"',
+    '"2026-12-01","09:00","Money in","Salary","","","Bank","","MYR","5000.00","","","","","",""',
+    '"2026-12-02","08:30","Transfer","","","","Bank","\'=SG","MYR","500.00","SGD","149.30","","","",""',
+    '"2026-12-02","12:00","Expense","Lunch","Food & drink","","Bank","","MYR","12.50","","","","","",""',
+    '"2026-12-03","","Balance fix","","","","Bank","","MYR","-0.75","","","","","",""',
+    '"2026-12-03","10:00","Value update","","","","Fund","","MYR","0.00","","","","","",""'])
   // Import into the same accounts with no entries, then export again: identical.
   const empty={...structuredClone(data),expenses:[],deposits:[],transfers:[],adjustments:[]}
   const imported=importCSV(empty,text)
@@ -541,7 +542,33 @@ test('the Excel CSV holds every transaction with a type, round trips, and reject
   assert.throws(()=>importCSV(initial(),text),/No account named Bank/)
   assert.throws(()=>importCSV(empty,text.replace('"MYR","5000.00"','"SGD","5000.00"')),/holds MYR/)
   assert.throws(()=>importCSV(empty,text.replace('"Money in"','"Gift"')),/Unknown type/)
-  assert.throws(()=>importCSV(empty,text+'"2026-12-04","","Money in","Pay","","","","MYR","1.00","","",""\r\n'),/need an account/)
+  assert.throws(()=>importCSV(empty,text+'"2026-12-04","","Money in","Pay","","","","","MYR","1.00","","","","","",""\r\n'),/need an account/)
+})
+
+test('the Excel CSV keeps payment types and claims, creates new payment types, and still reads version 2 files',()=>{
+  const data=initial(), card=data.paymentTypes.find(p=>p.name==='Credit card'), food=data.categories[0].id
+  data.paymentTypes.push({version:1,id:'tng',name:'=TNG',color:'#123456'})
+  const ex=(id,fields)=>({version:5,accountId:null,paymentId:null,claim:null,time:'12:00',id,name:'Lunch',currency:'MYR',amount:4500,date:'2026-12-01',categoryId:food,note:'',...fields})
+  data.expenses.push(ex('a',{paymentId:card.id,claim:{mode:'partial',expected:2000,received:null}}),
+    ex('b',{paymentId:'tng',claim:{mode:'full',expected:4500,received:4500},time:'13:00'}),ex('c',{time:'14:00'}))
+  const text=csv(data)
+  assert.deepEqual(text.split('\r\n').slice(1,4),[
+    '"2026-12-01","12:00","Expense","Lunch","Food & drink","Credit card","","","MYR","45.00","","","","Partial","20.00",""',
+    '"2026-12-01","13:00","Expense","Lunch","Food & drink","\'=TNG","","","MYR","45.00","","","","Full","45.00","45.00"',
+    '"2026-12-01","14:00","Expense","Lunch","Food & drink","","","","MYR","45.00","","","","","",""'])
+  // Into a ledger without =TNG: it is created, and the file exports the same again.
+  const imported=importCSV(initial(),text), strip=({id,paymentId,categoryId,...e})=>e
+  assert.equal(csv(imported),text)
+  assert.deepEqual(imported.expenses.map(strip),data.expenses.map(strip))
+  assert.equal(imported.paymentTypes.at(-1).name,'=TNG')
+  // A bad claim or a claim on a transfer rejects the whole file.
+  assert.throws(()=>importCSV(initial(),text.replace('"Partial","20.00"','"Half","20.00"')),/Unknown claim/)
+  assert.throws(()=>importCSV(initial(),text.replace('"Partial","20.00"','"Partial","50.00"')),/within the purchase/)
+  assert.throws(()=>importCSV(initial(),text.replace('"","","",""\r\n','"","","","20.00"\r\n')),/needs a claim/)
+  // Version 2 files import without payment types or claims.
+  const v2='\uFEFF"date","time","type","name","category","account","to account","currency","amount","received currency","received amount","note"\r\n"2026-12-01","12:00","Expense","Lunch","Food","","","MYR","12.50","","","Oat"\r\n'
+  const fromV2=importCSV(initial(),v2).expenses[0]
+  assert.deepEqual([fromV2.paymentId,fromV2.claim,fromV2.amount,fromV2.note],[null,null,1250,'Oat'])
 })
 
 import {dueItems,nextDate,ruleFrom,settle} from '../src/lib/recurring.js'
