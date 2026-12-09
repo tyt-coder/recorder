@@ -663,3 +663,52 @@ button,.file-button,summary {transition:opacity var(--t-fade) var(--ease-fade),f
    use its green (losses use each theme's --danger). */
 .pick-chip span:last-child {color:var(--ink)}
 @media (prefers-color-scheme:dark) {[data-theme="Native iOS Financial"] .performance .gain {color:var(--semantic-income)}}
+
+/* Net worth over time (Accounts): bars from a zero line, the picked month in the accent colour. */
+.worth-card {margin:0 0 20px;padding:14px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--bg-card,var(--surface,white))}
+.worth-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+#accounts .worth-head h2 {margin:0;font-size:17px}
+#worthCurrency {width:auto;min-height:36px;padding-block:4px}
+.worth-range {margin:0 0 10px}
+.worth-bars {position:relative;display:flex;gap:clamp(1px,calc(120px / var(--count,12)),6px);height:130px;padding:8px 10px 0;border-radius:var(--r-control) var(--r-control) 0 0;background:var(--wash);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.worth-bars.has-negative::before {content:"";position:absolute;left:10px;right:10px;bottom:var(--zero);height:1px;background:var(--line)}
+.worth-bar {position:relative;flex:1;min-width:0;height:100%}
+.worth-bar::after {content:"";position:absolute;left:0;right:0;bottom:var(--from);top:calc(100% - var(--to));min-height:2px;border-radius:3px;background:color-mix(in srgb,var(--accent) 45%,transparent);transition:top var(--t-sheet) var(--ease),bottom var(--t-sheet) var(--ease),background-color var(--t-fade) var(--ease-fade)}
+.worth-bar.negative::after {background:color-mix(in srgb,var(--danger) 45%,transparent)}
+.worth-bar.picked::after {background:var(--accent)}
+.worth-bar.negative.picked::after {background:var(--danger)}
+.worth-detail {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:10px 2px 0;font-size:14px;color:var(--muted)}
+.worth-detail strong {font-size:17px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.worth-change {font-variant-numeric:tabular-nums}
+.worth-change.gain {color:#17663a}
+.worth-change.loss {color:var(--danger)}
+[data-theme="Graphite & Mint"] .worth-change.gain {color:#8bd9b5}
+@media (prefers-color-scheme:dark) {[data-theme="Native iOS Financial"] .worth-change.gain {color:var(--semantic-income)}}
+.worth-note {margin:8px 2px 0;font-size:12px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce) {.worth-bar::after {transition:none}}
+
+/* Spending by day: a Bars · Calendar switch, and the calendar itself. */
+.daily-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 12px}
+.analytics-card .daily-head h3 {margin:0;white-space:nowrap}
+.daily-view {grid-template-columns:repeat(2,auto);margin:0;flex-shrink:0}
+.daily-view button {min-height:32px;padding:4px 12px;font-size:13px}
+.cal {--cal-fill:var(--accent);--cal-on:#fff;padding:8px 8px 10px;border-radius:var(--r-control);background:var(--wash)}
+[data-theme="Graphite & Mint"] .cal {--cal-on:var(--page)}
+[data-theme="Native iOS Financial"] .cal {--cal-fill:var(--accent-fill)}
+.cal-weekdays,.cal-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-weekdays {margin-bottom:4px;font-size:12px;color:var(--muted);text-align:center}
+.cal-blank {min-height:40px}
+.cal-day {min-height:40px;min-width:0;padding:0;border:0;border-radius:9px;background:transparent;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-tap-highlight-color:transparent;
+  transition:background-color var(--t-fade) var(--ease-fade),opacity var(--t-fade) var(--ease-fade),box-shadow var(--t-fade) var(--ease-fade)}
+.cal-day.shade-1 {background:color-mix(in srgb,var(--cal-fill) 14%,transparent)}
+.cal-day.shade-2 {background:color-mix(in srgb,var(--cal-fill) 26%,transparent)}
+.cal-day.shade-3 {background:color-mix(in srgb,var(--cal-fill) 40%,transparent)}
+.cal-day.shade-4 {background:color-mix(in srgb,var(--cal-fill) 90%,transparent);color:var(--cal-on);font-weight:600}
+.cal-day.shade-5 {background:var(--cal-fill);color:var(--cal-on);font-weight:700}
+.cal-day.month-start {font-size:11px;letter-spacing:-.01em}
+.cal-day.later:not(.shade-4,.shade-5) {color:var(--muted)}
+.cal-day.now {box-shadow:inset 0 0 0 2px var(--ink)}
+.has-pick .cal-day:not(.picked) {opacity:.4}
+.cal-day.picked {box-shadow:inset 0 0 0 2px var(--cal-fill),inset 0 0 0 4px var(--wash)}
+.cal-day.picked.shade-0,.cal-day.picked.shade-1,.cal-day.picked.shade-2,.cal-day.picked.shade-3 {box-shadow:inset 0 0 0 2px var(--cal-fill)}
+@media (prefers-reduced-motion:reduce) {.cal-day {transition:none}}

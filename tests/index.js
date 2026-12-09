@@ -669,3 +669,54 @@ test('analytics picks: a bar covers a day or a whole month; a donut angle finds 
   assert.equal(sliceAt(slices,0).id,'a'); assert.equal(sliceAt(slices,179).id,'a'); assert.equal(sliceAt(slices,181).id,'b')
   assert.equal(sliceAt(slices,300).id,'c'); assert.equal(sliceAt(slices,-10).id,'c'); assert.equal(sliceAt([],90),null)
 })
+
+test('net worth by month: entries move it in their month, currencies stay apart, archived accounts are left out',async()=>{
+  const {firstActiveMonth,monthsBetween,netWorthSeries}=await import('../src/lib/accounts.js')
+  assert.deepEqual(monthsBetween('2025-11','2026-02'),['2025-11','2025-12','2026-01','2026-02'])
+  assert.deepEqual(monthsBetween('2026-03','2026-03'),['2026-03'])
+  const data=initial(), food=data.categories[0].id
+  const account=(id,currency,opening,type='bank',archived=false)=>({version:4,id,name:id,currency,opening,paymentIds:[],type,archived,portfolio:'',updateEvery:7})
+  data.accounts=[account('bank','MYR',100000),account('card','MYR',-20000,'credit'),account('fund','MYR',50000,'investment'),account('sgd','SGD',0),account('old','MYR',999999,'bank',true)]
+  data.expenses.push({version:5,accountId:'card',paymentId:null,claim:{mode:'partial',expected:2000,received:1500},time:'',id:'e',name:'Lunch',currency:'MYR',amount:4000,date:'2026-11-15',categoryId:food,note:''})
+  data.deposits.push({version:2,id:'d',accountId:'bank',source:'Pay',amount:300000,date:'2026-12-01',time:''},{version:2,id:'x',accountId:'old',source:'Old',amount:5,date:'2025-01-01',time:''})
+  data.transfers.push({version:3,id:'t',from:'bank',to:'sgd',amount:30000,received:9000,date:'2026-12-02',time:''})
+  data.adjustments.push({version:2,id:'v',accountId:'fund',amount:-7000,date:'2026-10-31',time:''})
+  validate(data)
+  // The archived account's entry in 2025 does not set the start.
+  assert.equal(firstActiveMonth(data,'2026-12'),'2026-10')
+  assert.equal(firstActiveMonth({...data,adjustments:[],expenses:[],deposits:[],transfers:[]},'2026-12'),'2026-12')
+  const series=netWorthSeries(data,monthsBetween('2026-09','2026-12'))
+  assert.deepEqual([...series.keys()].sort(),['MYR','SGD'])
+  // Opening 130000; Oct value update -7000; Nov lunch -4000 with 1500 back; Dec pay +300000 and 30000 sent to SGD.
+  assert.deepEqual(series.get('MYR').map(p=>[p.month,p.value]),[['2026-09',130000n],['2026-10',123000n],['2026-11',120500n],['2026-12',390500n]])
+  assert.deepEqual(series.get('SGD').map(p=>p.value),[0n,0n,0n,9000n])
+  // The last month matches the total on the Accounts tab.
+  const {netWorth}=await import('../src/lib/accounts.js')
+  assert.equal(series.get('MYR').at(-1).value,netWorth(data).net.get('MYR'))
+})
+
+import {calendarWeeks,shadeStep} from '../src/lib/analytics.js'
+test('spending calendar: weeks start on the locale day, leap Februaries and ranges across months fit',()=>{
+  // December 2026 starts on a Tuesday.
+  const dec={start:'2026-12-01',end:'2026-12-31'}
+  const monday=calendarWeeks(dec,1)
+  assert.deepEqual(monday[0],[null,'2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'])
+  assert.deepEqual(monday.at(-1),['2026-12-28','2026-12-29','2026-12-30','2026-12-31',null,null,null])
+  assert.equal(monday.length,5)
+  const sunday=calendarWeeks(dec,0)
+  assert.deepEqual(sunday[0],[null,null,'2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05'])
+  assert.equal(sunday.flat().filter(Boolean).length,31)
+  // November 2026 starts on a Sunday: no padding with Sunday weeks, six blanks with Monday weeks.
+  assert.equal(calendarWeeks({start:'2026-11-01',end:'2026-11-30'},0)[0][0],'2026-11-01')
+  assert.deepEqual(calendarWeeks({start:'2026-11-01',end:'2026-11-30'},1)[0],[null,null,null,null,null,null,'2026-11-01'])
+  // February 2028 has 29 days.
+  const feb=calendarWeeks({start:'2028-02-01',end:'2028-02-29'},1).flat().filter(Boolean)
+  assert.equal(feb.length,29); assert.equal(feb.at(-1),'2028-02-29')
+  // A custom range across two months keeps every day once, in order.
+  const span=calendarWeeks({start:'2026-11-20',end:'2026-12-10'},1).flat().filter(Boolean)
+  assert.equal(span.length,21); assert.equal(span[0],'2026-11-20'); assert.equal(span.at(-1),'2026-12-10')
+  assert.ok(calendarWeeks({start:'2026-11-20',end:'2026-12-10'},1).every(week=>week.length===7))
+  // Shades: nothing is 0, the top day is 5, small days still show.
+  assert.equal(shadeStep(0n,100n),0); assert.equal(shadeStep(100n,100n),5)
+  assert.equal(shadeStep(1n,100n),1); assert.equal(shadeStep(41n,100n),3); assert.equal(shadeStep(5n,0n),0)
+})

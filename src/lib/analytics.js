@@ -88,3 +88,20 @@ export function sliceAt(slices,angle) {
   }
   return slices.at(-1) ?? null
 }
+
+// The days of `range` laid out as calendar weeks of seven, starting on `firstDay` (0 Sunday … 6 Saturday).
+// Each week is seven ISO dates, with null for the days before or after the range.
+export function calendarWeeks(range,firstDay) {
+  const first=dayNumber(range.start), last=dayNumber(range.end)
+  const weekday=day=>(day+4)%7 // 1970-01-01 was a Thursday
+  const weeks=[]
+  for(let day=first-(weekday(first)-firstDay+7)%7; day<=last; day+=7)
+    weeks.push(Array.from({length:7},(_,i)=>day+i>=first && day+i<=last?dateOf(day+i):null))
+  return weeks
+}
+
+// How dark a day is shaded, 1 to 5 against the period's highest day; 0 when nothing was spent.
+export function shadeStep(amount,max) {
+  if(amount<=0n || max<=0n) return 0
+  return Math.min(5,Math.max(1,Math.ceil(Number(amount*5000n/max)/1000)))
+}

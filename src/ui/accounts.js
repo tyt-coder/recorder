@@ -1,7 +1,7 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
 import {frequencies,ruleFrom,rulesUsingAccount} from '../lib/recurring.js'
 import {glide} from './glide.js'
-import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,formatMoney,investmentPerformance,monthFlow,netWorth,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
+import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,firstActiveMonth,formatMoney,investmentPerformance,monthFlow,monthsBetween,netWorth,netWorthSeries,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
 function element(tag,text) {
@@ -462,6 +462,77 @@ export function accountsScreen(read,save,app) {
   $('#newAccount').onclick=()=>{app.tick(); open('accounts')}
   $('#newGoal').onclick=()=>open('goals')
   $('#toggleAccountTotals').onclick=()=>app.toggleHidden()
+  // Net worth over time: a bar per month end in one currency; tap a bar for its figure and change.
+  // The period (6M, 1Y or All) is remembered on this device.
+  const worthKey='recorder-worth-range'
+  let worthCurrency=null, worthMonth=null
+  const monthName=new Intl.DateTimeFormat(undefined,{month:'short',year:'numeric',timeZone:'UTC'})
+  const monthOnly=new Intl.DateTimeFormat(undefined,{month:'short',timeZone:'UTC'})
+  const asDate=month=>new Date(month+'-01T00:00:00Z')
+  // "Nov ’26" on the axis, so it does not read as 26 November.
+  const monthShort={format:date=>monthOnly.format(date)+' ’'+String(date.getUTCFullYear()).slice(2)}
+  function renderWorth(data,masked) {
+    const card=$('#worthHistory')
+    card.hidden=!activeAccounts(data).length
+    if(card.hidden) return
+    const now=localDate().slice(0,7), span=Number(localStorage.getItem(worthKey) ?? 12)
+    for(const button of $('#worthRange').querySelectorAll('button')) button.setAttribute('aria-pressed',String(Number(button.dataset.months)===span))
+    glide($('#worthRange'))
+    // From the first month with an entry, or the start of the period if that is later.
+    let start=firstActiveMonth(data,now)
+    if(span) {
+      const [y,m]=now.split('-').map(Number), back=new Date(Date.UTC(y,m-span,1)).toISOString().slice(0,7)
+      if(back>start) start=back
+    }
+    const series=netWorthSeries(data,monthsBetween(start,now)), codes=[...series.keys()].sort()
+    if(!codes.includes(worthCurrency)) worthCurrency=codes.includes(data.settings.currency)?data.settings.currency:codes[0]
+    const select=$('#worthCurrency')
+    select.hidden=codes.length<2; select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=worthCurrency
+    const points=series.get(worthCurrency), code=worthCurrency
+    if(!points.some(p=>p.month===worthMonth)) worthMonth=points.at(-1).month
+    // Bars grow from a zero line, down for a negative month (more owed than held).
+    const values=points.map(p=>p.value)
+    const hi=values.reduce((a,b)=>b>a?b:a,0n), lo=values.reduce((a,b)=>b<a?b:a,0n), range=hi-lo || 1n
+    const at=value=>Number((value-lo)*1000n/range)/10, zero=at(0n)
+    const chart=$('#worthChart')
+    chart.style.setProperty('--count',points.length); chart.style.setProperty('--zero',zero+'%')
+    chart.classList.toggle('has-negative',lo<0n)
+    chart.replaceChildren(...points.map(p=>{
+      const bar=element('span')
+      bar.dataset.month=p.month
+      bar.className='worth-bar'+(p.value<0n?' negative':'')+(p.month===worthMonth?' picked':'')
+      bar.style.setProperty('--from',Math.min(at(p.value),zero)+'%'); bar.style.setProperty('--to',Math.max(at(p.value),zero)+'%')
+      return bar
+    }))
+    const marks=points.length>2?[points[0],points[Math.floor((points.length-1)/2)],points.at(-1)]:points
+    $('#worthAxis').replaceChildren(...marks.map(p=>element('span',monthShort.format(asDate(p.month)))))
+    const money=value=>masked?'••••':code+' '+formatMoney(value,code)
+    chart.setAttribute('aria-label','Net worth by month in '+code+', '+monthName.format(asDate(points[0].month))+' '+money(points[0].value)+' to '+monthName.format(asDate(points.at(-1).month))+' '+money(points.at(-1).value))
+    // The picked month (the latest by default) and how it changed from the month before.
+    const i=points.findIndex(p=>p.month===worthMonth), picked=points[i], before=points[i-1]
+    const detail=$('#worthDetail'), figure=element('strong',money(picked.value))
+    detail.replaceChildren(element('span',monthName.format(asDate(picked.month))),figure)
+    if(before) {
+      const moved=picked.value-before.value, sign=moved>0n?'+':moved<0n?'−':''
+      const from=' from '+(before.month.slice(0,4)===picked.month.slice(0,4)?monthOnly:monthName).format(asDate(before.month))
+      const change=element('span',moved===0n?'No change'+from:masked?'••••':sign+code+' '+formatMoney(moved<0n?-moved:moved,code)+from)
+      change.className='worth-change '+(moved>0n?'gain':moved<0n?'loss':'')
+      detail.append(change)
+    }
+  }
+  $('#worthChart').addEventListener('click',event=>{
+    const bars=[...$('#worthChart').children]
+    if(!bars.length) return
+    const centre=bar=>{const r=bar.getBoundingClientRect(); return r.left+r.width/2}
+    const nearest=bars.reduce((best,bar)=>Math.abs(centre(bar)-event.clientX)<Math.abs(centre(best)-event.clientX)?bar:best)
+    if(nearest.dataset.month===worthMonth) return
+    app.tick(); worthMonth=nearest.dataset.month; renderWorth(read(),hidden())
+  })
+  for(const button of $('#worthRange').querySelectorAll('button')) button.addEventListener('click',()=>{
+    if(button.getAttribute('aria-pressed')==='true') return
+    app.tick(); localStorage.setItem(worthKey,button.dataset.months); renderWorth(read(),hidden())
+  })
+  $('#worthCurrency').addEventListener('change',event=>{worthCurrency=event.target.value; worthMonth=null; renderWorth(read(),hidden())})
   function render() {
     const data=read(), totals=balances(data), byId=new Map(data.accounts.map(a=>[a.id,a]))
     const masked=hidden(), toggle=$('#toggleAccountTotals')
@@ -484,6 +555,7 @@ export function accountsScreen(read,save,app) {
     $('#worthBreakdown').replaceChildren(
       line([cell('Currency','columnheader'),cell('Cash','columnheader'),cell('Investments','columnheader')]),
       ...codes.map(c=>line([cell(c,'rowheader'),cell(amount(worth.cash,c)),cell(amount(worth.investments,c))])))
+    renderWorth(data,masked)
     $('#newGoal').disabled=!activeAccounts(data).some(a=>!data.goals.some(g=>g.accountId===a.id))
     const list=(selector,items,empty)=>$(selector).replaceChildren(...(items.length?items:[element('p',empty)]))
     const due=new Set(valuationsDue(data,localDate()))

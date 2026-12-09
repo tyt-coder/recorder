@@ -11,7 +11,7 @@ import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
 import {collapseFrom,expandFrom} from './disclosure.js'
-import {change,periodStats,priorAmounts,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
+import {calendarWeeks,change,periodStats,priorAmounts,shadeStep,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
 const editor=$('#editor')
@@ -852,8 +852,57 @@ function renderDaily({unit,points},part,code,today,hide,partColor) {
   $('#dailyAxis').replaceChildren(...marks.map(p=>node('span',label(p.key))))
   chart.setAttribute('aria-label','Spending by '+unit+(peak?', highest on '+label(peak.key)+(hide?'':' with '+code+' '+decimal(peak.amount,code)):', none yet'))
   const picked=pick.span && shown.find(p=>p.key===pick.span.key)
-  $('#dailyPeak').textContent=picked?label(picked.key)+(hide?'':' · '+code+' '+decimal(picked.amount,code))+' · tap it again to show all':peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+decimal(peak.amount,code))+' · tap a bar to filter':''
+  const asCalendar=unit==='day' && dailyView==='calendar'
+  $('#dailyPeak').textContent=picked?label(picked.key)+(hide?'':' · '+code+' '+decimal(picked.amount,code))+' · tap it again to show all':peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+decimal(peak.amount,code))+' · tap a '+(asCalendar?'day':'bar')+' to filter':''
+  // Bars or a calendar: only days can be shown as a calendar, so long ranges keep their monthly bars.
+  $('#dailyView').hidden=unit!=='day'
+  for(const button of $('#dailyView').children) if(button.dataset.view) button.setAttribute('aria-pressed',String(button.dataset.view===(asCalendar?'calendar':'bars')))
+  glide($('#dailyView'))
+  chart.hidden=$('#dailyAxis').hidden=asCalendar
+  $('#dailyCalendar').hidden=!asCalendar
+  if(asCalendar) renderCalendar(shown,code,today,hide,top)
 }
+// The period's days as a month grid, each shaded by what was spent, in five steps against the highest day.
+const dailyViewKey='recorder-daily-view'
+let dailyView=localStorage.getItem(dailyViewKey)==='calendar'?'calendar':'bars'
+const longDate=new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})
+const weekdayName=new Intl.DateTimeFormat(undefined,{weekday:'narrow',timeZone:'UTC'})
+// 0 for Sunday … 6 for Saturday, from the locale's own week; Monday where the browser can't say.
+function firstWeekday() {
+  try {
+    const locale=new Intl.Locale(navigator.language), info=locale.getWeekInfo?.() ?? locale.weekInfo
+    if(info?.firstDay) return info.firstDay%7
+  } catch {}
+  return 1
+}
+function renderCalendar(points,code,today,hide,top) {
+  const amounts=new Map(points.map(p=>[p.key,p.amount]))
+  const firstDay=firstWeekday(), weeks=calendarWeeks(range,firstDay)
+  const months=new Set(points.map(p=>p.key.slice(0,7))).size
+  // 2023-01-01 was a Sunday, so day 1+n is weekday n.
+  $('#calWeekdays').replaceChildren(...Array.from({length:7},(_,i)=>node('span',weekdayName.format(new Date(Date.UTC(2023,0,1+(firstDay+i)%7))))))
+  $('#calDays').classList.toggle('has-pick',Boolean(pick.span))
+  $('#calDays').replaceChildren(...weeks.flat().map(key=>{
+    if(!key) {const blank=node('span'); blank.className='cal-blank'; return blank}
+    const amount=amounts.get(key) ?? 0n, day=Number(key.slice(8))
+    const cell=node('button',months>1 && day===1?shortDate.format(new Date(key+'T00:00:00Z')):String(day))
+    cell.type='button'; cell.dataset.key=key
+    cell.className='cal-day shade-'+shadeStep(amount,top)+(key>today?' later':'')+(key===today?' now':'')+(pick.span?.key===key?' picked':'')+(months>1 && day===1?' month-start':'')
+    cell.setAttribute('aria-pressed',String(pick.span?.key===key))
+    cell.setAttribute('aria-label',longDate.format(new Date(key+'T00:00:00Z'))+(key===today?', today':'')+', '+(hide?'amount hidden':amount>0n?code+' '+decimal(amount,code):'nothing spent'))
+    return cell
+  }))
+}
+$('#calDays').addEventListener('click',event=>{
+  const cell=event.target.closest('.cal-day')
+  if(cell) pickSpan(cell.dataset.key,()=>$('#dailyCalendar'))
+})
+for(const button of $('#dailyView').querySelectorAll('button')) button.addEventListener('click',()=>{
+  if(button.dataset.view===dailyView) return
+  tick()
+  dailyView=button.dataset.view; localStorage.setItem(dailyViewKey,dailyView)
+  refreshAnalytics(()=>$('#dailyView'))
+})
 // Tap a bar (anywhere in its column) to pick that day or month.
 $('#dailyChart').addEventListener('click',event=>{
   const bars=[...$('#dailyChart').children]

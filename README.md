@@ -134,6 +134,13 @@ The card at the top adds up all active accounts, one line per currency.
 Different currencies are never added together. The eye icon hides the totals and every balance.
 Once you have an investment account, the card shows **Net worth**, with a small table below it: one row per currency, and columns for **Cash** (every other account, credit cards subtracting) and **Investments**.
 
+### Net worth over time
+Below the total, a bar for each month shows what your active accounts added up to at the end of that month, in one currency (pick it when you have more than one). Archived accounts are left out, so the latest bar matches the total above.
+- **6M · 1Y · All** chooses the period; *All* starts from your first entry. The choice is remembered on this device.
+- Tap a bar to see that month's figure and the change from the month before. A month where you owed more than you held grows down from the zero line, in red.
+- Investments count at their latest value update in each month, and credit cards subtract.
+- Accounts don't record when they were opened, so an opening balance counts from the start of the chart.
+
 ### Adding an account
 Tap **Add account** and enter:
 - **Name**
@@ -202,6 +209,7 @@ Shows spending for the same period as the Ledger:
 - **Quick stats**: average spending per day so far, the number of expenses, and the largest one on its own row (tap it to edit it).
 - A ring chart with the total in its centre, and a ranked list by **Category** or **Payment type**. Each row shows its amount, its share (also as a bar) and a change against the previous period: ▲ more, ▼ less, or *New* when nothing was spent there before. Tap a row to see its expenses.
 - **Spending by day**: a bar for each day of the period (each month, for ranges over two months). The highest day is darker, and days still to come are faint.
+- **Calendar**: switch **Bars · Calendar** to see the period's days as a month grid instead. Each day is shaded in five steps by what you spent, against the period's highest day; days with nothing spent stay blank, today is outlined, and the week starts on your region's first day. Tap a day to filter, as with a bar; with a category or payment type picked, the shading follows it. Custom ranges of up to 62 days show all their weeks; longer ranges keep the monthly bars. The choice is saved on this device.
 - A **Currency** picker, when you spend in more than one currency.
 - A comparison with the previous period. For the current month, it compares the same number of days.
 - **Tap to filter**: everything on the page can be tapped, with a light haptic tick.
