@@ -625,12 +625,5 @@ html,body {overflow-x:clip}
 .record-face.money-in>b,.record-face.money-in>b .code {color:var(--accent)}
 .record-face.transfer>b {color:var(--muted)}
 
-/* Appearance: theme and app icon choices. Icon previews use the iPhone corner shape. */
+/* Appearance: section heading. */
 .sheet-subhead {font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 4px 8px}
-#themes + .sheet-subhead {margin-top:22px}
-#appIcons {display:flex;gap:14px}
-#appIcons button {display:grid;justify-items:center;gap:6px;background:transparent;border:0;padding:6px;border-radius:var(--r-control);color:var(--ink);font-weight:400;font-size:14px}
-#appIcons img {width:64px;height:64px;border-radius:22.5%;box-shadow:0 1px 4px rgb(0 0 0 / 18%)}
-#appIcons button[aria-pressed="true"] img {outline:3px solid var(--accent);outline-offset:3px}
-#appIcons button[aria-pressed="true"] {font-weight:500}
-#appIcons + .hint {font-size:13px;color:var(--muted);margin:10px 4px 20px;line-height:1.4}

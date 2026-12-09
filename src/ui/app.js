@@ -10,7 +10,6 @@ import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
-import {appIcons,applyIcon,currentIcon,setIcon} from './appicon.js'
 import {change,periodStats,priorAmounts,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -278,18 +277,6 @@ for(const [name,color] of Object.entries(themes)) {
   on(button,'click',()=>save(data=>{data.settings.theme=name}))
   $('#themes').append(button)
 }
-// App icon choices, previewed with the iPhone corner shape.
-applyIcon()
-for(const [name,icon] of Object.entries(appIcons)) {
-  const button=node('button'), image=node('img')
-  image.src=icon.small; image.alt=''
-  button.type='button'; button.dataset.icon=name
-  button.append(image,node('span',name))
-  on(button,'click',()=>{tick(); setIcon(name); markIcon()})
-  $('#appIcons').append(button)
-}
-function markIcon() {for(const button of $('#appIcons').children) button.setAttribute('aria-pressed',String(button.dataset.icon===currentIcon()))}
-markIcon()
 on($('#toggleTotals'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
 const releaseDate=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
 const formatRelease=([version,date])=>'Version '+version+' · '+(date?releaseDate.format(new Date(date+'T00:00:00Z')):'Date unknown')
@@ -423,6 +410,7 @@ function renderRecords() {
   for(const id of ['#prevMonth','#nextMonth','#analyticsPrev','#analyticsNext']) $(id).hidden=!calendar
   $('#prevMonth').disabled=range.start==='0000-01-01'
   $('#nextMonth').disabled=range.end==='9999-12-31'
+  $('#analytics').style.minHeight=''
   refreshAnalytics()
   const pending=state.expenses.filter(e=>e.claim?.received===null)
   const pendingOnly=pendingFilter.getAttribute('aria-pressed')==='true'
@@ -656,19 +644,32 @@ function comparisonText(code) {
 // What is picked on the Analytics page: a category or payment type (group) and a day or month (span).
 // Each filters the rest of the page; a new period, currency or grouping clears them.
 let pick={hasGroup:false,group:null,span:null,context:''}, donutSlices=[]
-function refreshAnalytics() {
+// After a tap, anchor() gives the element tapped (or its new copy); it stays where it was on screen,
+// whatever changes above or below it. Safari does not do this by itself. While it redraws, the page
+// keeps its height; then it is made just tall enough to reach the bottom of the screen at the new
+// scroll position, so a shorter list cannot pull the page up under the finger.
+function refreshAnalytics(anchor) {
+  const page=$('#analytics'), before=anchor?.()?.getBoundingClientRect().top
+  if(before!==undefined) page.style.minHeight=Math.max(page.offsetHeight,parseFloat(page.style.minHeight) || 0)+'px'
   const records=state.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
   renderAnalytics(records.filter(e=>netExpense(e)>0),new Map([...totals].filter(([,n])=>n>0n)))
+  const after=anchor?.()?.getBoundingClientRect().top
+  if(before===undefined || after===undefined) return
+  // Grow first if needed, scroll, then let go of any extra, so the scroll is never cut short.
+  const shift=after-before, needed=Math.max(0,innerHeight-(page.getBoundingClientRect().top-shift))
+  page.style.minHeight=Math.max(needed,parseFloat(page.style.minHeight))+'px'
+  window.scrollBy(0,shift)
+  page.style.minHeight=needed+'px'
 }
-function pickGroup(id) {
+function pickGroup(id,anchor) {
   tick()
   pick=pick.hasGroup && pick.group===id?{...pick,hasGroup:false,group:null}:{...pick,hasGroup:true,group:id}
-  refreshAnalytics()
+  refreshAnalytics(anchor)
 }
-function pickSpan(key) {
+function pickSpan(key,anchor) {
   tick()
   pick={...pick,span:pick.span?.key===key?null:{key,...spanOf(key)}}
-  refreshAnalytics()
+  refreshAnalytics(anchor)
 }
 function renderAnalytics(records,totals) {
   $('#analyticsMonth').textContent=$('#monthLabel').textContent
@@ -733,7 +734,8 @@ function renderAnalytics(records,totals) {
     const share=node('span'); share.className='share-bar'; share.style.setProperty('--share',Math.max(slice.percent,1)+'%')
     summary.append(label,value,share); details.append(summary)
     // Tapping a row picks it (and shows its expenses); tapping it again lets go.
-    summary.addEventListener('click',event=>{event.preventDefault(); pickGroup(slice.id ?? null)})
+    row.dataset.group=String(slice.id ?? '')
+    summary.addEventListener('click',event=>{event.preventDefault(); pickGroup(slice.id ?? null,()=>$('#categorySummary').querySelector('[data-group="'+CSS.escape(String(slice.id ?? ''))+'"]'))})
     for(const e of purchases) {
       const purchase=node('button'), info=node('span',e.name)
       purchase.type='button'; purchase.className='analytics-purchase'
@@ -767,7 +769,7 @@ function renderPicks(groupName,groupColor,spanLabel) {
     button.type='button'; button.className='pick-chip'; button.setAttribute('aria-label','Remove filter '+text)
     if(color) {button.style.setProperty('--dot',color); button.classList.add('has-dot')}
     button.append(label,node('span','×'))
-    button.addEventListener('click',()=>{tick(); clear(); refreshAnalytics()})
+    button.addEventListener('click',()=>{tick(); clear(); refreshAnalytics(()=>$('#analyticsStats'))})
     return button
   }
   $('#analyticsPicks').replaceChildren(...[
@@ -838,7 +840,7 @@ $('#dailyChart').addEventListener('click',event=>{
   if(!bars.length) return
   const centre=bar=>{const r=bar.getBoundingClientRect(); return r.left+r.width/2}
   const nearest=bars.reduce((best,bar)=>Math.abs(centre(bar)-event.clientX)<Math.abs(centre(best)-event.clientX)?bar:best)
-  pickSpan(nearest.dataset.key)
+  pickSpan(nearest.dataset.key,()=>$('#dailyChart'))
 })
 // Tap a slice of the donut to pick it, or the centre to show everything again.
 $('#pie').addEventListener('click',event=>{
@@ -847,10 +849,10 @@ $('#pie').addEventListener('click',event=>{
   if(distance>1.04) return
   if(distance<0.6) {
     if(!pick.hasGroup && !pick.span) return
-    tick(); pick={...pick,hasGroup:false,group:null,span:null}; refreshAnalytics(); return
+    tick(); pick={...pick,hasGroup:false,group:null,span:null}; refreshAnalytics(()=>$('#pie')); return
   }
   const slice=sliceAt(donutSlices,(Math.atan2(x,-y)*180/Math.PI+360)%360)
-  if(slice) pickGroup(slice.id ?? null)
+  if(slice) pickGroup(slice.id ?? null,()=>$('#pie'))
 })
 const rangeForm=$('#rangeForm'), fields=rangeForm.elements
 function showRangeDates() {
