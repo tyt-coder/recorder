@@ -669,3 +669,28 @@ test('analytics picks: a bar covers a day or a whole month; a donut angle finds 
   assert.equal(sliceAt(slices,0).id,'a'); assert.equal(sliceAt(slices,179).id,'a'); assert.equal(sliceAt(slices,181).id,'b')
   assert.equal(sliceAt(slices,300).id,'c'); assert.equal(sliceAt(slices,-10).id,'c'); assert.equal(sliceAt([],90),null)
 })
+
+test('net worth by month: entries move it in their month, currencies stay apart, archived accounts are left out',async()=>{
+  const {firstActiveMonth,monthsBetween,netWorthSeries}=await import('../src/lib/accounts.js')
+  assert.deepEqual(monthsBetween('2025-11','2026-02'),['2025-11','2025-12','2026-01','2026-02'])
+  assert.deepEqual(monthsBetween('2026-03','2026-03'),['2026-03'])
+  const data=initial(), food=data.categories[0].id
+  const account=(id,currency,opening,type='bank',archived=false)=>({version:4,id,name:id,currency,opening,paymentIds:[],type,archived,portfolio:'',updateEvery:7})
+  data.accounts=[account('bank','MYR',100000),account('card','MYR',-20000,'credit'),account('fund','MYR',50000,'investment'),account('sgd','SGD',0),account('old','MYR',999999,'bank',true)]
+  data.expenses.push({version:5,accountId:'card',paymentId:null,claim:{mode:'partial',expected:2000,received:1500},time:'',id:'e',name:'Lunch',currency:'MYR',amount:4000,date:'2026-11-15',categoryId:food,note:''})
+  data.deposits.push({version:2,id:'d',accountId:'bank',source:'Pay',amount:300000,date:'2026-12-01',time:''},{version:2,id:'x',accountId:'old',source:'Old',amount:5,date:'2025-01-01',time:''})
+  data.transfers.push({version:3,id:'t',from:'bank',to:'sgd',amount:30000,received:9000,date:'2026-12-02',time:''})
+  data.adjustments.push({version:2,id:'v',accountId:'fund',amount:-7000,date:'2026-10-31',time:''})
+  validate(data)
+  // The archived account's entry in 2025 does not set the start.
+  assert.equal(firstActiveMonth(data,'2026-12'),'2026-10')
+  assert.equal(firstActiveMonth({...data,adjustments:[],expenses:[],deposits:[],transfers:[]},'2026-12'),'2026-12')
+  const series=netWorthSeries(data,monthsBetween('2026-09','2026-12'))
+  assert.deepEqual([...series.keys()].sort(),['MYR','SGD'])
+  // Opening 130000; Oct value update -7000; Nov lunch -4000 with 1500 back; Dec pay +300000 and 30000 sent to SGD.
+  assert.deepEqual(series.get('MYR').map(p=>[p.month,p.value]),[['2026-09',130000n],['2026-10',123000n],['2026-11',120500n],['2026-12',390500n]])
+  assert.deepEqual(series.get('SGD').map(p=>p.value),[0n,0n,0n,9000n])
+  // The last month matches the total on the Accounts tab.
+  const {netWorth}=await import('../src/lib/accounts.js')
+  assert.equal(series.get('MYR').at(-1).value,netWorth(data).net.get('MYR'))
+})

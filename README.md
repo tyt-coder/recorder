@@ -134,6 +134,13 @@ The card at the top adds up all active accounts, one line per currency.
 Different currencies are never added together. The eye icon hides the totals and every balance.
 Once you have an investment account, the card shows **Net worth**, with a small table below it: one row per currency, and columns for **Cash** (every other account, credit cards subtracting) and **Investments**.
 
+### Net worth over time
+Below the total, a bar for each month shows what your active accounts added up to at the end of that month, in one currency (pick it when you have more than one). Archived accounts are left out, so the latest bar matches the total above.
+- **6M · 1Y · All** chooses the period; *All* starts from your first entry. The choice is remembered on this device.
+- Tap a bar to see that month's figure and the change from the month before. A month where you owed more than you held grows down from the zero line, in red.
+- Investments count at their latest value update in each month, and credit cards subtract.
+- Accounts don't record when they were opened, so an opening balance counts from the start of the chart.
+
 ### Adding an account
 Tap **Add account** and enter:
 - **Name**

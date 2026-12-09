@@ -173,3 +173,47 @@ export function portfolioSummary(data,accountIds,totals=balances(data)) {
   for(const sum of result.values()) sum.percent=sum.invested>0n?Number(sum.gain)/Number(sum.invested)*100:null
   return result
 }
+// Months from `first` to `last` ('YYYY-MM'), both included.
+export function monthsBetween(first,last) {
+  const months=[]
+  let [y,m]=first.split('-').map(Number)
+  while(true) {
+    const key=y+'-'+String(m).padStart(2,'0')
+    if(key>last) return months
+    months.push(key); m++; if(m>12) {m=1; y++}
+  }
+}
+// Every dated change to an account's balance, with the account it changes.
+function balanceChanges(data) {
+  const changes=[]
+  for(const a of data.adjustments) changes.push([a.date,a.accountId,BigInt(a.amount)])
+  for(const e of data.expenses) if(e.accountId) changes.push([e.date,e.accountId,BigInt(e.claim?.received ?? 0)-BigInt(e.amount)])
+  for(const d of data.deposits) changes.push([d.date,d.accountId,BigInt(d.amount)])
+  for(const t of data.transfers) changes.push([t.date,t.from,-BigInt(t.amount)],[t.date,t.to,BigInt(t.received ?? t.amount)])
+  return changes.sort((a,b)=>a[0].localeCompare(b[0]))
+}
+// The first month with an entry on an account that is not archived, or `fallback` without one.
+export function firstActiveMonth(data,fallback) {
+  const live=new Set(data.accounts.filter(a=>!a.archived).map(a=>a.id))
+  const first=balanceChanges(data).find(([,id])=>live.has(id))
+  return first && first[0].slice(0,7)<fallback ? first[0].slice(0,7) : fallback
+}
+// Net worth at the end of each month, per currency, over the accounts that are not archived, as in
+// the total on the Accounts tab. Accounts do not record when they were opened, so opening balances
+// count from the start. Returns currency → [{month, value}].
+export function netWorthSeries(data,months) {
+  const live=new Map(data.accounts.filter(a=>!a.archived).map(a=>[a.id,a.currency]))
+  const worth=new Map()
+  for(const a of data.accounts) if(live.has(a.id)) worth.set(a.currency,(worth.get(a.currency) ?? 0n)+BigInt(a.opening))
+  const changes=balanceChanges(data).filter(([,id])=>live.has(id))
+  const series=new Map([...worth.keys()].map(c=>[c,[]]))
+  let i=0
+  for(const month of months) {
+    const end=month+'-31'
+    for(;i<changes.length && changes[i][0]<=end;i++) {
+      const currency=live.get(changes[i][1]); worth.set(currency,worth.get(currency)+changes[i][2])
+    }
+    for(const [currency,points] of series) points.push({month,value:worth.get(currency)})
+  }
+  return series
+}

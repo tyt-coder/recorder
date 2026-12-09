@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [86,"2026-12-09","Net worth over time on Accounts: a bar for each month, over 6 months, a year or everything, tap a bar for its figure and change"],
   [85,"2026-12-09","Readable colours in every theme: selected tabs, chips and switches show their highlight again with semibold text, and every label reaches at least 4.5:1 contrast"],
   [84,"2026-12-09","Everything that expands or collapses glides open and closed, with a turning chevron, like iOS"],
   [83,"2026-12-09","Motion that feels like iOS: no bounce, instant tab switches, iOS-style sheets, and buttons and rows that highlight while pressed"],
