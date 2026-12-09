@@ -10,6 +10,7 @@ import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
+import {collapseFrom,expandFrom} from './disclosure.js'
 import {change,periodStats,priorAmounts,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -141,7 +142,7 @@ function animatedSheet(sheet) {
   sheet.close=(...args)=>{
     if(!sheet.open || finish) return
     if(reducedMotion.matches) return close(...args)
-    const timeout=setTimeout(()=>finish?.(),400)
+    const timeout=setTimeout(()=>finish?.(),600)
     finish=()=>{
       clearTimeout(timeout); sheet.removeEventListener('animationend',onEnd); finish=null
       sheet.classList.remove('closing'); sheet.style.removeProperty('transform'); close(...args)
@@ -168,7 +169,7 @@ function draggableSheet(sheet) {
     if(!sheet.style.transform || sheet.classList.contains('closing')) return
     sheet.classList.add('settling')
     sheet.style.removeProperty('transform')
-    setTimeout(()=>sheet.classList.remove('settling'),260)
+    setTimeout(()=>sheet.classList.remove('settling'),400)
   }
   head.addEventListener('pointerdown',event=>{
     if(!event.isPrimary || event.button!==0 || event.target.closest('button')) return
@@ -651,8 +652,20 @@ let pick={hasGroup:false,group:null,span:null,context:''}, donutSlices=[]
 function refreshAnalytics(anchor) {
   const page=$('#analytics'), before=anchor?.()?.getBoundingClientRect().top
   if(before!==undefined) page.style.minHeight=Math.max(page.offsetHeight,parseFloat(page.style.minHeight) || 0)+'px'
+  // The list is redrawn, so the row that was open closes, and a newly picked one opens, with the
+  // same motion as any other section, starting from how they looked before the tap.
+  const openRow=()=>$('#categorySummary').querySelector(':scope > li > details[open]')
+  const wasOpen=openRow(), wasGroup=wasOpen?.parentElement.dataset.group, wasHeight=wasOpen?.getBoundingClientRect().height
   const records=state.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
   renderAnalytics(records.filter(e=>netExpense(e)>0),new Map([...totals].filter(([,n])=>n>0n)))
+  if(anchor) {
+    const nowOpen=openRow(), nowGroup=nowOpen?.parentElement.dataset.group
+    if(wasOpen && wasGroup!==nowGroup) {
+      const old=$('#categorySummary').querySelector('[data-group="'+CSS.escape(wasGroup)+'"] > details')
+      if(old) collapseFrom(old,wasHeight)
+    }
+    if(nowOpen && nowGroup!==wasGroup) expandFrom(nowOpen)
+  }
   const after=anchor?.()?.getBoundingClientRect().top
   if(before===undefined || after===undefined) return
   // Grow first if needed, scroll, then let go of any extra, so the scroll is never cut short.
@@ -801,6 +814,13 @@ function renderStats(stats,code,hide,spanLabel) {
     largest.append(text,amount)
     largest.addEventListener('click',()=>editExpense(e))
     tiles.push(largest)
+  } else {
+    // Kept at the same height when nothing matches, so the page below does not move.
+    const none=node('div'), text=node('span')
+    none.className='stat-tile largest'
+    text.append(node('small','Largest'),node('span','None'),node('small','\u00a0'))
+    none.append(text,node('strong','–'))
+    tiles.push(none)
   }
   $('#analyticsStats').replaceChildren(...tiles)
 }
@@ -991,13 +1011,9 @@ for(const btn of tabs) on(btn,'click',()=>{
     $('#'+tab.dataset.page).hidden=!active
   }
   glide($('.bottom-nav'))
-  const page=$('#'+btn.dataset.page)
-  page.classList.remove('page-in','from-left','from-right'); page.offsetWidth
-  page.classList.add('page-in',tabs.indexOf(btn)>tabs.indexOf(current)?'from-right':'from-left')
 })
-for(const page of document.querySelectorAll('main > section')) page.addEventListener('animationend',event=>{
-  if(event.target===page) page.classList.remove('page-in','from-left','from-right')
-})
+// Safari on iPhone only shows :active (the press dimming) when the page listens for touches.
+document.addEventListener('touchstart',()=>{},{passive:true})
 // Haptics are a device preference, kept outside the ledger. Toggling the switch itself ticks.
 $('#hapticsToggle').checked=hapticsOn()
 $('#hapticsToggle').addEventListener('change',e=>setHaptics(e.target.checked))
