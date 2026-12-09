@@ -198,7 +198,7 @@ h3,b,strong {font-weight:700}
 main {padding-bottom:calc(var(--nav-height) + 18px)}
 #addRecord {bottom:calc(var(--nav-height) + 12px)}
 main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
-.ledger-filters {margin:6px 0 12px}
+.ledger-filters {margin:0 0 12px}
 #versionHistory {margin:8px 0}
 #versionHistory summary {padding:6px 0;color:var(--accent)}
 #versionHistory ul {list-style:none;margin:0;padding:0}
@@ -483,6 +483,8 @@ header>div {min-height:48px}
 main>section>h1 {display:none}
 /* Section headings with their pill button. */
 .account-heading {margin:20px 0 10px}
+/* Every page starts the same distance below the title bar; with no accounts the heading comes first. */
+#accountSummary[hidden]+#worthHistory[hidden]+.account-heading {margin-top:0}
 .account-heading h2,#accounts h2 {font-size:20px}
 /* The Due card: a small label instead of a coloured stripe. */
 .due-card {border-left-width:1px;border-left-color:var(--line)}
