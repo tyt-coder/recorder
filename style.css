@@ -323,7 +323,7 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .row-icon {font-size:18px;text-align:center}
 .chevron {color:var(--muted);font-size:22px;line-height:1}
 .settings-sheet {height:auto;min-height:40dvh}
-.sheet-body {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:12px;padding:4px 4px 12px}
+.sheet-body {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;grid-auto-rows:max-content;gap:12px;padding:4px 4px 12px}
 .sheet-body p {margin:0}
 .sheet-body hr {margin:4px 0}
 .settings-buttons {display:flex;flex-wrap:wrap;gap:8px}
@@ -624,3 +624,13 @@ html,body {overflow-x:clip}
 .record-face>b .code {font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0}
 .record-face.money-in>b,.record-face.money-in>b .code {color:var(--accent)}
 .record-face.transfer>b {color:var(--muted)}
+
+/* Appearance: theme and app icon choices. Icon previews use the iPhone corner shape. */
+.sheet-subhead {font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 4px 8px}
+#themes + .sheet-subhead {margin-top:22px}
+#appIcons {display:flex;gap:14px}
+#appIcons button {display:grid;justify-items:center;gap:6px;background:transparent;border:0;padding:6px;border-radius:var(--r-control);color:var(--ink);font-weight:400;font-size:14px}
+#appIcons img {width:64px;height:64px;border-radius:22.5%;box-shadow:0 1px 4px rgb(0 0 0 / 18%)}
+#appIcons button[aria-pressed="true"] img {outline:3px solid var(--accent);outline-offset:3px}
+#appIcons button[aria-pressed="true"] {font-weight:500}
+#appIcons + .hint {font-size:13px;color:var(--muted);margin:10px 4px 20px;line-height:1.4}

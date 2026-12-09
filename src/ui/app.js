@@ -10,6 +10,7 @@ import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
+import {appIcons,applyIcon,currentIcon,setIcon} from './appicon.js'
 import {change,periodStats,priorAmounts,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
@@ -277,6 +278,18 @@ for(const [name,color] of Object.entries(themes)) {
   on(button,'click',()=>save(data=>{data.settings.theme=name}))
   $('#themes').append(button)
 }
+// App icon choices, previewed with the iPhone corner shape.
+applyIcon()
+for(const [name,icon] of Object.entries(appIcons)) {
+  const button=node('button'), image=node('img')
+  image.src=icon.small; image.alt=''
+  button.type='button'; button.dataset.icon=name
+  button.append(image,node('span',name))
+  on(button,'click',()=>{tick(); setIcon(name); markIcon()})
+  $('#appIcons').append(button)
+}
+function markIcon() {for(const button of $('#appIcons').children) button.setAttribute('aria-pressed',String(button.dataset.icon===currentIcon()))}
+markIcon()
 on($('#toggleTotals'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
 const releaseDate=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
 const formatRelease=([version,date])=>'Version '+version+' · '+(date?releaseDate.format(new Date(date+'T00:00:00Z')):'Date unknown')

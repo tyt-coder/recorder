@@ -75,6 +75,8 @@ Out of scope for now: budgets, automatic currency conversion or rate lookups, sy
 - No bank or payment APIs. No accounts, no login, no server.
 - Do not add dependencies without asking. Prefer the platform's built-in APIs.
 - Keep files small and functions focused. Match existing style.
+- Screenshots, test scripts and other scratch files go outside the repository. Stage files by
+  name, never with `git add -A` or `git add .`.
 
 ## Done when
 - `node --test tests/` passes.
