@@ -720,3 +720,47 @@ test('spending calendar: weeks start on the locale day, leap Februaries and rang
   assert.equal(shadeStep(0n,100n),0); assert.equal(shadeStep(100n,100n),5)
   assert.equal(shadeStep(1n,100n),1); assert.equal(shadeStep(41n,100n),3); assert.equal(shadeStep(5n,0n),0)
 })
+
+import {median,monthForecast,monthProgress,nameKey,recurringSuggestions,unusualCategories} from '../src/lib/insights.js'
+const spend=(id,date,amount,categoryId='food',extra={})=>({version:5,id,name:id,currency:'MYR',amount,date,time:'',categoryId,note:'',paymentId:null,accountId:null,claim:null,...extra})
+test('insights: the month projection adds the usual rest of the month, not a stretched pace',()=>{
+  assert.equal(median([3n,1n,2n]),2n); assert.equal(median([1n,2n,3n,10n]),2n); assert.equal(median([]),0n)
+  assert.deepEqual(monthProgress('2026-12','2026-12-09'),{days:31,day:9,complete:false})
+  assert.deepEqual(monthProgress('2028-02','2028-03-01'),{days:29,day:29,complete:true})
+  assert.equal(monthProgress('2027-01','2026-12-09'),null)
+  const rows=[]
+  ;[100,200,300,400,500,600].forEach((later,i)=>{const m='2026-'+String(6+i).padStart(2,'0'); rows.push(spend('rent'+i,m+'-03',1000),spend('later'+i,m+'-20',later))})
+  rows.push(spend('rent','2026-12-03',1000),spend('laptop','2026-12-05',4000),spend('sgd','2026-12-05',999,'food',{currency:'SGD'}))
+  // A full reimbursement costs nothing.
+  rows.push(spend('paid back','2026-12-06',700,'food',{claim:{mode:'full',expected:700,received:700}}))
+  const f=monthForecast(rows,'MYR','2026-12','2026-12-09')
+  assert.equal(f.soFar,5000n); assert.equal(f.projected,5350n); assert.equal(f.typical,1350n); assert.equal(f.hasHistory,true)
+  const past=monthForecast(rows,'MYR','2026-11','2026-12-09')
+  assert.equal(past.complete,true); assert.equal(past.projected,past.soFar)
+  assert.equal(monthForecast(rows,'SGD','2026-12','2026-12-09').hasHistory,false)
+})
+test('insights: unusual categories compare the same days of earlier months',()=>{
+  const rows=[]
+  for(let m=6;m<12;m++) {const k='2026-'+String(m).padStart(2,'0'); rows.push(spend('f'+m,k+'-05',1000),spend('late'+m,k+'-25',5000),spend('b'+m,k+'-05',300,'bus'))}
+  rows.push(spend('f','2026-12-05',1100),spend('feast','2026-12-06',2000),spend('b','2026-12-05',310,'bus'),spend('shoes','2026-12-07',4000,'shop'),spend('tiny','2026-12-07',10,'misc'))
+  const found=unusualCategories(rows,'MYR','2026-12','2026-12-09')
+  assert.deepEqual(found.map(x=>x.categoryId),['shop','food'])
+  assert.equal(found[0].times,null); assert.equal(found[1].usual,1000n); assert.equal(found[1].times,3.1)
+  assert.deepEqual(unusualCategories(rows,'MYR','2027-01','2026-12-09'),[])
+})
+test('insights: regular expenses not yet recurring are suggested, dismissed and stale ones are not',()=>{
+  const rows=[]
+  for(let m=7;m<13;m++) rows.push(spend('Streaming','2026-'+String(m).padStart(2,'0')+'-03',5490,'bills'))
+  for(let m=7;m<12;m++) rows.push(spend('Phone bill','2026-'+String(m).padStart(2,'0')+'-15',m%2?8800:9300,'bills'))
+  for(const d of ['11-07','11-14','11-21','11-28','12-05']) rows.push(spend('gym class!','2026-'+d,3000,'other'))
+  for(const [a,d] of [[900,'10-01'],[2500,'11-01'],[1200,'12-01']]) rows.push(spend('Lunch','2026-'+d,a))
+  for(let m=9;m<13;m++) rows.push(spend('Rent','2026-'+String(m).padStart(2,'0')+'-01',150000,'bills'))
+  for(let m=1;m<6;m++) rows.push(spend('Old app','2026-0'+m+'-10',1000,'bills'))
+  const rules=[{kind:'expense',entry:{name:'rent'}}]
+  const found=recurringSuggestions(rows,rules,'MYR','2026-12-09')
+  assert.deepEqual(found.map(x=>[x.name,x.frequency,x.count]),[['Phone bill','monthly',5],['Streaming','monthly',6],['gym class!','weekly',5]])
+  assert.equal(found[0].typical,8800n); assert.equal(found[0].key,'MYR|phone bill')
+  assert.equal(nameKey('  Gym   Class!! '),'gym class')
+  assert.deepEqual(recurringSuggestions(rows,rules,'MYR','2026-12-09',['MYR|phone bill']).map(x=>x.name),['Streaming','gym class!'])
+  assert.deepEqual(recurringSuggestions(rows,rules,'SGD','2026-12-09'),[])
+})

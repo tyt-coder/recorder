@@ -712,3 +712,31 @@ button,.file-button,summary {transition:opacity var(--t-fade) var(--ease-fade),f
 .cal-day.picked {box-shadow:inset 0 0 0 2px var(--cal-fill),inset 0 0 0 4px var(--wash)}
 .cal-day.picked.shade-0,.cal-day.picked.shade-1,.cal-day.picked.shade-2,.cal-day.picked.shade-3 {box-shadow:inset 0 0 0 2px var(--cal-fill)}
 @media (prefers-reduced-motion:reduce) {.cal-day {transition:none}}
+
+/* Analytics: Spending · Insights, and the Insights cards. */
+.analytics-view {grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;margin:-8px auto 14px}
+.insights {display:grid;gap:12px;margin-top:14px}
+.insight {padding:14px 14px 12px;border-radius:var(--r-control);background:var(--wash)}
+.analytics-card .insight h3 {margin:0 0 4px;font-size:17px}
+.insight-note {margin:0 0 8px;font-size:14px;color:var(--muted)}
+.insight-fine {margin:6px 0 0;font-size:12px;color:var(--muted)}
+.forecast-figures {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:8px 0}
+.forecast-figure.main {grid-column:1/-1}
+.forecast-figure {display:grid;gap:2px;min-width:0}
+.forecast-figure small {font-size:12px;color:var(--muted)}
+.forecast-figure strong {font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.forecast-figure.main strong {font-size:22px;font-weight:700}
+.forecast-note {margin:0;color:var(--ink);font-weight:500}
+.forecast-note.above {color:var(--danger)}
+.insight-list {list-style:none;margin:0;padding:0}
+.insight-list > li + li {border-top:1px solid var(--line)}
+.insight-row {display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 0;border:0;border-radius:0;background:transparent;color:var(--ink);font-weight:400;text-align:left;-webkit-tap-highlight-color:transparent}
+.insight-text {display:grid;flex:1;min-width:0}
+.insight-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.insight-text small {font-size:13px;color:var(--muted)}
+.insight-row strong {font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.insight-chevron {color:var(--muted);font-size:20px;line-height:1}
+.insight-dismiss {flex:none;width:36px;height:36px;padding:0;border-radius:50%;background:transparent;color:var(--muted);font-size:20px;line-height:1}
+.insight-empty {padding:8px 0;font-size:14px;color:var(--muted)}
+.insight-more {margin-top:4px;padding:8px 0;border:0;background:transparent;color:var(--accent);font-weight:500}
+[data-theme="Native iOS Financial"] .insight-more {color:var(--accent-primary)}

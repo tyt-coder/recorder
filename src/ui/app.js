@@ -10,6 +10,7 @@ import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
+import {renderInsights} from './insights.js'
 import {collapseFrom,expandFrom} from './disclosure.js'
 import {calendarWeeks,change,periodStats,priorAmounts,shadeStep,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
 const $ = selector=>document.querySelector(selector)
@@ -688,6 +689,11 @@ function renderAnalytics(records,totals) {
   $('#analyticsMonth').textContent=$('#monthLabel').textContent
   $('#analyticsPrev').disabled=$('#prevMonth').disabled
   $('#analyticsNext').disabled=$('#nextMonth').disabled
+  // Spending or Insights: one view at a time, so neither page grows long.
+  for(const button of $('#analyticsView').children) if(button.dataset.view) button.setAttribute('aria-pressed',String(button.dataset.view===analyticsView))
+  glide($('#analyticsView'))
+  $('#insights').hidden=analyticsView!=='insights'
+  if(analyticsView==='insights') {showInsights(); return}
   const codes=[...totals.keys()].sort()
   $('#analyticsEmpty').hidden=!!codes.length
   $('#breakdown').hidden=!codes.length
@@ -775,6 +781,35 @@ function renderAnalytics(records,totals) {
   const all=spendingSeries(state.expenses,code,range)
   renderDaily(all,pick.hasGroup?spendingSeries(state.expenses.filter(inGroup),code,range):null,code,today,hide,pick.hasGroup?colors.get(pick.group):null)
 }
+// Insights look at one month: the Ledger's month, or this month for other ranges, in one currency.
+const analyticsViewKey='recorder-analytics-view'
+let analyticsView=localStorage.getItem(analyticsViewKey)==='insights'?'insights':'spending'
+function showInsights() {
+  $('#analyticsEmpty').hidden=true; $('#breakdown').hidden=true
+  const today=localDate(), month=range.kind==='month'?range.start.slice(0,7):today.slice(0,7), from=shiftMonth(month,-6)
+  const recent=state.expenses.filter(e=>e.date.slice(0,7)>=from && e.date.slice(0,7)<=month && netExpense(e)>0)
+  const found=[...new Set(recent.map(e=>e.currency))].sort(), codes=found.length?found:[state.settings.currency]
+  const code=codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0]
+  const select=$('#chartCurrency')
+  select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=code
+  $('#currencyFilter').hidden=codes.length<2
+  renderInsights({expenses:state.expenses,recurring:state.recurring,categories:state.categories,code,month,today,
+    hide:state.settings.totalsHidden,tick,rerender:()=>refreshAnalytics(),
+    onPick:categoryId=>{
+      // Show that category's spending for the month on the Spending view.
+      analyticsView='spending'; localStorage.setItem(analyticsViewKey,analyticsView)
+      if(range.kind!=='month' || range.start.slice(0,7)!==month) range=calendarMonth(month)
+      $('#chartGroup').value='category'; chartCurrency=code
+      pick={hasGroup:true,group:categoryId,span:null,context:[range.start,range.end,code,'category'].join('/')}
+      renderRecords(); window.scrollTo({top:0})
+    }})
+}
+for(const button of $('#analyticsView').querySelectorAll('button')) button.addEventListener('click',()=>{
+  if(button.dataset.view===analyticsView) return
+  tick()
+  analyticsView=button.dataset.view; localStorage.setItem(analyticsViewKey,analyticsView)
+  refreshAnalytics(()=>$('#analyticsView'))
+})
 // Chips for what is picked, each with × to let go of it.
 function renderPicks(groupName,groupColor,spanLabel) {
   const chip=(text,clear,color)=>{
