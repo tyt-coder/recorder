@@ -231,6 +231,7 @@ Three short cards about one month: the Ledger's month, or this month when the Le
 
 - **This month**: spent so far, **On pace for** and your **Typical month**, with a line saying how far above or below typical you're heading. On pace for is what you've spent so far plus what you usually spend in the rest of the month (the median of the 6 months before), so a big one-off purchase or rent paid early isn't stretched over the whole month. Typical month is the median of those 6 whole months. For a past month it shows what you spent against typical.
 - **Unusual**: up to 3 categories at least 1.3 times their usual level, comparing the same days of the month with the 6 months before, and making up at least 5% of the month's spending. *New this month* marks one with no spending at that point in earlier months. Tap one to see its spending on the Spending view.
+- **How Insights work**: a button at the top opens a sheet that explains the methods in detail: net spending, the 6-month window and why the median is used, the forecast with a worked example, anomaly detection for Unusual, pattern detection for Looks recurring, and the limits.
 - **Looks recurring**: expenses with the same name that repeat weekly, monthly or yearly at a steady amount (within 15%), at least 3 times and recently, but aren't set up as recurring. Tap × to stop suggesting one; this is remembered on this device only. *Show all* appears when there are more than 3.
 
 Only expenses count. Reimbursements received are subtracted. Money in and transfers aren't spending.

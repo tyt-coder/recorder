@@ -48,7 +48,7 @@ export function renderInsights(options) {
     hide?'':close?(f.complete?'About a typical month.':'Heading for about a typical month.'):
     (f.complete?'':'Heading for ')+code+' '+formatMoney(gap<0n?-gap:gap,code)+(gap>0n?' above':' below')+' typical.'
   box.replaceChildren(figures,...(note?[element('p',note,'insight-note forecast-note'+(f.hasHistory && !close?(gap>0n?' above':' below'):''))]:[]))
-  if(!f.complete) box.append(element('p','Day '+f.day+' of '+f.days+'. On pace for: spent so far plus what you usually spend in the rest of the month.','insight-fine'))
+  if(!f.complete) box.append(element('p','Day '+f.day+' of '+f.days+'.','insight-fine'))
 
   // Unusual: tap one to see that category's spending.
   const unusual=unusualCategories(expenses,code,month,today)
@@ -90,3 +90,4 @@ export function renderInsights(options) {
   more.textContent=showAll?'Show fewer':'Show all '+regular.length
   more.onclick=()=>{tick(); showAll=!showAll; rerender()}
 }
+$('#insightsHow').addEventListener('click',()=>$('#insightsInfo').showModal())
