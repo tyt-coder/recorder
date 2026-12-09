@@ -801,6 +801,13 @@ function renderStats(stats,code,hide,spanLabel) {
     largest.append(text,amount)
     largest.addEventListener('click',()=>editExpense(e))
     tiles.push(largest)
+  } else {
+    // Kept at the same height when nothing matches, so the page below does not move.
+    const none=node('div'), text=node('span')
+    none.className='stat-tile largest'
+    text.append(node('small','Largest'),node('span','None'),node('small','\u00a0'))
+    none.append(text,node('strong','–'))
+    tiles.push(none)
   }
   $('#analyticsStats').replaceChildren(...tiles)
 }

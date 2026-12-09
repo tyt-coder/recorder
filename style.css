@@ -579,11 +579,15 @@ html {-webkit-text-size-adjust:100%;text-size-adjust:100%}
    makes iOS rescale it, which shows as a zoom that can stick after rotating. */
 html,body {overflow-x:clip}
 /* Analytics picks: tap a slice, row or bar to filter the page; chips show what is picked. */
-.pick-chips {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.pick-chips:empty {display:none}
+/* The chips row always keeps its height, showing a hint when nothing is picked, so picking or
+   letting go never moves the page. Chips stay on one line and shorten long names. */
+.pick-chips {display:flex;gap:6px;margin-top:12px;min-height:34px;align-items:center}
+.pick-chips:empty::before {content:"Tap the chart, a row or a day to filter";color:var(--muted);font-size:13px}
+.pick-chip {min-width:0;flex:0 1 auto}
+.pick-chip span:first-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick-chip {display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:4px 8px 4px 12px;border-radius:var(--r-pill);font-size:14px;animation:fields-in .25s cubic-bezier(.2,.9,.25,1)}
 .pick-chip.has-dot::before {content:"";width:10px;height:10px;border-radius:50%;background:var(--dot)}
-.pick-chip span:last-child {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent);font-size:15px;line-height:1}
+.pick-chip span:last-child {flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:color-mix(in srgb,var(--accent) 16%,transparent);font-size:15px;line-height:1}
 #pie,.bars {cursor:pointer;-webkit-tap-highlight-color:transparent}
 .donut-center {pointer-events:none}
 .donut-center small:first-child {max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
