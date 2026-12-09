@@ -1,5 +1,5 @@
 const prefix='recorder:'+self.registration.scope+':'
-const cacheName=prefix+'v89'
+const cacheName=prefix+'v90'
 const assets=['./','./index.html','./style.css','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./src/ui/app.js','./src/ui/accounts.js','./src/lib/accounts.js','./src/ui/share.js','./src/ui/haptics.js','./src/ui/glide.js','./src/ui/disclosure.js','./src/ui/releases.js','./src/lib/ledger.js','./src/lib/model.js','./src/lib/files.js','./src/lib/recurring.js','./src/lib/analytics.js','./src/lib/insights.js','./src/ui/insights.js','./src/ui/recurring.js','./src/db.js']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
