@@ -323,7 +323,7 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .row-icon {font-size:18px;text-align:center}
 .chevron {color:var(--muted);font-size:22px;line-height:1}
 .settings-sheet {height:auto;min-height:40dvh}
-.sheet-body {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:12px;padding:4px 4px 12px}
+.sheet-body {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;grid-auto-rows:max-content;gap:12px;padding:4px 4px 12px}
 .sheet-body p {margin:0}
 .sheet-body hr {margin:4px 0}
 .settings-buttons {display:flex;flex-wrap:wrap;gap:8px}
@@ -624,3 +624,6 @@ html,body {overflow-x:clip}
 .record-face>b .code {font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0}
 .record-face.money-in>b,.record-face.money-in>b .code {color:var(--accent)}
 .record-face.transfer>b {color:var(--muted)}
+
+/* Appearance: section heading. */
+.sheet-subhead {font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 4px 8px}

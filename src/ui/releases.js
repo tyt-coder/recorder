@@ -1,5 +1,7 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [81,"2026-12-09","The Excel CSV now includes each expense's payment type and claim, and imports them back"],
+  [80,"2026-12-09","Analytics stays still when you tap a slice, row, day bar or filter chip, instead of jumping up and down"],
   [79,"2026-12-08","Easier-to-scan Ledger: thin lines between entries, bolder names, and amounts that line up with a quieter currency code"],
   [78,"2026-12-08","Analytics stats fit any name or amount: the largest expense has its own row, amounts show thousands separators"],
   [77,"2026-12-08","Interactive Analytics: tap a slice, row or day bar to filter the page, with a haptic tick"],

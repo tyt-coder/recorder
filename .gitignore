@@ -1,0 +1,3 @@
+# Screenshots and scratch files belong outside the repository. App icons are kept.
+/*.png
+!/icon-*.png
