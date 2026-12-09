@@ -280,6 +280,7 @@ for(const [name,color] of Object.entries(themes)) {
   $('#themes').append(button)
 }
 on($('#toggleTotals'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
+on($('#toggleAnalyticsTotals'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
 const releaseDate=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
 const formatRelease=([version,date])=>'Version '+version+' · '+(date?releaseDate.format(new Date(date+'T00:00:00Z')):'Date unknown')
 $('#releaseStamp').textContent=formatRelease(releases[0])
@@ -345,6 +346,8 @@ function render() {
   const hidden=state.settings.totalsHidden
   $('#toggleTotals').setAttribute('aria-label',hidden?'Show totals':'Hide totals')
   $('#toggleTotals').classList.toggle('masked',hidden)
+  $('#toggleAnalyticsTotals').setAttribute('aria-label',hidden?'Show amounts':'Hide amounts')
+  $('#toggleAnalyticsTotals').classList.toggle('masked',hidden)
   $('#monthTotals').hidden=hidden
   renderChips()
   renderPayments()

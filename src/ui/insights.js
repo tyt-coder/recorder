@@ -90,4 +90,5 @@ export function renderInsights(options) {
   more.textContent=showAll?'Show fewer':'Show all '+regular.length
   more.onclick=()=>{tick(); showAll=!showAll; rerender()}
 }
-$('#insightsHow').addEventListener('click',()=>$('#insightsInfo').showModal())
+// Each card's ⓘ opens the sheet that explains its model.
+for(const button of document.querySelectorAll('.info-button')) button.addEventListener('click',()=>$('#'+button.dataset.info).showModal())

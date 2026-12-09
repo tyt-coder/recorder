@@ -204,7 +204,7 @@ Each account can have one goal.
 
 ## Analytics
 
-Two views, switched with **Spending · Insights** at the top; the choice is saved on this device.
+Two views, switched with **Spending · Insights** at the top; the choice is saved on this device. The eye beside the switch hides amounts, the same setting as the eye on the Ledger and Accounts.
 
 ### Spending
 
@@ -230,8 +230,8 @@ Shows spending for the same period as the Ledger:
 Three short cards about one month: the Ledger's month, or this month when the Ledger shows another kind of range. One currency at a time, after reimbursements.
 
 - **This month**: spent so far, **On pace for** and your **Typical month**, with a line saying how far above or below typical you're heading. On pace for is what you've spent so far plus what you usually spend in the rest of the month (the median of the 6 months before), so a big one-off purchase or rent paid early isn't stretched over the whole month. Typical month is the median of those 6 whole months. For a past month it shows what you spent against typical.
-- **Unusual**: up to 3 categories at least 1.3 times their usual level, comparing the same days of the month with the 6 months before, and making up at least 5% of the month's spending. *New this month* marks one with no spending at that point in earlier months. Tap one to see its spending on the Spending view.
-- **How Insights work**: a button at the top opens a sheet that explains the methods in detail: net spending, the 6-month window and why the median is used, the forecast with a worked example, anomaly detection for Unusual, pattern detection for Looks recurring, and the limits.
+- **Unusual**: up to 3 categories at least 1.3 times their usual level, comparing the same dates (the 1st to today's date, not weekdays) with the 6 months before, and making up at least 5% of the month's spending. *New this month* marks one with no spending at that point in earlier months. Tap one to see its spending on the Spending view.
+- **ⓘ on each card** opens a sheet about that card's method: the model it uses (a seasonal-naïve forecast with a median estimator; ratio-to-baseline anomaly detection aligned to the same dates of earlier months; rule-based periodicity detection from the gaps between expenses), the formula, a short worked example, and its limits.
 - **Looks recurring**: expenses with the same name that repeat weekly, monthly or yearly at a steady amount (within 15%), at least 3 times and recently, but aren't set up as recurring. Tap × to stop suggesting one; this is remembered on this device only. *Show all* appears when there are more than 3.
 
 Only expenses count. Reimbursements received are subtracted. Money in and transfers aren't spending.

@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   --line:color-mix(in srgb,var(--accent) 17%,white);
 }
 .total-label {display:flex;align-items:center;gap:6px}
-:is(#toggleTotals,#toggleAccountTotals) {display:grid;place-items:center;min-width:44px;height:44px;background:transparent;color:var(--accent);border:0}
+:is(#toggleTotals,#toggleAccountTotals,#toggleAnalyticsTotals) {display:grid;place-items:center;min-width:44px;height:44px;background:transparent;color:var(--accent);border:0}
 .eye-slash {display:none}
 .masked .eye-slash {display:block}
 #themes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -740,11 +740,15 @@ button,.file-button,summary {transition:opacity var(--t-fade) var(--ease-fade),f
 .insight-empty {padding:8px 0;font-size:14px;color:var(--muted)}
 .insight-more {margin-top:4px;padding:8px 0;border:0;background:transparent;color:var(--accent);font-weight:500}
 [data-theme="Native iOS Financial"] .insight-more {color:var(--accent-primary)}
-.insight-how {display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 14px;border:0;border-radius:var(--r-control);background:var(--wash);color:var(--ink);font-weight:500;text-align:left}
-.insight-how .insight-chevron {margin-left:auto}
 .info-sheet .sheet-body {gap:16px;font-size:15px;line-height:1.5}
 .info-section {display:grid;gap:8px}
 .info-section h3 {margin:4px 0 0;font-size:17px}
 .info-section :is(ul,ol) {margin:0;padding-left:20px;display:grid;gap:6px}
 .info-formula {padding:10px 12px;border-radius:var(--r-control);background:var(--wash);font-weight:500}
 .info-example {padding:10px 12px;border-left:3px solid var(--accent);background:var(--wash);border-radius:0 var(--r-control) var(--r-control) 0}
+.analytics-top {display:flex;align-items:center;gap:6px;max-width:760px;margin:0 auto 14px}
+.analytics-top .analytics-view {flex:1;margin:0}
+.insight-head {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-6px -8px 4px 0}
+.analytics-card .insight-head h3 {margin:0}
+.info-button {display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--accent)}
+.info-scope {color:var(--muted);font-size:14px}
