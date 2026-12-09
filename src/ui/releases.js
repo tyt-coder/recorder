@@ -1,6 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
-  [88,"2026-12-09","Insights on Analytics: switch to Insights for this month's projection, categories above their usual level and expenses that look recurring, with How Insights work explaining the methods"],
+  [88,"2026-12-09","Insights on Analytics: switch to Insights for this month's projection, categories above their usual level and expenses that look recurring; an ⓘ on each card explains its model with an example, and an eye hides amounts on Analytics"],
   [87,"2026-12-09","Spending calendar on Analytics: switch Spending by day to a month grid shaded by what you spent, and tap a day to filter"],
   [86,"2026-12-09","Net worth over time on Accounts: a bar for each month, over 6 months, a year or everything, tap a bar for its figure and change"],
   [85,"2026-12-09","Readable colours in every theme: selected tabs, chips and switches show their highlight again with semibold text, and every label reaches at least 4.5:1 contrast"],
