@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [92,"2026-12-09","The first card on Ledger, and on Accounts before any account is added, now starts the same distance below the title bar as on every other page"],
   [91,"2026-12-09","Name suggestions and Use last in Add expense are now outlined buttons with an icon, so it is clear they can be tapped"],
   [90,"2026-12-09","New Paper Ledger theme, an account book look in light and dark; the eye that hides amounts now sits in the top bar, in the same place on every page"],
   [89,"2026-12-09","Insights: an ⓘ on each card explains its model with a short example, and an eye beside Spending · Insights hides amounts"],
