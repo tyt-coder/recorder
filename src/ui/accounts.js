@@ -134,7 +134,7 @@ export function kindSwitch(container,data,active,choose) {
   glide(container,from)
 }
 
-// `app` gives: addExpense(), editExpense(expense), toggleHidden().
+// `app` gives: tick(), addExpense(), editExpense(expense).
 export function accountsScreen(read,save,app) {
   const dialog=$('#accountDialog'),form=$('#accountForm'),controls=form.elements
   const detail=$('#accountDetail')
@@ -461,7 +461,6 @@ export function accountsScreen(read,save,app) {
   $('#editAccount').onclick=()=>{const a=read().accounts.find(a=>a.id===shown); if(a) open('accounts',a)}
   $('#newAccount').onclick=()=>{app.tick(); open('accounts')}
   $('#newGoal').onclick=()=>open('goals')
-  $('#toggleAccountTotals').onclick=()=>app.toggleHidden()
   // Net worth over time: a bar per month end in one currency; tap a bar for its figure and change.
   // The period (6M, 1Y or All) is remembered on this device.
   const worthKey='recorder-worth-range'
@@ -535,8 +534,7 @@ export function accountsScreen(read,save,app) {
   $('#worthCurrency').addEventListener('change',event=>{worthCurrency=event.target.value; worthMonth=null; renderWorth(read(),hidden())})
   function render() {
     const data=read(), totals=balances(data), byId=new Map(data.accounts.map(a=>[a.id,a]))
-    const masked=hidden(), toggle=$('#toggleAccountTotals')
-    toggle.setAttribute('aria-label',masked?'Show balances':'Hide balances'); toggle.classList.toggle('masked',masked)
+    const masked=hidden()
     const sums=[...accountTotals(data,totals)].sort(([a],[b])=>a.localeCompare(b))
     $('#accountSummary').hidden=!data.accounts.length
     $('#accountTotals').replaceChildren(...sums.map(([currency,total])=>{

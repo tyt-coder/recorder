@@ -764,3 +764,9 @@ test('insights: regular expenses not yet recurring are suggested, dismissed and 
   assert.deepEqual(recurringSuggestions(rows,rules,'MYR','2026-12-09',['MYR|phone bill']).map(x=>x.name),['Streaming','gym class!'])
   assert.deepEqual(recurringSuggestions(rows,rules,'SGD','2026-12-09'),[])
 })
+
+test('themes: Paper Ledger is a valid appearance setting and survives a JSON backup',()=>{
+  const data=initial(); data.settings.theme='Paper Ledger'
+  assert.equal(restore(JSON.stringify(validate(data))).settings.theme,'Paper Ledger')
+  assert.throws(()=>validate({...data,settings:{...data.settings,theme:'Paper'}}),/appearance/)
+})

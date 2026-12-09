@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   --line:color-mix(in srgb,var(--accent) 17%,white);
 }
 .total-label {display:flex;align-items:center;gap:6px}
-:is(#toggleTotals,#toggleAccountTotals,#toggleAnalyticsTotals) {display:grid;place-items:center;min-width:44px;height:44px;background:transparent;color:var(--accent);border:0}
+#toggleHidden {margin:-8px -10px -8px 0;display:grid;place-items:center;min-width:44px;height:44px;background:transparent;color:var(--accent);border:0}
 .eye-slash {display:none}
 .masked .eye-slash {display:block}
 #themes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -752,3 +752,67 @@ button,.file-button,summary {transition:opacity var(--t-fade) var(--ease-fade),f
 .analytics-card .insight-head h3 {margin:0}
 .info-button {display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--accent)}
 .info-scope {color:var(--muted);font-size:14px}
+
+/* Paper Ledger: an account book. Warm paper and ink, serif headings and figures (New York on iPhone),
+   hairline rules in place of floating cards, square corners, green ink for money in and red ink for
+   losses. Light, with a "night ink" version in dark mode. */
+:root[data-theme="Paper Ledger"] {
+  color-scheme:light dark;
+  --bg-canvas:#f4efe4; --surface:#fbf8f1; --paper-accent:#24211d; --accent-fill:#24211d; --on-accent:#fbf8f1;
+  --page:var(--bg-canvas); --ink:#24211d; --muted:#5e574b; --wash:#ece5d6; --tint:#e6dece; --line:#d3c9b6;
+  --rule:#24211d; --red-ink:#a3271d; --green-ink:#24613e; --danger:#a3271d; --danger-tint:rgba(163,39,29,.1);
+  --serif:"New York",ui-serif,"Iowan Old Style",Georgia,"Times New Roman",serif;
+  --r-pill:3px; --r-control:3px; --r-card:0;
+  accent-color:var(--paper-accent);
+}
+@media (prefers-color-scheme:dark) {
+  :root[data-theme="Paper Ledger"] {
+    --bg-canvas:#1a1815; --surface:#211f1b; --paper-accent:#ede5d3; --accent-fill:#ede5d3; --on-accent:#1a1815;
+    --ink:#ede5d3; --muted:#b3a993; --wash:#2c2924; --tint:#36322b; --line:#4a453c;
+    --rule:#ede5d3; --red-ink:#ff8f80; --green-ink:#8fd0a3; --danger:#ff8f80; --danger-tint:rgba(255,143,128,.14);
+  }
+}
+/* Surfaces: paper, no shadows, ruled with hairlines. */
+[data-theme="Paper Ledger"] header {background:var(--bg-canvas);color:var(--ink);border-bottom:1px solid var(--rule)}
+[data-theme="Paper Ledger"] :is(article,.bottom-nav,.monthly,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio) {
+  background:var(--surface);box-shadow:none;
+}
+[data-theme="Paper Ledger"] .bottom-nav {border-top:1px solid var(--rule)}
+[data-theme="Paper Ledger"] :is(.monthly,.analytics-card,.day-records,.settings-group,.account-row,.edit-list,.worth-card,.due-card,.portfolio) {border:1px solid var(--line);border-radius:0}
+/* The month's figure sits between a rule above and a double rule below, as at the foot of a ledger page. */
+[data-theme="Paper Ledger"] .monthly {border-width:1px 0 3px;border-style:solid double;border-color:var(--rule);background:transparent}
+[data-theme="Paper Ledger"] :is(button,input,select,textarea,.money-input,.kind-switch,#categoryChips span,.stat-tile,.insight,.bars,.bars-axis,.cal,.cal-day,.worth-bars,.pick-chip,.gain-pill,.due-tag,.change-chip,#typeFilter button,.tab,.sheet) {border-radius:var(--r-control)}
+[data-theme="Paper Ledger"] :is(.sheet,#rangeDialog) {border-radius:0;border-top:3px double var(--rule)}
+[data-theme="Paper Ledger"] :is(#pie,.info-button,.insight-dismiss,#addRecord,.donut) {border-radius:50%}
+/* Ink type: serif headings and figures with lining, tabular numbers. */
+[data-theme="Paper Ledger"] :is(h1,h2,h3,header h1,#monthTotals strong,#accountTotals strong,#chartTotal,.stat-tile strong,.forecast-figure strong,.record-face b,.worth-detail strong,.insight-row strong) {
+  font-family:var(--serif);font-variant-numeric:lining-nums tabular-nums;letter-spacing:0;
+}
+[data-theme="Paper Ledger"] :is(#monthTotals,#accountTotals) strong {color:var(--ink);font-weight:600}
+[data-theme="Paper Ledger"] .day-group summary {color:var(--ink);border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.06em;font-size:13px;font-weight:600}
+[data-theme="Paper Ledger"] .day-group summary::before {color:var(--muted)}
+[data-theme="Paper Ledger"] .record-face b {color:var(--ink)}
+[data-theme="Paper Ledger"] .record-face.money-in b {color:var(--green-ink)}
+[data-theme="Paper Ledger"] .day-records .record-item + .record-item::before {background:var(--line)}
+/* Selected and primary: an ink fill with paper text. */
+[data-theme="Paper Ledger"] :is(.primary,#addRecord,.tab[aria-current],#pendingFilter[aria-pressed=true],#typeFilter button[aria-pressed=true],.kind-switch button[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true]) {
+  background:var(--accent-fill);color:var(--on-accent);border-color:var(--accent-fill);
+}
+[data-theme="Paper Ledger"] #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-accent)}
+[data-theme="Paper Ledger"] .kind-switch {background:transparent;border:1px solid var(--line)}
+[data-theme="Paper Ledger"] :is(.stat-tile,.insight,.bars,.bars-axis,.cal,.worth-bars) {background:transparent;border:1px solid var(--line)}
+[data-theme="Paper Ledger"] .bars-axis {border-top:0}
+[data-theme="Paper Ledger"] .bars {border-bottom:0}
+[data-theme="Paper Ledger"] .info-example {background:transparent;border:1px solid var(--line);border-left:3px double var(--rule)}
+[data-theme="Paper Ledger"] .info-formula {background:transparent;border-block:1px solid var(--rule);font-family:var(--serif)}
+[data-theme="Paper Ledger"] #reminder {background:var(--surface);border-inline-start:3px double var(--red-ink)}
+[data-theme="Paper Ledger"] :is(.claim-note,.record-face .claim-note) {color:var(--muted)}
+/* Gains in green ink and losses in red ink, on paper rather than tinted pills. */
+[data-theme="Paper Ledger"] :is(.gain-pill,.change-chip,.due-tag) {background:transparent;border:1px solid currentColor}
+[data-theme="Paper Ledger"] :is(.gain-pill.up,.change-chip.down,.worth-change.gain,.performance .gain) {color:var(--green-ink)}
+[data-theme="Paper Ledger"] :is(.gain-pill.down,.change-chip.up) {color:var(--red-ink)}
+[data-theme="Paper Ledger"] :is(.gain-pill.flat,.change-chip.new,.change-chip.same) {color:var(--muted)}
+[data-theme="Paper Ledger"] .due-tag {color:var(--ink)}
+[data-theme="Paper Ledger"] .value-reminder {background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px double var(--red-ink)}
+[data-theme="Paper Ledger"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
+[data-theme="Paper Ledger"] .insight-more {color:var(--ink);text-decoration:underline;text-underline-offset:3px}

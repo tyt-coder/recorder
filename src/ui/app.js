@@ -73,7 +73,7 @@ for(const button of $('#typeFilter').querySelectorAll('button')) on(button,'clic
   renderRecords()
 })
 function addExpense() {resetEntry(); editor.showModal()}
-const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e),toggleHidden:()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden})})
+const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e)})
 const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message),tick)
 function accountOptions(preferred=f.account.value) {
   // Archived accounts are hidden, except the one an edited or duplicated expense already uses.
@@ -269,7 +269,8 @@ function showCategoryField() {
 const swatches={
   'Ivory & Cobalt':'linear-gradient(135deg,#faf7f0 50%,#f6c324 50%)',
   'Graphite & Mint':'linear-gradient(135deg,#242a2d 50%,#8bd9b5 50%)',
-  'Sage & Linen':'linear-gradient(135deg,#f4f0e6 50%,#3d6b4f 50%)'
+  'Sage & Linen':'linear-gradient(135deg,#f4f0e6 50%,#3d6b4f 50%)',
+  'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#24211d 50%)'
 }
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
@@ -279,8 +280,8 @@ for(const [name,color] of Object.entries(themes)) {
   on(button,'click',()=>save(data=>{data.settings.theme=name}))
   $('#themes').append(button)
 }
-on($('#toggleTotals'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
-on($('#toggleAnalyticsTotals'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
+// One eye in the top bar, in the same place on every page that shows amounts.
+on($('#toggleHidden'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
 const releaseDate=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
 const formatRelease=([version,date])=>'Version '+version+' · '+(date?releaseDate.format(new Date(date+'T00:00:00Z')):'Date unknown')
 $('#releaseStamp').textContent=formatRelease(releases[0])
@@ -341,14 +342,11 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sync
 function render() {
   document.documentElement.dataset.theme=state.settings.theme
   syncThemeColor()
-  document.documentElement.style.setProperty('--accent',state.settings.theme==='Native iOS Financial'?'var(--accent-primary)':themes[state.settings.theme])
+  document.documentElement.style.setProperty('--accent',state.settings.theme==='Native iOS Financial'?'var(--accent-primary)':state.settings.theme==='Paper Ledger'?'var(--paper-accent)':themes[state.settings.theme])
   for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.dataset.themeKey===state.settings.theme))
   const hidden=state.settings.totalsHidden
-  $('#toggleTotals').setAttribute('aria-label',hidden?'Show totals':'Hide totals')
-  $('#toggleTotals').classList.toggle('masked',hidden)
-  $('#toggleAnalyticsTotals').setAttribute('aria-label',hidden?'Show amounts':'Hide amounts')
-  $('#toggleAnalyticsTotals').classList.toggle('masked',hidden)
-  $('#monthTotals').hidden=hidden
+  $('#toggleHidden').setAttribute('aria-label',hidden?'Show amounts':'Hide amounts')
+  $('#toggleHidden').classList.toggle('masked',hidden)
   renderChips()
   renderPayments()
   const enabled=state.settings.enabled, current=f.currency.value
@@ -444,7 +442,7 @@ function renderRecords() {
     (filtering?' · '+matches.length+(matches.length===1?' match':' matches')+(allMonths?', all months':''):'')
   $('#monthTotals').replaceChildren(...byCode(shown).map(([currency,total])=>{
     const item=node('div')
-    item.append(node('small',currency),node('strong',decimal(total,currency)))
+    item.append(node('small',currency),node('strong',state.settings.totalsHidden?'••••':decimal(total,currency)))
     return item
   }))
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
@@ -1092,6 +1090,7 @@ for(const btn of tabs) on(btn,'click',()=>{
   if(btn===current) return
   tick()
   $('#pageTitle').textContent=btn.textContent
+  $('#toggleHidden').hidden=btn.dataset.page==='settings'
   for(const tab of tabs){
     const active=tab===btn
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')

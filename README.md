@@ -53,7 +53,7 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 |---|---|
 | **‹ Month ›** | Move between months. Tap the month name (calendar icon) to choose *This month*, *Last month*, *Last 30 days* or a *Custom range*. The range is shared with Analytics. |
 | **Total spent** | Spending in the period, per currency. Reimbursements you have received are subtracted. |
-| **Eye icon** | Hides or shows amounts. It is one shared switch that also hides balances on the Accounts tab. |
+| **Eye icon** | At the right of the top bar, in the same place on Ledger, Analytics and Accounts. Hides or shows amounts everywhere: totals show as ••••. |
 | **Search** | Searches every month by name, note, category, money-in source or account name. Use *Results from* to limit it to the selected period. The total then covers just the matches, and says how many there are. |
 | **View by** | Groups entries by **Date**, **Category** or **Payment type**. Each group shows its count and totals. |
 | **All · Expenses · Money in · Transfers** | Shows only one kind of entry. The total at the top follows this filter: *Total spent*, *Total money in* or *Total transferred*. These chips appear once you have an account. |
@@ -204,7 +204,7 @@ Each account can have one goal.
 
 ## Analytics
 
-Two views, switched with **Spending · Insights** at the top; the choice is saved on this device. The eye beside the switch hides amounts, the same setting as the eye on the Ledger and Accounts.
+Two views, switched with **Spending · Insights** at the top; the choice is saved on this device. The eye in the top bar hides amounts here too.
 
 ### Spending
 
@@ -223,7 +223,7 @@ Shows spending for the same period as the Ledger:
   - Tap an expense in an open row to edit it.
   - Picks clear when you change the period, the currency or *Spending by*.
   - The page stays still while you pick: what you tapped keeps its place on screen. Until you pick something, the chips row shows a hint.
-- With totals hidden (the eye on the Ledger), amounts show as •••• here too.
+- With amounts hidden (the eye in the top bar), amounts show as •••• here too.
 
 ### Insights
 
@@ -244,7 +244,7 @@ Settings is a short list. Tap a row to open its sheet.
 
 | Row | What you can do |
 |---|---|
-| **Appearance** | Choose a theme: OG-Teal, OG-Blue, Ivory & Cobalt, Graphite & Mint (dark), Native iOS Financial (follows your iPhone's light or dark mode), or Sage & Linen. Turn **Haptic feedback** on or off: a light tick when you tap **+**, switch tabs in the bottom bar, tap **Add account**, tap any **Save**, **Apply** or **Add** button, or tap a swipe action (Duplicate, Claimed, Delete) (iPhone with iOS 18 or later; swipes can't tick, as iOS only allows it on taps; saved on this device only, not in backups). Motion follows iOS: one smooth, decelerating movement with no bounce. Highlights glide to the selected tab in the bottom bar, the Ledger's type chips and the Expense / Money in / Transfer switch; tabs switch instantly; sheets rise and settle like iOS sheets; buttons dim while you press them and list rows highlight; sections that expand (Ledger days, Analytics rows, Settings rows, the note and claim, portfolios) glide open and closed with a turning chevron. With **Reduce Motion** on in iOS Settings, things change at once. |
+| **Appearance** | Choose a theme: OG-Teal, OG-Blue, Ivory & Cobalt, Graphite & Mint (dark), Native iOS Financial (follows your iPhone's light or dark mode), Sage & Linen, or Paper Ledger: an account book look with warm paper, ink text, serif headings and figures, hairline rules, square corners, green ink for money in and red ink for losses, with a dark "night ink" version that follows your iPhone. Switch back to any theme here at any time. Turn **Haptic feedback** on or off: a light tick when you tap **+**, switch tabs in the bottom bar, tap **Add account**, tap any **Save**, **Apply** or **Add** button, or tap a swipe action (Duplicate, Claimed, Delete) (iPhone with iOS 18 or later; swipes can't tick, as iOS only allows it on taps; saved on this device only, not in backups). Motion follows iOS: one smooth, decelerating movement with no bounce. Highlights glide to the selected tab in the bottom bar, the Ledger's type chips and the Expense / Money in / Transfer switch; tabs switch instantly; sheets rise and settle like iOS sheets; buttons dim while you press them and list rows highlight; sections that expand (Ledger days, Analytics rows, Settings rows, the note and claim, portfolios) glide open and closed with a turning chevron. With **Reduce Motion** on in iOS Settings, things change at once. |
 | **Currencies** | Set the **default currency** for new expenses and accounts. Add more currencies to choose from. |
 | **Payment types** | Set the default payment type. Tap a payment type to rename it or change its colour, which also mark entries in the Ledger. Add new ones. |
 | **Categories** | Tap a category to rename it, set its emoji or delete it. Add new ones below the list. A category that is still used by an expense can't be deleted: change those expenses first. |
