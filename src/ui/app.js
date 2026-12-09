@@ -248,7 +248,7 @@ f.name.addEventListener('input',()=>{
       const value=decimal(choice.amount,choice.currency)
       const payment=state.paymentTypes.find(type=>type.id===choice.paymentId)
       const reuse=node('button','Use last · '+choice.currency+' '+value+(payment?' · '+payment.name:''))
-      reuse.type='button'
+      reuse.type='button'; reuse.className='reuse'
       on(reuse,'click',()=>{
         f.amount.value=value; f.currency.value=choice.currency
         if(payment) f.payment.value=payment.id

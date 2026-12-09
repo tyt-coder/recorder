@@ -144,8 +144,12 @@ dialog #status:not(:empty) {position:absolute;bottom:calc(60px + env(safe-area-i
 #categoryChips input:checked+span {background:var(--wash);border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #categoryChips input:focus-visible+span {outline:2px solid var(--accent);outline-offset:2px}
 #suggestions:not(:empty) {margin-top:7px}
-#suggestions button {background:white;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:44px;font-size:14px;text-align:left}
+/* Suggestions are outlined pills with a leading icon so they read as tappable, not as captions. */
+#suggestions button {background:white;display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:44px;padding:6px 14px 6px 10px;border:1px solid var(--line);border-radius:22px;font-size:14px;text-align:left}
+#suggestions button::before {content:"↖";color:var(--accent);font-weight:700}
 #suggestions span:last-child {color:var(--muted)}
+#editor #suggestions .reuse {background:var(--wash);border-color:var(--accent);color:var(--accent)}
+#suggestions .reuse::before {content:"↺"}
 
 h3,b,strong {font-weight:700}
 .record-face,.day-group summary {font-weight:400}
@@ -237,6 +241,7 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 [data-theme="Graphite & Mint"] :where(header,.bottom-nav,article,.settings-group,.account-row,.monthly,.day-records,.record-face,.sheet,#rangeDialog,input,select,textarea,.money-input) {background:var(--surface)}
 [data-theme="Graphite & Mint"] :is(.sheet,#rangeDialog,#themes button,#categoryChips span,#suggestions button) {background:var(--surface)}
 [data-theme="Graphite & Mint"] #categoryChips input:checked+span {background:var(--tint)}
+[data-theme="Graphite & Mint"] #editor #suggestions .reuse {background:var(--tint)}
 [data-theme="Graphite & Mint"] .day-group summary,
 [data-theme="Graphite & Mint"] .day-group summary::before {color:var(--muted)}
 [data-theme="Graphite & Mint"] .day-records .record-item + .record-item::before {background:var(--line)}
