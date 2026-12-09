@@ -209,6 +209,7 @@ Shows spending for the same period as the Ledger:
 - **Quick stats**: average spending per day so far, the number of expenses, and the largest one on its own row (tap it to edit it).
 - A ring chart with the total in its centre, and a ranked list by **Category** or **Payment type**. Each row shows its amount, its share (also as a bar) and a change against the previous period: ▲ more, ▼ less, or *New* when nothing was spent there before. Tap a row to see its expenses.
 - **Spending by day**: a bar for each day of the period (each month, for ranges over two months). The highest day is darker, and days still to come are faint.
+- **Calendar**: switch **Bars · Calendar** to see the period's days as a month grid instead. Each day is shaded in five steps by what you spent, against the period's highest day; days with nothing spent stay blank, today is outlined, and the week starts on your region's first day. Tap a day to filter, as with a bar; with a category or payment type picked, the shading follows it. Custom ranges of up to 62 days show all their weeks; longer ranges keep the monthly bars. The choice is saved on this device.
 - A **Currency** picker, when you spend in more than one currency.
 - A comparison with the previous period. For the current month, it compares the same number of days.
 - **Tap to filter**: everything on the page can be tapped, with a light haptic tick.

@@ -694,3 +694,29 @@ test('net worth by month: entries move it in their month, currencies stay apart,
   const {netWorth}=await import('../src/lib/accounts.js')
   assert.equal(series.get('MYR').at(-1).value,netWorth(data).net.get('MYR'))
 })
+
+import {calendarWeeks,shadeStep} from '../src/lib/analytics.js'
+test('spending calendar: weeks start on the locale day, leap Februaries and ranges across months fit',()=>{
+  // December 2026 starts on a Tuesday.
+  const dec={start:'2026-12-01',end:'2026-12-31'}
+  const monday=calendarWeeks(dec,1)
+  assert.deepEqual(monday[0],[null,'2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'])
+  assert.deepEqual(monday.at(-1),['2026-12-28','2026-12-29','2026-12-30','2026-12-31',null,null,null])
+  assert.equal(monday.length,5)
+  const sunday=calendarWeeks(dec,0)
+  assert.deepEqual(sunday[0],[null,null,'2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05'])
+  assert.equal(sunday.flat().filter(Boolean).length,31)
+  // November 2026 starts on a Sunday: no padding with Sunday weeks, six blanks with Monday weeks.
+  assert.equal(calendarWeeks({start:'2026-11-01',end:'2026-11-30'},0)[0][0],'2026-11-01')
+  assert.deepEqual(calendarWeeks({start:'2026-11-01',end:'2026-11-30'},1)[0],[null,null,null,null,null,null,'2026-11-01'])
+  // February 2028 has 29 days.
+  const feb=calendarWeeks({start:'2028-02-01',end:'2028-02-29'},1).flat().filter(Boolean)
+  assert.equal(feb.length,29); assert.equal(feb.at(-1),'2028-02-29')
+  // A custom range across two months keeps every day once, in order.
+  const span=calendarWeeks({start:'2026-11-20',end:'2026-12-10'},1).flat().filter(Boolean)
+  assert.equal(span.length,21); assert.equal(span[0],'2026-11-20'); assert.equal(span.at(-1),'2026-12-10')
+  assert.ok(calendarWeeks({start:'2026-11-20',end:'2026-12-10'},1).every(week=>week.length===7))
+  // Shades: nothing is 0, the top day is 5, small days still show.
+  assert.equal(shadeStep(0n,100n),0); assert.equal(shadeStep(100n,100n),5)
+  assert.equal(shadeStep(1n,100n),1); assert.equal(shadeStep(41n,100n),3); assert.equal(shadeStep(5n,0n),0)
+})
