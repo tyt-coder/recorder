@@ -970,3 +970,15 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* Gold Leaf's figures are gold leaf: a metallic gradient clipped to the numbers. */
 [data-theme="Gold Leaf"] :is(#monthTotals,#accountTotals) strong {background:var(--gilt);-webkit-background-clip:text;background-clip:text;color:transparent}
 [data-theme="Gold Leaf"] :is(h1,h2,header h1,#monthTotals strong,#accountTotals strong,#chartTotal) {font-family:"New York",ui-serif,"Iowan Old Style",Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+/* The ≈ button beside the title-bar currency: shows every amount in that currency while pressed. */
+#convertToggle {flex:none;display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border-radius:var(--r-pill);font-size:20px;line-height:1;background:var(--wash);color:var(--accent);border:1px solid var(--line)}
+#convertToggle[aria-pressed=true] {background:var(--accent-fill,var(--fill-solid,var(--accent)));color:var(--on-accent,var(--on-fill,#fff));border-color:transparent}
+.convert-note {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 10px;padding:8px 12px;border-radius:var(--r-control);background:var(--wash);color:var(--muted);font-size:13px;line-height:1.4}
+.link-button {min-height:0;padding:0;border:0;background:none;color:var(--accent);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+/* Settings › Currencies › Exchange rates: "1 USD = [4.42] MYR", with where the rate came from. */
+.rate-list {display:grid;gap:6px}
+.rate-row {display:grid;grid-template-columns:4.6rem minmax(0,1fr) auto;align-items:center;gap:4px 10px;font-weight:500}
+.rate-row input {min-height:40px;font-variant-numeric:tabular-nums}
+.rate-row small {grid-column:2 / -1;margin-top:-2px;font-size:12px;font-weight:400;color:var(--muted)}
+.rate-row small:empty {display:none}
+.rates-help {font-size:13px;color:var(--muted)}

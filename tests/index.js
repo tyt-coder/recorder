@@ -16,6 +16,12 @@ function fixture(){
   data.expenses.push({version:5,accountId:null,paymentId:null,claim:null,time:'12:45',id:'a',name:'=1+2',currency:'USD',amount:1299,date:'2024-02-29',categoryId:data.categories[0].id,note:'"tea",\r\nお茶'})
   return data
 }
+// A ledger as stored before exchange rates (schema 14 and earlier): settings version 5, no rates.
+function legacy(data){
+  data.settings.version=5; delete data.settings.rates
+  return data
+}
+const legacyFixture=()=>legacy(fixture())
 test('full backup restores every field and rejects invalid records',()=>{
   const data=fixture()
   assert.deepEqual(restore(JSON.stringify(data)),data)
@@ -176,13 +182,13 @@ test('pending, partial and full reimbursements update all spending totals in the
   assert.equal(currencyTotals([e]).get('USD'),BigInt(original))
 })
 test('version 3 ledgers and CSV imports preserve original purchase amounts without a claim',()=>{
-  const old=fixture()
+  const old=legacyFixture()
   old.version=old.settings.version=3
   delete old.settings.lastBackup
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,14)
+  assert.equal(upgraded.version,15)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const plain=importCSV(initial(),csv(upgraded))
   assert.equal(plain.expenses[0].claim,null)
@@ -190,7 +196,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
 })
 
 test('migrates an ambiguous export date without treating it as a JSON backup',()=>{
-  const old=fixture()
+  const old=legacyFixture()
   old.version=4; old.settings.version=3; old.expenses[0].version=3; old.settings.lastExport=12345
   delete old.settings.lastBackup
   const restored=restore(JSON.stringify(old))
@@ -222,7 +228,7 @@ test('custom comparisons use adjacent equal-length periods and net same-currency
 
 import {spendingBreakdown} from '../src/lib/ledger.js'
 test('payment migration, backup and CSV preserve ledger compatibility',()=>{
-  const old=fixture()
+  const old=legacyFixture()
   old.version=5;old.settings.version=4;old.expenses[0].version=3
   delete old.settings.defaultPayment;delete old.paymentTypes;delete old.expenses[0].paymentId
   const data=restore(JSON.stringify(old))
@@ -247,12 +253,12 @@ test('payment groups include unspecified purchases and use reimbursed net spendi
 
 import {balances,balanceText} from '../src/lib/accounts.js'
 test('v6 migrates without charging old expenses to a new account',()=>{
-  const old=fixture()
+  const old=legacyFixture()
   old.version=6;old.expenses[0].version=4
   delete old.expenses[0].accountId
   for(const key of ['accounts','goals','transfers']) delete old[key]
   const next=restore(JSON.stringify(old))
-  assert.equal(next.version,14)
+  assert.equal(next.version,15)
   assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
   assert.deepEqual(next.accounts,[])
 })
@@ -276,13 +282,13 @@ test('transfers move money once, goals follow balances and backups restore all l
 })
 
 test('v7 migration preserves balances and deposits follow their receiving account',()=>{
-  const old=fixture()
+  const old=legacyFixture()
   old.version=7
   delete old.deposits
   old.accounts=['bank','savings'].map(id=>({version:1,id,name:id,currency:'USD',opening:0,paymentIds:[]}))
   old.goals.push({version:1,id:'trip',name:'Trip',accountId:'savings',target:10000})
   const data=restore(JSON.stringify(old))
-  assert.deepEqual(data,{...old,version:14,recurring:[],deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:4,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:'',updateEvery:7}))})
+  assert.deepEqual(data,{...old,version:15,settings:{...old.settings,version:6,rates:{base:old.settings.currency,values:{}}},recurring:[],deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:4,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:'',updateEvery:7}))})
   const spending=currencyTotals(data.expenses)
   const deposit={version:2,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000,time:''}
   data.deposits.push(deposit)
@@ -335,7 +341,7 @@ test('cached currency digits stay correct and still reject unknown codes',()=>{
 
 import {accountHistory,accountTotals,balanceFix,monthFlow} from '../src/lib/accounts.js'
 test('v8 migration types accounts, history runs balances, totals skip archived and fixes match the target',()=>{
-  const old=fixture()
+  const old=legacyFixture()
   old.version=8
   delete old.adjustments
   old.accounts=[{version:1,id:'bank',name:'Bank',currency:'USD',opening:10000,paymentIds:[]},{version:1,id:'save',name:'Save',currency:'USD',opening:0,paymentIds:[]},{version:1,id:'yen',name:'Yen',currency:'JPY',opening:500,paymentIds:[]}]
@@ -346,7 +352,7 @@ test('v8 migration types accounts, history runs balances, totals skip archived a
   old.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-11-30',amount:2000})
   old.transfers.push({version:1,id:'t',from:'bank',to:'save',amount:3000,date:'2026-12-01'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,14)
+  assert.equal(data.version,15)
   assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,received:3000,time:''}])
   assert.deepEqual(data.accounts.map(a=>[a.version,a.type,a.archived]),[[4,'bank',false],[4,'savings',false],[4,'bank',false]])
   assert.deepEqual(data.adjustments,[])
@@ -395,7 +401,7 @@ test('an account is in use once any entry, fix or goal refers to it',()=>{
 
 import {transferRate} from '../src/lib/accounts.js'
 test('cross-currency transfers move the sent and received amounts, derive the rate, and v9 transfers migrate',()=>{
-  const old=initial()
+  const old=legacy(initial())
   old.version=9
   old.settings.enabled.push('JPY')
   old.accounts=[['myr','MYR',100000],['sgd','SGD',0],['jpy','JPY',0],['myr2','MYR',0]].map(([id,currency,opening])=>({version:2,id,name:id,currency,opening,paymentIds:[],type:'bank',archived:false}))
@@ -451,13 +457,13 @@ test('investment accounts split from cash, net worth stays per currency, and gai
 
 import {formatMoney,portfolioSummary,valuationsDue} from '../src/lib/accounts.js'
 test('v10 accounts gain an empty portfolio, money formats with thousands, valuations fall due after 7 days, portfolios sum per currency',()=>{
-  const old=initial()
+  const old=legacy(initial())
   old.version=10
   old.settings.enabled.push('USD')
   const account=(id,type,currency,opening)=>({version:2,id,name:id,currency,opening,paymentIds:[],type,archived:false})
   old.accounts=[account('bank','bank','MYR',700000),account('voo','investment','USD',100000),account('tsla','investment','USD',50000),account('asw','investment','MYR',300000)]
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,14)
+  assert.equal(data.version,15)
   assert.deepEqual(data.accounts.map(a=>[a.version,a.portfolio]),[[4,''],[4,''],[4,''],[4,'']])
   data.accounts[1].portfolio=data.accounts[2].portfolio='US stocks'
   assert.deepEqual(restore(JSON.stringify(data)),data)
@@ -493,14 +499,14 @@ test('an unchanged investment value is confirmed with a zero change, but ordinar
 })
 
 test('v11 money in, transfers and fixes gain an empty time, and same-day entries order by time',()=>{
-  const old=initial()
+  const old=legacy(initial())
   old.version=11
   old.accounts=['a','b'].map(id=>({version:3,id,name:id,currency:'MYR',opening:0,paymentIds:[],type:id==='b'?'investment':'bank',archived:false,portfolio:''}))
   old.deposits.push({version:1,id:'d',accountId:'a',source:'Pay',amount:500,date:'2026-12-08'})
   old.transfers.push({version:2,id:'t',from:'a',to:'b',amount:200,received:200,date:'2026-12-08'})
   old.adjustments.push({version:1,id:'x',accountId:'b',amount:10,date:'2026-12-08'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,14)
+  assert.equal(data.version,15)
   assert.deepEqual(data.deposits,[{...old.deposits[0],version:2,time:''}])
   assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,time:''}])
   assert.deepEqual(data.adjustments,[{...old.adjustments[0],version:2,time:''}])
@@ -579,10 +585,10 @@ test('recurring items: dates keep their day, due items need a confirm, rules val
   assert.equal(nextDate(rule('weekly'),'2026-12-29'),'2027-01-05')
   assert.equal(nextDate({frequency:'yearly',start:'2028-02-29'},'2028-02-29'),'2029-02-28')
   assert.equal(nextDate({frequency:'yearly',start:'2028-02-29'},'2031-02-28'),'2032-02-29')
-  const old=initial(); old.version=12
+  const old=legacy(initial()); old.version=12
   delete old.recurring
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,14); assert.deepEqual(data.recurring,[])
+  assert.equal(data.version,15); assert.deepEqual(data.recurring,[])
   data.accounts.push({version:4,id:'bank',name:'Bank',currency:'MYR',opening:0,paymentIds:[],type:'bank',archived:false,portfolio:'',updateEvery:7},{version:4,id:'cash',name:'Cash',currency:'MYR',opening:0,paymentIds:[],type:'cash',archived:false,portfolio:'',updateEvery:7})
   const rent={version:5,accountId:'bank',paymentId:null,claim:{mode:'full',expected:120000,received:null},time:'09:00',id:'e',name:'Rent',currency:'MYR',amount:120000,date:'2026-10-31',categoryId:data.categories[3].id,note:''}
   data.expenses.push(rent)
@@ -615,10 +621,10 @@ test('recurring items: dates keep their day, due items need a confirm, rules val
 })
 
 test('v13 accounts remind weekly; an investment can remind monthly, quarterly, yearly or never',()=>{
-  const old=initial(); old.version=13
+  const old=legacy(initial()); old.version=13
   old.accounts=['bank','epf'].map(id=>({version:3,id,name:id,currency:'MYR',opening:100000,paymentIds:[],type:id==='epf'?'investment':'bank',archived:false,portfolio:''}))
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,14)
+  assert.equal(data.version,15)
   assert.deepEqual(data.accounts.map(a=>[a.version,a.updateEvery]),[[4,7],[4,7]])
   assert.deepEqual(restore(JSON.stringify(data)),data)
   data.adjustments.push({version:2,id:'u',accountId:'epf',amount:5000,date:'2026-11-01',time:''})
@@ -792,4 +798,72 @@ test('themes: Gold Leaf, Ultramarine and Ember are valid appearance settings and
     const data=initial(); data.settings.theme=theme
     assert.equal(restore(JSON.stringify(validate(data))).settings.theme,theme)
   }
+})
+
+import {convert,canConvert,parseRate,setRate,rebase,fromFrankfurter,convertedData,original,isConverted,ORIGINAL} from '../src/lib/rates.js'
+test('exchange rates: typed rates, conversion in minor units, rebasing and the online reply',()=>{
+  assert.equal(parseRate(' 4,4210 '),'4.421'); assert.equal(parseRate('10'),'10')
+  for(const bad of ['0','-1','abc','1e3','','0.000']) assert.throws(()=>parseRate(bad))
+  let rates={base:'MYR',values:{}}
+  rates=setRate(rates,'USD','4.42','2026-12-10'); rates=setRate(rates,'JPY','0.0295','2026-12-10'); rates=setRate(rates,'KWD','14.4','2026-12-10')
+  assert.deepEqual(rates.values.USD,{rate:'4.42',date:'2026-12-10',source:'manual'})
+  // USD 10.00 -> MYR 44.20; MYR 44.20 -> USD 10.00; JPY has no minor unit, KWD has three.
+  assert.equal(convert(1000,'USD','MYR',rates),4420)
+  assert.equal(convert(4420,'MYR','USD',rates),1000)
+  assert.equal(convert(1000,'JPY','MYR',rates),2950)
+  assert.equal(convert(1000,'USD','JPY',rates),1498)
+  assert.equal(convert(1000,'USD','KWD',rates),3069)
+  assert.equal(convert(-1000,'USD','MYR',rates),-4420)
+  assert.equal(convert(1,'MYR','USD',rates),0)
+  assert.equal(convert(500,'SGD','MYR',rates),null)
+  assert.equal(canConvert(rates,'SGD','SGD'),true); assert.equal(canConvert(rates,'SGD','MYR'),false)
+  assert.deepEqual(Object.keys(setRate(rates,'USD','','2026-12-10').values),['JPY','KWD'])
+  // A new base keeps every conversion the same.
+  const usd=rebase(rates,'USD')
+  assert.equal(usd.base,'USD'); assert.equal(usd.values.USD,undefined)
+  assert.equal(convert(1000,'USD','MYR',usd),4420); assert.equal(convert(1000,'JPY','MYR',usd),2950)
+  assert.deepEqual(rebase(rates,'SGD'),rates)
+  // Frankfurter answers in units per 1 base; Recorder keeps 1 unit in the base.
+  const {rates:online,missing}=fromFrankfurter(rates,{amount:1,base:'MYR',date:'2026-12-09',rates:{USD:0.25,EUR:0.2}},['MYR','USD','VND'])
+  assert.deepEqual(online.values.USD,{rate:'4',date:'2026-12-09',source:'ecb'})
+  assert.deepEqual(missing,['VND'])
+  assert.equal(online.values.JPY.source,'manual')
+  assert.throws(()=>fromFrankfurter(rates,{base:'USD',date:'2026-12-09',rates:{}},['USD']))
+})
+test('converted view: every amount shown in one currency, edits reach the stored record, no rate stays out',()=>{
+  const data=initial(); data.settings.enabled.push('USD','THB')
+  data.settings.rates={base:'MYR',values:{USD:{rate:'4.5',date:'2026-12-10',source:'manual'}}}
+  const cat=data.categories[0].id
+  data.expenses.push({version:5,id:'u',name:'Book',amount:2000,currency:'USD',categoryId:cat,date:'2026-12-01',time:'',note:'',paymentId:null,accountId:null,claim:{mode:'partial',expected:1000,received:null}},
+    {version:5,id:'m',name:'Lunch',amount:1500,currency:'MYR',categoryId:cat,date:'2026-12-01',time:'',note:'',paymentId:null,accountId:null,claim:null},
+    {version:5,id:'t',name:'Tuk tuk',amount:10000,currency:'THB',categoryId:cat,date:'2026-12-01',time:'',note:'',paymentId:null,accountId:null,claim:null})
+  data.accounts.push({version:4,id:'card',name:'Card',currency:'USD',opening:10000,paymentIds:[],type:'bank',archived:false,portfolio:'',updateEvery:7},
+    {version:4,id:'bank',name:'Bank',currency:'MYR',opening:0,paymentIds:[],type:'bank',archived:false,portfolio:'',updateEvery:7})
+  data.transfers.push({version:3,id:'x',from:'card',to:'bank',amount:1000,received:4400,date:'2026-12-02',time:''})
+  validate(data)
+  const view=convertedData(data,'MYR')
+  assert.deepEqual(view.expenses.map(e=>[e.id,e.currency,e.amount]),[['u','MYR',9000],['m','MYR',1500],['t','THB',10000]])
+  assert.equal(view.expenses[0].claim.expected,4500)
+  assert.equal(original(view.expenses[0]),data.expenses[0]); assert.equal(original(view.expenses[1]),data.expenses[1])
+  assert.equal(isConverted(view.expenses[0]),true); assert.equal(isConverted(view.expenses[1]),false)
+  assert.equal(JSON.stringify(view.expenses[0]).includes('ORIGINAL'),false)
+  assert.deepEqual([view.accounts[0].currency,view.accounts[0].opening],['MYR',45000])
+  assert.deepEqual([view.transfers[0].amount,view.transfers[0].received],[4500,4400])
+  assert.equal(view.transfers[0][ORIGINAL],data.transfers[0])
+  // Stored data is untouched.
+  assert.deepEqual([data.expenses[0].amount,data.expenses[0].currency,data.accounts[0].opening],[2000,'USD',10000])
+})
+test('v14 ledgers gain empty exchange rates based on the default currency; bad rates are rejected',()=>{
+  const old=legacyFixture(); old.version=14; old.settings.currency='USD'
+  const data=restore(JSON.stringify(old))
+  assert.equal(data.version,15); assert.equal(data.settings.version,6)
+  assert.deepEqual(data.settings.rates,{base:'USD',values:{}})
+  data.settings.rates.values.MYR={rate:'0.22',date:'2026-12-10',source:'ecb'}
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  for(const bad of [{rate:'0',date:'2026-12-10',source:'manual'},{rate:'abc',date:'2026-12-10',source:'manual'},{rate:'1',date:'soon',source:'manual'},{rate:'1',date:'2026-12-10',source:'web'}]) {
+    const probe=structuredClone(data); probe.settings.rates.values.MYR=bad
+    assert.throws(()=>validate(probe))
+  }
+  const self=structuredClone(data); self.settings.rates.values.USD={rate:'1',date:'2026-12-10',source:'manual'}
+  assert.throws(()=>validate(self))
 })

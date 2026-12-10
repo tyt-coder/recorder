@@ -1,6 +1,7 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
 import {frequencies,ruleFrom,rulesUsingAccount} from '../lib/recurring.js'
 import {glide} from './glide.js'
+import {isConverted,original as storedRecord} from '../lib/rates.js'
 import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,firstActiveMonth,formatMoney,investmentPerformance,monthFlow,monthsBetween,netWorth,netWorthSeries,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
@@ -80,7 +81,7 @@ function accountRow(account,value,action,tags=[]) {
   button.type='button'; button.className='account-row'
   info.append(element('span',account.name),element('small',type))
   const iconEl=element('span',icon); iconEl.className='account-icon'; iconEl.setAttribute('aria-hidden','true')
-  button.append(iconEl,info,amountBlock(account.currency,value,tags))
+  button.append(iconEl,info,amountBlock((isConverted(account)?'≈ ':'')+account.currency,value,tags))
   button.onclick=action
   return button
 }
@@ -147,6 +148,8 @@ export function accountsScreen(read,save,app) {
   const money=(value,currency)=>currency+' '+(hidden()?'••••':formatMoney(value,currency))
   // `copy` (money in or a transfer) prefills a new entry from an existing one, dated now.
   function open(key,record=null,accountId=null,copy=null) {
+    // A converted copy from the Ledger opens the stored record.
+    record=storedRecord(record); copy=storedRecord(copy)
     const data=read(), source=record ?? copy
     kind=key; original=record; target=accountId ?? record?.accountId
     $('#accountFields').replaceChildren(); $('#accountError').textContent=''
@@ -344,6 +347,7 @@ export function accountsScreen(read,save,app) {
   }
   // Delete money in or a transfer from the Ledger. Returns true when deleted.
   async function remove(key,record) {
+    record=storedRecord(record)
     if(!confirm('Delete this '+titles[key]+'?')) return false
     await store(key,record,null)
     return true
@@ -528,24 +532,25 @@ export function accountsScreen(read,save,app) {
     const centre=bar=>{const r=bar.getBoundingClientRect(); return r.left+r.width/2}
     const nearest=bars.reduce((best,bar)=>Math.abs(centre(bar)-event.clientX)<Math.abs(centre(best)-event.clientX)?bar:best)
     if(nearest.dataset.month===worthMonth) return
-    app.tick(); worthMonth=nearest.dataset.month; renderWorth(read(),hidden())
+    app.tick(); worthMonth=nearest.dataset.month; renderWorth(app.view(),hidden())
   })
   for(const button of $('#worthRange').querySelectorAll('button')) button.addEventListener('click',()=>{
     if(button.getAttribute('aria-pressed')==='true') return
-    app.tick(); localStorage.setItem(worthKey,button.dataset.months); renderWorth(read(),hidden())
+    app.tick(); localStorage.setItem(worthKey,button.dataset.months); renderWorth(app.view(),hidden())
   })
   // The currency in the title bar ('' for All) narrows the page to that currency's accounts.
   const shows=code=>!app.currency() || code===app.currency()
   const listed=accounts=>accounts.filter(a=>shows(a.currency))
-  $('#worthCurrency').addEventListener('change',event=>{worthCurrency=event.target.value; worthMonth=null; renderWorth(read(),hidden())})
+  $('#worthCurrency').addEventListener('change',event=>{worthCurrency=event.target.value; worthMonth=null; renderWorth(app.view(),hidden())})
   function render() {
-    const data=read(), totals=balances(data), byId=new Map(data.accounts.map(a=>[a.id,a]))
+    // The list, totals and charts show the app's view, which may be converted into one currency.
+    const data=app.view(), totals=balances(data), byId=new Map(data.accounts.map(a=>[a.id,a]))
     const masked=hidden()
     const sums=[...accountTotals(data,totals)].sort(([a],[b])=>a.localeCompare(b)).filter(([c])=>shows(c))
     if(!sums.length && app.currency()) sums.push([app.currency(),0n])
     $('#accountSummary').hidden=!data.accounts.length
     $('#accountTotals').replaceChildren(...sums.map(([currency,total])=>{
-      const item=element('div'); item.append(element('small',currency),element('strong',masked?'••••':formatMoney(total,currency)))
+      const item=element('div'); item.append(element('small',(data!==read()?'≈ ':'')+currency),element('strong',masked?'••••':formatMoney(total,currency)))
       return item
     }))
     // With investment accounts, the headline is net worth, with cash and investments below it.

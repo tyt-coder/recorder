@@ -8,7 +8,9 @@ Single user, offline-first, all data stays on the device. Edit the defaults belo
 1. Expenses: name, amount, currency, category, date, time, optional note, payment type, optional
    source account, optional claim (full or partial reimbursement).
 2. Categories: pick, create while adding, rename, set an emoji, delete (blocked while in use).
-3. Currencies: chosen per entry; a default currency setting; a list of enabled currencies.
+3. Currencies: chosen per entry; a default currency setting; a list of enabled currencies;
+   exchange rates per currency, typed or fetched on request. A currency picked in the title bar
+   narrows the pages to it; its ≈ button shows every amount converted into it, for display only.
 4. Payment types with colours and a default.
 5. Ledger: expenses, money in and transfers in one list, with type chips, month or custom range,
    search, and grouping by date, category or payment type. Totals per currency.
@@ -24,7 +26,7 @@ Single user, offline-first, all data stays on the device. Edit the defaults belo
     Ledger and are only added when the user confirms; they are edited in Settings › Recurring.
 11. Analytics of spending by category or payment type for the Ledger's period.
 12. Themes, backup (JSON), Excel CSV export, import and restore, a version history in Settings.
-Out of scope for now: budgets, automatic currency conversion or rate lookups, sync, bank links.
+Out of scope for now: budgets, automatic (background) rate updates, sync, bank links.
 
 ## Stack (defaults, change if you prefer)
 - Plain HTML, CSS and JavaScript (ES modules). No framework, no bundler, no build step.
@@ -47,7 +49,10 @@ Out of scope for now: budgets, automatic currency conversion or rate lookups, sy
 - Store money as integer minor units, never floats, together with an ISO 4217 currency code.
   Minor-unit digits depend on the currency (JPY has 0, USD 2, KWD 3): derive them from
   `Intl.NumberFormat` and never hard-code 100. Format only for display.
-- Never add amounts of different currencies together. Totals are shown per currency.
+- Never add amounts of different currencies together. Totals are shown per currency. The one
+  exception is the ≈ conversion the user turns on: amounts are converted with the stored rates for
+  display only and marked ≈. Stored amounts, backups and exports never change, and edits always go
+  to the stored record (`original()` in `src/lib/rates.js`), never to a converted copy.
 - Excel export, version 3: a CSV file with UTF-8 BOM that opens correctly in Excel, one row per
   transaction, oldest first, columns: date, time, type (Expense, Money in, Transfer, Balance fix,
   Value update), name, category, payment type, account, to account, currency, amount as a decimal
@@ -72,7 +77,9 @@ Out of scope for now: budgets, automatic currency conversion or rate lookups, sy
 - Must work fully offline after the first load.
 
 ## Constraints
-- No third-party scripts, no analytics, no network requests except loading the app itself.
+- No third-party scripts, no analytics, no network requests except loading the app itself and
+  the exchange-rate fetch from Frankfurter (api.frankfurter.dev), made only when the user taps
+  Get latest rates and sending only the base currency code.
 - No bank or payment APIs. No accounts, no login, no server.
 - Do not add dependencies without asking. Prefer the platform's built-in APIs.
 - Keep files small and functions focused. Match existing style.
