@@ -90,19 +90,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #saveExpense,#saveAccount,#receivedToggle {min-height:44px}
 #expense .when {gap:8px}
 /* Motion, shared by the whole app and close to iOS: things move on one smooth, decelerating curve
-   with no bounce; colours and fades use a gentle ease. Tab switches are instant, as on iOS. */
+   with no bounce; colours and fades use a gentle ease. Pages, months and sheets move as in Recorder Lab (motion.js). */
 :root {--ease:cubic-bezier(.32,.72,0,1);--ease-fade:cubic-bezier(.25,.1,.25,1);--t-sheet:.5s;--t-sheet-out:.34s;--t-move:.34s;--t-fade:.22s}
-/* Sheets slide up when opened and back down when closed (the closing class is set by app.js). */
-@media(prefers-reduced-motion:no-preference) {
-  .sheet[open] {animation:sheet-enter var(--t-sheet) var(--ease)}
-  .sheet[open]::backdrop {animation:backdrop-fade var(--t-sheet) var(--ease-fade)}
-  .sheet.switching,.sheet.switching::backdrop {animation:none}
-  .sheet.closing {animation:sheet-exit var(--t-sheet-out) var(--ease) forwards}
-  .sheet.closing::backdrop {animation:backdrop-fade var(--t-sheet-out) var(--ease-fade) reverse forwards}
-  .sheet.settling {transition:transform var(--t-move) var(--ease)}
-  @keyframes sheet-enter {from{transform:translateY(100%)}}
-  @keyframes sheet-exit {to{transform:translateY(100%)}}
-  @keyframes backdrop-fade {from{opacity:0}}
+/* Sheets slide up over a fading backdrop and back down to close; motion.js sets .shown, .dragging
+   (follows the finger) and .switching (Expense / Money in / Transfer swap in place, no slide). */
+.sheet {transform:translateY(100%);transition:transform var(--t-sheet) var(--ease)}
+.sheet.shown {transform:none}
+.sheet:not(.shown) {transition-duration:var(--t-sheet-out)}
+.sheet::backdrop {opacity:0;transition:opacity .4s var(--ease-fade)}
+.sheet.shown::backdrop {opacity:1}
+.sheet:is(.switching,.dragging),.sheet.switching::backdrop {transition:none}
+@media(prefers-reduced-motion:reduce) {
+  .sheet,.sheet:not(.shown) {transform:none;opacity:0;transition:opacity .12s linear}
+  .sheet.shown {opacity:1}
+  .sheet::backdrop {transition-duration:.12s}
 }
 .sheet::backdrop {background:rgb(19 29 32 / 40%)}
 .editor-head {position:relative;display:flex;align-items:center;gap:8px;padding-top:9px;touch-action:none;user-select:none}
@@ -435,7 +436,7 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 @keyframes fields-in {from {opacity:0}}
 .fields-in,.sheet.switching .sheet-form {animation:fields-in var(--t-fade) var(--ease-fade)}
 /* Other state changes cross-fade instead of snapping. */
-:is(#themes button,#pendingFilter,.sign-toggle,#categoryChips span,.settings-row,.account-row) {transition:background-color var(--t-fade) var(--ease-fade),color var(--t-fade) var(--ease-fade),border-color var(--t-fade) var(--ease-fade),outline-color var(--t-fade) var(--ease-fade)}
+:is(#themes button,#pendingFilter,.sign-toggle,#categoryChips span,.settings-row,.account-row) {transition:transform var(--t-press) var(--ease-press),opacity var(--t-press) var(--ease-press),background-color var(--t-fade) var(--ease-fade),color var(--t-fade) var(--ease-fade),border-color var(--t-fade) var(--ease-fade),outline-color var(--t-fade) var(--ease-fade)}
 @media(prefers-reduced-motion:reduce) {
   .glides > .glider {transition:none}
   .fields-in,.sheet.switching .sheet-form {animation:none}
@@ -478,7 +479,12 @@ input,select,textarea,.money-input {border-radius:var(--r-control)}
 #themes button {border-radius:var(--r-control)}
 .swipe-action {border-radius:var(--r-control)}
 /* The page name sits in the top bar; there are no large titles inside the pages. */
-header h1 {margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+header h1 {margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+/* The title bar stays at the top; its large title shrinks into it as the page scrolls (motion.js
+   sets --shrink from 0 at the top to 1 after 56px), as in Recorder Lab. */
+header {position:sticky;top:0;z-index:3}
+header h1 {transform-origin:left center;transform:scale(calc(1 - var(--shrink,0) * .4));will-change:transform}
+@media(prefers-reduced-motion:reduce) {header h1 {transform:none}}
 header>div {min-height:48px}
 main>section>h1 {display:none}
 /* Section headings with their pill button. */
@@ -639,16 +645,22 @@ html,body {overflow-x:clip}
 /* Appearance: section heading. */
 .sheet-subhead {font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:4px 4px 8px}
 
-/* Pressing, as on iOS: the system's grey tap box is off; a button dims the moment it is touched and
-   fades back when let go. List rows highlight their background instead, and swipe actions darken.
+/* Pressing, as in Recorder Lab: the system's grey tap box is off; a button gives a little under the
+   finger (shrinks and dims at once) and eases back when let go. Switch and tab buttons, whose
+   highlight slides, only dim. List rows highlight their background instead, and swipe actions darken.
    (app.js adds a touch listener, without which Safari on iPhone ignores :active.) */
 html {-webkit-tap-highlight-color:transparent}
-button,.file-button,summary {transition:opacity var(--t-fade) var(--ease-fade),filter var(--t-fade) var(--ease-fade),background-color var(--t-fade) var(--ease-fade)}
-:is(button,.file-button):not(:disabled,.record-face,.settings-row,.account-row,.analytics-purchase,.swipe-action,.tab):active {opacity:.6;transition:none}
-.tab:active {opacity:.6;transition:none}
+:root {--t-press:.35s;--ease-press:cubic-bezier(.2,.8,.2,1)}
+button,.file-button,summary {transition:transform var(--t-press) var(--ease-press),opacity var(--t-press) var(--ease-press),filter var(--t-fade) var(--ease-fade),background-color var(--t-fade) var(--ease-fade)}
+:is(button,.file-button):not(:disabled,.record-face,.settings-row,.account-row,.analytics-purchase,.swipe-action,.glides > *):active,
+#categoryChips label:active span {transform:scale(.96);opacity:.7;transition-duration:.06s}
+.glides > button:not(:disabled):active {opacity:.6;transition:none}
 :is(.record-item:not(.dragging,.open) > .record-face,.settings-row,.account-row,.edit-row > summary,.analytics-purchase):active {background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent)) !important;transition:none}
 .swipe-action:active {filter:brightness(.85);transition:none}
-@media(prefers-reduced-motion:reduce) {button,.file-button,summary {transition:none}}
+@media(prefers-reduced-motion:reduce) {
+  button,.file-button,summary {transition:none}
+  :is(button,.file-button):active,#categoryChips label:active span {transform:none !important}
+}
 
 /* Chevrons turn as a section opens or closes (disclosure.js glides the height). */
 .day-group > summary::before,#categorySummary summary::after {transition:transform var(--t-move) var(--ease)}

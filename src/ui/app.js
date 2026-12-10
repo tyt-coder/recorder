@@ -10,6 +10,7 @@ import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
+import {enter,enterPage,largeTitle,sheet} from './motion.js'
 import {renderInsights} from './insights.js'
 import {collapseFrom,expandFrom} from './disclosure.js'
 import {calendarWeeks,change,periodStats,priorAmounts,shadeStep,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
@@ -134,66 +135,8 @@ on($('#addRecord'),'click',()=>{
   if(kind!=='expense' && choice && !choice.disabled) accountScreen.open(kind+'s')
   else editor.showModal()
 })
-// Every way of closing a sheet (×, Escape, drag, saving) slides it down before it closes.
-// Opening it again mid-slide finishes the close at once.
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
-function animatedSheet(sheet) {
-  const close=sheet.close.bind(sheet), showModal=sheet.showModal.bind(sheet)
-  let finish=null
-  sheet.close=(...args)=>{
-    if(!sheet.open || finish) return
-    if(reducedMotion.matches) return close(...args)
-    const timeout=setTimeout(()=>finish?.(),600)
-    finish=()=>{
-      clearTimeout(timeout); sheet.removeEventListener('animationend',onEnd); finish=null
-      sheet.classList.remove('closing'); sheet.style.removeProperty('transform'); close(...args)
-    }
-    const onEnd=event=>{if(event.target===sheet) finish?.()}
-    sheet.addEventListener('animationend',onEnd)
-    sheet.classList.remove('settling'); sheet.classList.add('closing')
-  }
-  sheet.showModal=()=>{finish?.(); showModal()}
-  // Switching between Expense, Money in and Transfer swaps sheets in place, with no slide.
-  sheet.switchTo=(next,open)=>{
-    next.classList.add('switching'); close(); open()
-  }
-  sheet.addEventListener('close',()=>sheet.classList.remove('switching'))
-  sheet.addEventListener('cancel',event=>{event.preventDefault(); sheet.close()})
-}
-// Drag a sheet's header down to dismiss it. Used by the expense and money-in/transfer sheets.
-function draggableSheet(sheet) {
-  const head=sheet.querySelector('.editor-head')
-  let drag=null
-  // A drag too short to dismiss eases back up instead of jumping.
-  function resetDrag() {
-    drag=null
-    if(!sheet.style.transform || sheet.classList.contains('closing')) return
-    sheet.classList.add('settling')
-    sheet.style.removeProperty('transform')
-    setTimeout(()=>sheet.classList.remove('settling'),400)
-  }
-  head.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary || event.button!==0 || event.target.closest('button')) return
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY}
-    head.setPointerCapture(event.pointerId)
-  })
-  head.addEventListener('pointermove',event=>{
-    if(event.pointerId!==drag?.id) return
-    sheet.classList.remove('settling')
-    const dy=Math.max(0,event.clientY-drag.y)
-    sheet.style.transform='translateY('+dy+'px)'
-  })
-  head.addEventListener('pointerup',event=>{
-    if(event.pointerId!==drag?.id) return
-    const dy=event.clientY-drag.y
-    const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
-    // Dismissing slides on from where the finger let go.
-    if(dismiss) {drag=null; sheet.close()}
-    else resetDrag()
-  })
-  head.addEventListener('lostpointercapture',()=>{if(drag) resetDrag()})
-}
-for(const sheet of document.querySelectorAll('.sheet')) {animatedSheet(sheet); draggableSheet(sheet)}
+// Sheets slide up and down and can be dragged down to close (see motion.js).
+for(const dialog of document.querySelectorAll('.sheet')) sheet(dialog)
 on($('#cancelEdit'),'click',()=>editor.close())
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
 // Status messages show in the top open sheet, and return to the page when it closes.
@@ -994,10 +937,13 @@ on(rangeForm,'submit',()=>{
   $('#rangeDialog').close(); renderRecords()
 })
 $('#filterScope').addEventListener('change',renderRecords)
+// A new month eases in from the side it lies on: the label, the totals and the entries or charts.
+const monthParts=['#monthLabel','#monthTotals','#records','#analyticsMonth','#insights','#breakdown','#analyticsEmpty']
 for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1],['#analyticsPrev',-1],['#analyticsNext',1]]) {
   $(button).addEventListener('click',()=>{
     range=calendarMonth(shiftMonth(range.start.slice(0,7),step))
     renderRecords()
+    for(const part of monthParts) enter($(part),step)
   })
 }
 $('#search').addEventListener('input',renderRecords)
@@ -1084,11 +1030,12 @@ async function refreshStorageInfo() {
   $('#storageInfo').textContent=usage+' · Persistent storage '+status
 }
 // Switching tabs slides the highlight along the bar and brings the page in from the side it is on.
-const tabs=[...document.querySelectorAll('.tab')]
+const tabs=[...document.querySelectorAll('.tab')], pageScroll=new Map()
 for(const btn of tabs) on(btn,'click',()=>{
   const current=tabs.find(tab=>tab.hasAttribute('aria-current'))
   if(btn===current) return
   tick()
+  pageScroll.set(current.dataset.page,scrollY)
   $('#pageTitle').textContent=btn.textContent
   $('#toggleHidden').hidden=btn.dataset.page==='settings'
   for(const tab of tabs){
@@ -1097,7 +1044,12 @@ for(const btn of tabs) on(btn,'click',()=>{
     $('#'+tab.dataset.page).hidden=!active
   }
   glide($('.bottom-nav'))
+  // Each page keeps its own scroll position, as tabs do on iPhone.
+  scrollTo(0,pageScroll.get(btn.dataset.page) ?? 0); updateTitle()
+  enterPage($('#'+btn.dataset.page),Math.sign(tabs.indexOf(btn)-tabs.indexOf(current)))
 })
+// The page title shrinks into the bar as the page scrolls.
+const updateTitle=largeTitle(document.querySelector('header'))
 // Safari on iPhone only shows :active (the press dimming) when the page listens for touches.
 document.addEventListener('touchstart',()=>{},{passive:true})
 // Haptics are a device preference, kept outside the ledger. Toggling the switch itself ticks.
