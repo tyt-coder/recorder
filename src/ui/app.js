@@ -231,9 +231,9 @@ const swatches={
   'Graphite & Mint':'linear-gradient(135deg,#242a2d 50%,#8bd9b5 50%)',
   'Sage & Linen':'linear-gradient(135deg,#f4f0e6 50%,#3d6b4f 50%)',
   'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#4a3f33 50%)',
-  'Gold Leaf':'linear-gradient(135deg,#14120d 50%,#bc9c5c 50%)',
-  'Ultramarine':'linear-gradient(135deg,#eef2fb 50%,#34479b 50%)',
-  'Ember':'linear-gradient(135deg,#fbf2e8 50%,#a1472a 50%)'
+  'Gold Leaf':'linear-gradient(135deg,#d2aa4b 58%,#5d2b61 58%)',
+  'Ultramarine':'linear-gradient(135deg,#3653dc 58%,#f2876f 58%)',
+  'Ember':'linear-gradient(135deg,#ec7a3e 58%,#1d6c68 58%)'
 }
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
@@ -602,13 +602,13 @@ $('#chartGroup').addEventListener('change',renderRecords)
 // pointed to, else the default currency.
 let chartCurrency=''
 const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7','#ba5346','#487a91']
-// Some themes colour their charts in their own key: muted jewel tones around gold, cool hues led by
-// indigo, warm hues led by terracotta, inks for Paper Ledger. Mid-tones, so slices stand out on
+// Some themes colour their charts in their own key, led by their two colours: gold and aubergine,
+// ultramarine and coral, ember and teal; inks for Paper Ledger. Mid-tones, so slices stand out on
 // light and dark cards.
 const themePalettes={
-  'Gold Leaf':['#b89a5a','#4f7d6e','#9c5a5c','#5b7194','#b27a50','#7a6a92','#87905e','#9d9282'],
-  'Ultramarine':['#3d50a0','#4f8f9c','#6e5fa8','#b0687c','#c59650','#5f9273','#7486a8','#94668f'],
-  'Ember':['#a5492b','#c59350','#7d4858','#4f857e','#9b4a42','#6a6096','#7e8a52','#987763'],
+  'Gold Leaf':['#d2aa4b','#6e3a73','#2f8072','#b5584f','#4f6fa8','#c98a3e','#8a9a4a','#a08cb0'],
+  'Ultramarine':['#3653dc','#f2876f','#2aa3a0','#8a5cf0','#f2b544','#5aa86e','#d0608f','#6d8ac0'],
+  'Ember':['#ec7a3e','#1d6c68','#f2b544','#8d3b5c','#4f8fc0','#c4473a','#7d9a4a','#a07560'],
   'Paper Ledger':['#5a4a3a','#8a3a30','#3f5f73','#6f7a45','#a57a3c','#6b4f6e','#4f7466','#9a8a74']
 }
 function categoryColors(categories) {

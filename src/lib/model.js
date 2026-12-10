@@ -32,9 +32,9 @@ export const themes = {
   "Native iOS Financial": "#0060C0",
   "Sage & Linen": "#3d6b4f",
   "Paper Ledger": "#3a3128",
-  "Gold Leaf": "#75571a",
-  "Ultramarine": "#2d3f97",
-  "Ember": "#9a3f20"
+  "Gold Leaf": "#7a5a16",
+  "Ultramarine": "#2c43c0",
+  "Ember": "#a8441a"
 }
 const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo'])
 const appearance = {theme:'Teal', totalsHidden:false}
