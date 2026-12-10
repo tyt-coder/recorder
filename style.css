@@ -992,3 +992,6 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #accountSummary #worthHistory {margin:0;padding:12px 2px 14px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
 #accountSummary #worthHistory .worth-head h2 {font-size:15px}
 #accountSummary .total-label {white-space:nowrap;flex:none}
+/* iOS tints the status bar from the colour at the top of the page. Fuji's sky there is an image and a
+   gradient, so give the page a solid sky colour underneath for it to pick up. */
+html[data-theme="Fuji"],[data-theme="Fuji"] body {background-color:var(--sky1)}
