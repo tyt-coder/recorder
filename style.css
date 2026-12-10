@@ -908,8 +908,7 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 [data-theme="Comic pop"] .sheet {border:3px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;box-shadow:0 -4px 0 var(--shade)}
 [data-theme="Comic pop"] :is(.editor-head::before,.day-records .record-item+.record-item::before) {background:var(--line)}
 [data-theme="Comic pop"] .day-records .record-item+.record-item::before {opacity:.25}
-/* Labels on the page are stickers, so nothing is read over the pattern. */
-[data-theme="Comic pop"] .day-group>summary {min-height:38px;margin:0 0 8px;padding:4px 12px;background:var(--surface);border:var(--thin);border-radius:999px;color:var(--ink)}
+/* Date headers sit plainly on the page, as in OG-Teal (the pattern is faint); headings are stickers. */
 [data-theme="Comic pop"] .day-group>summary::before {color:var(--muted)}
 [data-theme="Comic pop"] :is(.account-heading h2,#accounts>h2,.analytics-card h3) {font-weight:900}
 [data-theme="Comic pop"] .account-heading h2 {display:inline-block;padding:2px 12px;background:var(--surface);border:var(--thin);border-radius:999px}
@@ -964,8 +963,7 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 [data-theme="Fuji"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true],.primary,#addRecord) {background:var(--accent-fill);color:var(--on-accent);border-color:var(--accent-fill)}
 [data-theme="Fuji"] #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-accent)}
 [data-theme="Fuji"] #addRecord {box-shadow:0 8px 22px -8px rgb(0 0 0 / .45)}
-/* Labels on the page are solid pills, so nothing is read over the scene. */
-[data-theme="Fuji"] .day-group>summary {min-height:38px;margin:0 0 8px;padding:4px 12px;background:var(--surface);border-radius:999px;box-shadow:0 4px 14px -8px rgb(0 0 0 / .3);color:var(--ink)}
+/* Date headers sit plainly on the page, as in OG-Teal: the list starts below the scene. */
 [data-theme="Fuji"] :is(.day-group summary::before,.record-meta) {color:var(--muted)}
 [data-theme="Fuji"] .account-heading h2 {display:inline-block;padding:2px 12px;background:var(--surface);border-radius:999px}
 [data-theme="Fuji"] :is(h2,h3) {color:var(--ink)}
