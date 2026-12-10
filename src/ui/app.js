@@ -230,7 +230,10 @@ const swatches={
   'Ivory & Cobalt':'linear-gradient(135deg,#faf7f0 50%,#f6c324 50%)',
   'Graphite & Mint':'linear-gradient(135deg,#242a2d 50%,#8bd9b5 50%)',
   'Sage & Linen':'linear-gradient(135deg,#f4f0e6 50%,#3d6b4f 50%)',
-  'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#24211d 50%)'
+  'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#24211d 50%)',
+  'Gold Leaf':'linear-gradient(135deg,#14120d 50%,#d6b046 50%)',
+  'Ultramarine':'linear-gradient(135deg,#eef2fb 50%,#2140d6 50%)',
+  'Ember':'linear-gradient(135deg,#fbf2e8 50%,#bd3e0c 50%)'
 }
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
@@ -302,7 +305,9 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sync
 function render() {
   document.documentElement.dataset.theme=state.settings.theme
   syncThemeColor()
-  document.documentElement.style.setProperty('--accent',state.settings.theme==='Native iOS Financial'?'var(--accent-primary)':state.settings.theme==='Paper Ledger'?'var(--paper-accent)':themes[state.settings.theme])
+  // Themes with a light and a dark version take their accent from CSS, which switches with the iPhone's appearance.
+  const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Gold Leaf':'var(--theme-accent)','Ultramarine':'var(--theme-accent)','Ember':'var(--theme-accent)'}
+  document.documentElement.style.setProperty('--accent',cssAccent[state.settings.theme] ?? themes[state.settings.theme])
   for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.dataset.themeKey===state.settings.theme))
   const hidden=state.settings.totalsHidden
   $('#toggleHidden').setAttribute('aria-label',hidden?'Show amounts':'Hide amounts')
@@ -597,8 +602,16 @@ $('#chartGroup').addEventListener('change',renderRecords)
 // pointed to, else the default currency.
 let chartCurrency=''
 const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7','#ba5346','#487a91']
+// The signature themes colour their charts in their own key: jewel tones around gold, cool hues led
+// by ultramarine, warm hues led by ember. Mid-tones, so slices stand out on light and dark cards.
+const themePalettes={
+  'Gold Leaf':['#c99a2e','#2e8b74','#b0464f','#4a6fa5','#d07a3a','#8064a8','#8a9a4a','#a89a80'],
+  'Ultramarine':['#2f55e6','#16a3b8','#7c4dff','#e0567a','#f0a030','#3aa66a','#5c7aa8','#b0569f'],
+  'Ember':['#d9541a','#e8a23a','#8d3b5c','#2f8a83','#b8323a','#6c5ba8','#7a8f3c','#a07560']
+}
 function categoryColors(categories) {
-  return new Map(categories.map((c,i)=>[c.id,chartPalette[i] ?? 'hsl('+Math.round(i*137.508)%360+' 56% '+(i%2?42:56)+'%)']))
+  const palette=themePalettes[state.settings.theme] ?? chartPalette
+  return new Map(categories.map((c,i)=>[c.id,palette[i] ?? 'hsl('+Math.round(i*137.508)%360+' 56% '+(i%2?42:56)+'%)']))
 }
 function comparisonText(code) {
   const {difference,hasPrior,partial}=compareRange(state.expenses,range,code,localDate())

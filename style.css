@@ -838,3 +838,106 @@ button,.file-button,summary {transition:transform var(--t-press) var(--ease-pres
 /* The currency in the title bar, between the title and the eye; the title takes the free space. */
 header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #viewCurrency {width:auto;flex:none;min-height:34px;padding:3px 10px;border-radius:var(--r-pill);font-size:16px;font-weight:500}
+
+/* Signature themes: Gold Leaf, Ultramarine and Ember. Each is a palette of variables; the rules below
+   are shared. They follow the iPhone's light or dark appearance. The month total and the accounts
+   total sit on a "hero" card with the theme's signature surface; inside it the ink, muted and accent
+   variables are swapped for the hero's own, so every child follows. Fills used by sliding highlights
+   (tabs, switches, type chips) are solid, since the glider copies a background colour; the primary
+   button and the + button use the richer --fill, which can be a gradient. */
+:root[data-theme="Gold Leaf"] {
+  color-scheme:light dark;
+  --bg-canvas:#f6f1e6; --page:var(--bg-canvas); --surface:#fffdf8; --ink:#1c1912; --muted:#62594a;
+  --line:#e4d9c3; --wash:#f0e8d8; --tint:#f1e4c0; --theme-accent:#7f5c10;
+  --fill:linear-gradient(135deg,#f2dc94 0%,#d8b449 42%,#b08623 100%); --fill-solid:#d6b046; --on-fill:#1a1408;
+  --glow:rgba(176,134,35,.30);
+  --gilt:linear-gradient(180deg,#f7e3a1 0%,#e2bf5e 48%,#c69a32 100%);
+  --hero:radial-gradient(130% 150% at 100% 0%,rgba(226,191,94,.20),transparent 55%),linear-gradient(160deg,#1f1b14 0%,#0f0d0a 100%);
+  --hero-ink:#f6eddb; --hero-muted:#c2b496; --hero-figure:#e9cb6d; --hero-line:rgba(233,203,109,.26); --hero-edge:rgba(233,203,109,.38);
+  --gain:#1f6a3f; --loss:#a3311f;
+  accent-color:#b08623;
+}
+:root[data-theme="Ultramarine"] {
+  color-scheme:light dark;
+  --bg-canvas:#eef2fb; --page:var(--bg-canvas); --surface:#ffffff; --ink:#0b1530; --muted:#4a5675;
+  --line:#d8dff0; --wash:#e7ecf8; --tint:#e1e7ff; --theme-accent:#2140d6;
+  --fill:linear-gradient(135deg,#2a4ef0 0%,#2140d6 50%,#1a31b0 100%); --fill-solid:#2140d6; --on-fill:#ffffff;
+  --glow:rgba(33,64,214,.32);
+  --hero:radial-gradient(110% 130% at 100% 0%,rgba(132,170,255,.26),transparent 52%),linear-gradient(150deg,#16259a 0%,#1d39c8 62%,#2241d8 100%);
+  --hero-ink:#ffffff; --hero-muted:#e8edff; --hero-figure:#ffffff; --hero-line:rgba(255,255,255,.24); --hero-edge:transparent;
+  --gain:#17663a; --loss:#a3311f;
+  accent-color:#2140d6;
+}
+:root[data-theme="Ember"] {
+  color-scheme:light dark;
+  --bg-canvas:#fbf2e8; --page:var(--bg-canvas); --surface:#fffaf4; --ink:#2a1610; --muted:#735447;
+  --line:#efdac7; --wash:#f7e8da; --tint:#fde0c8; --theme-accent:#b23a0c;
+  --fill:linear-gradient(135deg,#c4430e 0%,#b33a0b 50%,#952e0a 100%); --fill-solid:#bd3e0c; --on-fill:#ffffff;
+  --glow:rgba(189,62,12,.30);
+  --hero:radial-gradient(120% 140% at 0% 100%,rgba(255,170,90,.14),transparent 55%),linear-gradient(150deg,#74200a 0%,#9c300b 58%,#a8350b 100%);
+  --hero-ink:#fff7f0; --hero-muted:#ffe7d8; --hero-figure:#ffffff; --hero-line:rgba(255,236,222,.24); --hero-edge:transparent;
+  --gain:#1f6a3f; --loss:#9b2c1a;
+  accent-color:#bd3e0c;
+}
+@media (prefers-color-scheme:dark) {
+  :root[data-theme="Gold Leaf"] {
+    --bg-canvas:#0b0a08; --surface:#161410; --ink:#f4ebd7; --muted:#b2a587; --line:#2e2a20;
+    --wash:#1e1b15; --tint:#2c2616; --theme-accent:#e6c562; --glow:rgba(214,176,70,.22);
+    --hero:radial-gradient(130% 150% at 100% 0%,rgba(226,191,94,.16),transparent 55%),linear-gradient(160deg,#1d1a13 0%,#121009 100%);
+    --gain:#7fd9a0; --loss:#ff9a85;
+  }
+  :root[data-theme="Ultramarine"] {
+    --bg-canvas:#060a17; --surface:#0f1631; --ink:#e9eeff; --muted:#9aa6cc; --line:#212c52;
+    --wash:#151e40; --tint:#1c2860; --theme-accent:#93acff;
+    --fill:linear-gradient(135deg,#3b5bff 0%,#2f4cf0 50%,#2338c8 100%); --fill-solid:#2f4ae6; --glow:rgba(59,91,255,.30);
+    --hero:radial-gradient(110% 130% at 100% 0%,rgba(110,150,255,.20),transparent 52%),linear-gradient(150deg,#101b70 0%,#182ca6 62%,#1d37c0 100%);
+    --gain:#7fd9a0; --loss:#ff9a85;
+  }
+  :root[data-theme="Ember"] {
+    --bg-canvas:#120b08; --surface:#1d1410; --ink:#fbeee4; --muted:#c3a594; --line:#3a2a21;
+    --wash:#261a14; --tint:#3a2116; --theme-accent:#ff9d62;
+    --fill:linear-gradient(135deg,#ffa060 0%,#ff8a3d 50%,#f0752a 100%); --fill-solid:#ff8a3d; --on-fill:#1a0d06; --glow:rgba(255,138,61,.22);
+    --hero:radial-gradient(120% 140% at 0% 100%,rgba(255,150,70,.16),transparent 55%),linear-gradient(150deg,#561a07 0%,#7f290a 58%,#8f300b 100%);
+    --gain:#7fd9a0; --loss:#ffa58f;
+  }
+}
+:root:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) {--r-card:20px;--danger-tint:color-mix(in srgb,var(--loss) 13%,transparent);--danger:var(--loss)}
+/* Surfaces: one calm canvas, raised cards with a soft shadow tinted by the theme. */
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) header {background:var(--page);color:var(--ink);border-bottom-color:var(--line)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article) {background:var(--surface);color:var(--ink)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button) {border-color:var(--line)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.analytics-card,.settings-group,.day-records,.worth-card,.due-card,.account-row,.edit-list) {border:1px solid var(--line);box-shadow:0 1px 2px rgb(0 0 0 / .04),0 10px 28px -18px var(--glow)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .bottom-nav {border-top:1px solid var(--line);box-shadow:0 -10px 30px -22px var(--glow)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.wash,.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.bars) {background:var(--wash)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .day-group summary,:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .day-group summary::before {color:var(--muted)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .day-records .record-item + .record-item::before {background:var(--line)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .record-face b {color:var(--ink);font-variant-numeric:tabular-nums}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .record-face.money-in b {color:var(--gain)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(h1,h2,h3,#chartTotal,.stat-tile strong,.forecast-figure strong) {color:var(--ink);letter-spacing:-.015em}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #chartTotal {color:var(--theme-accent)}
+/* Chosen and primary: the theme's fill. */
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.tab[aria-current],#pendingFilter[aria-pressed=true],#typeFilter button[aria-pressed=true],.kind-switch button[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true]) {background:var(--fill-solid);color:var(--on-fill);border-color:var(--fill-solid)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.primary,#addRecord) {background:var(--fill);color:var(--on-fill);border-color:transparent;box-shadow:0 1px 0 rgb(255 255 255 / .18) inset,0 8px 22px -10px var(--glow)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #addRecord {box-shadow:0 1px 0 rgb(255 255 255 / .25) inset,0 10px 26px -8px var(--glow),0 2px 6px rgb(0 0 0 / .18)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-fill)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .cal {--cal-fill:var(--fill-solid);--cal-on:var(--on-fill)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #editor #suggestions .reuse {background:var(--tint);border-color:var(--theme-accent);color:var(--theme-accent)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #reminder,:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .value-reminder {background:var(--surface);color:var(--ink);border:1px solid var(--line);border-inline-start:3px solid var(--fill-solid)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.claim-note,.record-face .claim-note) {color:var(--muted)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.gain-pill.up,.change-chip.down) {background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.gain-pill.down,.change-chip.up) {background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .due-tag {background:var(--tint);color:var(--ink)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
+/* The hero card: the theme's signature surface, with its own ink. */
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly {
+  --ink:var(--hero-ink);--muted:var(--hero-muted);--accent:var(--hero-figure);--line:var(--hero-line);--tint:rgb(255 255 255 / .12);
+  background:var(--hero);color:var(--hero-ink);border:1px solid var(--hero-edge);
+  box-shadow:0 1px 0 rgb(255 255 255 / .08) inset,0 18px 40px -22px var(--glow),0 2px 8px rgb(0 0 0 / .10);
+}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly :is(button,h2,.range-label,.total-label,small,#worthBreakdown [role=rowheader]) {color:inherit}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly :is(.total-label,small,#worthBreakdown [role=rowheader]) {color:var(--hero-muted)}
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(#monthTotals,#accountTotals) strong {color:var(--hero-figure);font-weight:600;letter-spacing:-.02em}
+/* Gold Leaf's figures are gold leaf: a metallic gradient clipped to the numbers. */
+[data-theme="Gold Leaf"] :is(#monthTotals,#accountTotals) strong {background:var(--gilt);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-theme="Gold Leaf"] :is(h1,h2,header h1,#monthTotals strong,#accountTotals strong,#chartTotal) {font-family:"New York",ui-serif,"Iowan Old Style",Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
