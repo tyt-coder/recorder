@@ -332,11 +332,6 @@ function syncThemeColor() {
   const root=document.documentElement
   const canvas=getComputedStyle(root).getPropertyValue('--bg-canvas').trim()
   document.querySelector('meta[name=theme-color]').content=canvas || ({'Ivory & Cobalt':'#faf7f0','Graphite & Mint':'#171b1d','Sage & Linen':'#f4f0e6'})[root.dataset.theme] || '#ffffff'
-  // On the Home Screen, iOS draws the status bar white, black or translucent (always with white
-  // icons), and reads the choice when the app opens. index.html picks translucent at launch where the
-  // top of the theme is dark enough: Fuji, Graphite & Mint, and themes with a dark version in dark
-  // mode; light themes keep the white bar. It needs the theme before the ledger loads, so keep it here.
-  try {localStorage.setItem('recorder-theme',root.dataset.theme)} catch {}
 }
 // Light or dark (Settings › Appearance). Changing it re-reads every colour that depends on it.
 applyAppearance()
