@@ -230,10 +230,10 @@ const swatches={
   'Ivory & Cobalt':'linear-gradient(135deg,#faf7f0 50%,#f6c324 50%)',
   'Graphite & Mint':'linear-gradient(135deg,#242a2d 50%,#8bd9b5 50%)',
   'Sage & Linen':'linear-gradient(135deg,#f4f0e6 50%,#3d6b4f 50%)',
-  'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#24211d 50%)',
-  'Gold Leaf':'linear-gradient(135deg,#14120d 50%,#d6b046 50%)',
-  'Ultramarine':'linear-gradient(135deg,#eef2fb 50%,#2140d6 50%)',
-  'Ember':'linear-gradient(135deg,#fbf2e8 50%,#bd3e0c 50%)'
+  'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#4a3f33 50%)',
+  'Gold Leaf':'linear-gradient(135deg,#14120d 50%,#bc9c5c 50%)',
+  'Ultramarine':'linear-gradient(135deg,#eef2fb 50%,#34479b 50%)',
+  'Ember':'linear-gradient(135deg,#fbf2e8 50%,#a1472a 50%)'
 }
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
@@ -602,12 +602,14 @@ $('#chartGroup').addEventListener('change',renderRecords)
 // pointed to, else the default currency.
 let chartCurrency=''
 const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7','#ba5346','#487a91']
-// The signature themes colour their charts in their own key: jewel tones around gold, cool hues led
-// by ultramarine, warm hues led by ember. Mid-tones, so slices stand out on light and dark cards.
+// Some themes colour their charts in their own key: muted jewel tones around gold, cool hues led by
+// indigo, warm hues led by terracotta, inks for Paper Ledger. Mid-tones, so slices stand out on
+// light and dark cards.
 const themePalettes={
-  'Gold Leaf':['#c99a2e','#2e8b74','#b0464f','#4a6fa5','#d07a3a','#8064a8','#8a9a4a','#a89a80'],
-  'Ultramarine':['#2f55e6','#16a3b8','#7c4dff','#e0567a','#f0a030','#3aa66a','#5c7aa8','#b0569f'],
-  'Ember':['#d9541a','#e8a23a','#8d3b5c','#2f8a83','#b8323a','#6c5ba8','#7a8f3c','#a07560']
+  'Gold Leaf':['#b89a5a','#4f7d6e','#9c5a5c','#5b7194','#b27a50','#7a6a92','#87905e','#9d9282'],
+  'Ultramarine':['#3d50a0','#4f8f9c','#6e5fa8','#b0687c','#c59650','#5f9273','#7486a8','#94668f'],
+  'Ember':['#a5492b','#c59350','#7d4858','#4f857e','#9b4a42','#6a6096','#7e8a52','#987763'],
+  'Paper Ledger':['#5a4a3a','#8a3a30','#3f5f73','#6f7a45','#a57a3c','#6b4f6e','#4f7466','#9a8a74']
 }
 function categoryColors(categories) {
   const palette=themePalettes[state.settings.theme] ?? chartPalette
