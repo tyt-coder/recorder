@@ -160,6 +160,9 @@ h3,b,strong {font-weight:700}
 .monthly .month-picker {justify-content:space-between}
 .monthly .month-picker h2 {font-size:20px}
 .spending {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line)}
+/* The totals row gets room to breathe above and below, on every theme and width. */
+.monthly .spending {padding:8px 2px 10px}
+#accountSummary .spending {padding:10px 2px}
 :is(#monthTotals,#accountTotals) {justify-content:flex-end}
 :is(#monthTotals,#accountTotals) strong {font-size:21px;font-weight:500}
 .ledger-list {padding:0 3px}
@@ -177,7 +180,7 @@ h3,b,strong {font-weight:700}
 @media(max-width:600px){main{padding-top:8px}header>div{padding-block:3px}}
 
 .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:450px){header>div{gap:3px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}header strong{font-size:21px}.tab{font-size:14px;padding-inline:6px}#entry .monthly{padding-block:0}}
+@media(max-width:450px){header>div{gap:3px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}header strong{font-size:21px}.tab{font-size:14px;padding-inline:6px}#entry .monthly{padding-block:4px 0}}
 
 
 #categorySummary summary {grid-template-columns:12px minmax(0,1fr) auto 12px;list-style:none}
@@ -364,7 +367,7 @@ main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .sign-toggle {flex:0 0 auto;min-width:40px;min-height:36px;padding:0 8px;border:0;border-radius:6px;background:var(--wash);color:var(--accent);font-size:18px;font-weight:600;line-height:1}
 .sign-toggle[aria-pressed=true] {background:var(--accent);color:white}
 [data-theme="Graphite & Mint"] .sign-toggle[aria-pressed=true] {color:var(--page)}
-#worthBreakdown {display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);column-gap:12px;row-gap:3px;padding:8px 0 4px;border-top:1px solid var(--line);font-size:14px}
+#worthBreakdown {display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);column-gap:12px;row-gap:5px;padding:10px 2px 12px;border-top:1px solid var(--line);font-size:14px}
 #worthBreakdown div {display:contents}
 #worthBreakdown span {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #worthBreakdown [role=rowheader] {text-align:left;color:var(--muted);font-weight:500}
