@@ -848,137 +848,6 @@ button,.file-button,summary {transition:transform var(--t-press) var(--ease-pres
 header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #viewCurrency {width:auto;flex:none;min-height:34px;padding:3px 10px;border-radius:var(--r-pill);font-size:16px;font-weight:500}
 
-/* Signature themes: Gold Leaf, Ultramarine and Ember. Each pairs its lead colour (the strongest,
-   on the primary button, the + button, tabs, switches, the summary figure) with a partner from
-   another colour family (filter chips, the chosen category, Use last, the second chart colour):
-   gold with aubergine, ultramarine with coral, ember orange with deep teal. Both meet on the summary
-   card's ribbon and wash, and in a faint glow behind the page. Each is a palette of variables; the
-   rules below are shared. They follow the iPhone's light or dark appearance. Fills used by sliding
-   highlights are solid, since the glider copies a background colour; the primary button and the
-   + button use the richer --fill, which can be a gradient. --*-ink colours are the text-safe ones. */
-:root[data-theme="Gold Leaf"] {
-  color-scheme:light;
-  --bg-canvas:#f7f1e3; --page:var(--bg-canvas); --surface:#fffdf7; --ink:#1c1912; --muted:#62594a;
-  --line:#e6dabf; --wash:#f2e8d3; --tint:#f3e5c0; --theme-accent:#7a5a16;
-  --fill:linear-gradient(135deg,#efd384 0%,#d6ae4f 45%,#b98e33 100%); --fill-solid:#d2aa4b; --on-fill:#1c1408;
-  --second:#5d2b61; --on-second:#ffffff; --second-ink:#5d2b61; --second-tint:#efe2ee;
-  --glow:rgba(185,142,51,.26); --glow-a:rgba(214,174,79,.16); --glow-b:rgba(93,43,97,.08);
-  --gilt:linear-gradient(180deg,#9a7834 0%,#80622a 55%,#664c1b 100%);
-  --hero:radial-gradient(90% 140% at 100% 0%,rgba(214,174,79,.26),transparent 60%),radial-gradient(80% 140% at 0% 100%,rgba(93,43,97,.10),transparent 60%),linear-gradient(165deg,#faf2df 0%,#fffdf7 100%);
-  --ribbon:linear-gradient(90deg,#d6ae4f 0%,#e9c873 45%,#5d2b61 100%);
-  --hero-ink:#1c1912; --hero-muted:#62594a; --hero-figure:#7a5a16; --hero-line:#e9dcc0; --hero-edge:#e6dabf;
-  --gain:#1f6a3f; --loss:#a3311f;
-  accent-color:#b98e33;
-}
-:root[data-theme="Ultramarine"] {
-  color-scheme:light;
-  --bg-canvas:#eef1fc; --page:var(--bg-canvas); --surface:#ffffff; --ink:#0b1530; --muted:#4a5675;
-  --line:#d8def3; --wash:#e6ebfa; --tint:#e0e6ff; --theme-accent:#2c43c0;
-  --fill:linear-gradient(135deg,#4562f2 0%,#3653dc 50%,#2b44bd 100%); --fill-solid:#3653dc; --on-fill:#ffffff;
-  --second:#f2876f; --on-second:#2a0f0a; --second-ink:#b0402b; --second-tint:#fde6e0;
-  --glow:rgba(54,83,220,.26); --glow-a:rgba(54,83,220,.12); --glow-b:rgba(242,135,111,.12);
-  --hero:radial-gradient(90% 140% at 100% 0%,rgba(54,83,220,.18),transparent 60%),radial-gradient(80% 140% at 0% 100%,rgba(242,135,111,.16),transparent 60%),linear-gradient(165deg,#f1f4ff 0%,#ffffff 100%);
-  --ribbon:linear-gradient(90deg,#3653dc 0%,#6d7ff0 50%,#f2876f 100%);
-  --hero-ink:#0b1530; --hero-muted:#4a5675; --hero-figure:#2c43c0; --hero-line:#dde3f5; --hero-edge:#d8def3;
-  --gain:#17663a; --loss:#a3311f;
-  accent-color:#3653dc;
-}
-:root[data-theme="Ember"] {
-  color-scheme:light;
-  --bg-canvas:#fcf1e6; --page:var(--bg-canvas); --surface:#fffaf4; --ink:#2a1610; --muted:#735447;
-  --line:#efd9c5; --wash:#f8e7d7; --tint:#fddcc3; --theme-accent:#a8441a;
-  --fill:linear-gradient(135deg,#f6935a 0%,#ec7a3e 50%,#db682e 100%); --fill-solid:#ec7a3e; --on-fill:#2a1208;
-  --second:#1d6c68; --on-second:#ffffff; --second-ink:#1d6c68; --second-tint:#dcefec;
-  --glow:rgba(236,122,62,.28); --glow-a:rgba(236,122,62,.14); --glow-b:rgba(29,108,104,.09);
-  --hero:radial-gradient(90% 140% at 100% 0%,rgba(236,122,62,.24),transparent 60%),radial-gradient(80% 140% at 0% 100%,rgba(29,108,104,.12),transparent 60%),linear-gradient(165deg,#fff1e4 0%,#fffaf4 100%);
-  --ribbon:linear-gradient(90deg,#ec7a3e 0%,#f4a261 45%,#1d6c68 100%);
-  --hero-ink:#2a1610; --hero-muted:#735447; --hero-figure:#a8441a; --hero-line:#f0dcc9; --hero-edge:#efd9c5;
-  --gain:#1f6a3f; --loss:#9b2c1a;
-  accent-color:#ec7a3e;
-}
-/* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
-:root[data-dark][data-theme="Gold Leaf"] {
-    --bg-canvas:#0c0b08; --surface:#17150f; --ink:#f4ebd7; --muted:#b2a587; --line:#302a1e;
-    --wash:#1f1c14; --tint:#2d2716; --theme-accent:#e2c476;
-    --fill:linear-gradient(135deg,#ebcd7a 0%,#d1aa4c 45%,#b68e3a 100%); --fill-solid:#cea84b;
-    --second:#c48fca; --on-second:#1d0f1e; --second-ink:#d2a6d6; --second-tint:#2a1c2b;
-    --glow:rgba(206,168,75,.18); --glow-a:rgba(206,168,75,.10); --glow-b:rgba(196,143,202,.07);
-    --gilt:linear-gradient(180deg,#f2dfa8 0%,#dcbc6c 48%,#bf9a4c 100%);
-    --hero:radial-gradient(90% 140% at 100% 0%,rgba(206,168,75,.16),transparent 60%),radial-gradient(80% 140% at 0% 100%,rgba(196,143,202,.10),transparent 60%),linear-gradient(165deg,#221e15 0%,#18160f 100%);
-    --ribbon:linear-gradient(90deg,#d1aa4c 0%,#ebcd7a 45%,#c48fca 100%);
-    --hero-ink:#f4ebd7; --hero-muted:#b2a587; --hero-figure:#e2c476; --hero-line:#383024; --hero-edge:#3b3326;
-    --gain:#7fd9a0; --loss:#ff9a85;
-  }
-  :root[data-dark][data-theme="Ultramarine"] {
-    --bg-canvas:#070b1a; --surface:#101734; --ink:#e9eeff; --muted:#9aa6cc; --line:#222d56;
-    --wash:#161e40; --tint:#1e2858; --theme-accent:#aab9ff;
-    --fill:linear-gradient(135deg,#4f6aec 0%,#4660e0 50%,#3a52c8 100%); --fill-solid:#4b65e8;
-    --second:#ff9c86; --on-second:#2a0f0a; --second-ink:#ffab98; --second-tint:#3a2128;
-    --glow:rgba(75,101,232,.24); --glow-a:rgba(75,101,232,.12); --glow-b:rgba(255,156,134,.07);
-    --hero:radial-gradient(90% 140% at 100% 0%,rgba(75,101,232,.22),transparent 60%),radial-gradient(80% 140% at 0% 100%,rgba(255,156,134,.10),transparent 60%),linear-gradient(165deg,#18204a 0%,#111835 100%);
-    --ribbon:linear-gradient(90deg,#4b65e8 0%,#8a9bff 50%,#ff9c86 100%);
-    --hero-ink:#e9eeff; --hero-muted:#a3aed2; --hero-figure:#aab9ff; --hero-line:#27325e; --hero-edge:#2b3664;
-    --gain:#7fd9a0; --loss:#ff9a85;
-  }
-  :root[data-dark][data-theme="Ember"] {
-    --bg-canvas:#130c08; --surface:#1e1510; --ink:#fbeee4; --muted:#c3a594; --line:#3c2b21;
-    --wash:#281b14; --tint:#3a2318; --theme-accent:#f6a97b;
-    --fill:linear-gradient(135deg,#f7a26c 0%,#ee8a4c 50%,#e0773a 100%); --fill-solid:#ee8a4c; --on-fill:#1f0d05;
-    --second:#5cc4b8; --on-second:#052220; --second-ink:#72d4c9; --second-tint:#15302d;
-    --glow:rgba(238,138,76,.20); --glow-a:rgba(238,138,76,.10); --glow-b:rgba(92,196,184,.07);
-    --hero:radial-gradient(90% 140% at 100% 0%,rgba(238,138,76,.18),transparent 60%),radial-gradient(80% 140% at 0% 100%,rgba(92,196,184,.10),transparent 60%),linear-gradient(165deg,#2c1d15 0%,#1f1610 100%);
-    --ribbon:linear-gradient(90deg,#ee8a4c 0%,#f7b27f 45%,#5cc4b8 100%);
-    --hero-ink:#fbeee4; --hero-muted:#c9ad9d; --hero-figure:#f6a97b; --hero-line:#433026; --hero-edge:#47342a;
-    --gain:#7fd9a0; --loss:#ffa58f;
-  }
-
-:root:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) {--r-card:20px;--danger-tint:color-mix(in srgb,var(--loss) 13%,transparent);--danger:var(--loss)}
-/* Surfaces: one calm canvas, raised cards with a soft shadow tinted by the theme. */
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) header {background:var(--page);color:var(--ink);border-bottom-color:var(--line)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article) {background:var(--surface);color:var(--ink)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button) {border-color:var(--line)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.analytics-card,.settings-group,.day-records,.worth-card,.due-card,.account-row,.edit-list) {border:1px solid var(--line);box-shadow:0 1px 2px rgb(0 0 0 / .04),0 10px 28px -18px var(--glow)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .bottom-nav {border-top:1px solid var(--line);box-shadow:0 -10px 30px -22px var(--glow)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.wash,.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.bars) {background:var(--wash)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .day-group summary,:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .day-group summary::before {color:var(--muted)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .day-records .record-item + .record-item::before {background:var(--line)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .record-face b {color:var(--ink);font-variant-numeric:tabular-nums}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .record-face.money-in b {color:var(--gain)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(h1,h2,h3,#chartTotal,.stat-tile strong,.forecast-figure strong) {color:var(--ink);letter-spacing:-.015em}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #chartTotal {color:var(--theme-accent)}
-/* Chosen and primary: the theme's fill. */
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#themes button[aria-pressed=true]) {background:var(--fill-solid);color:var(--on-fill);border-color:var(--fill-solid)}
-/* The partner colour: filter chips and the chosen category. */
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(#pendingFilter[aria-pressed=true],#typeFilter button[aria-pressed=true],#categoryChips input:checked+span) {background:var(--second);color:var(--on-second);border-color:var(--second)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.primary,#addRecord) {background:var(--fill);color:var(--on-fill);border-color:transparent;box-shadow:0 1px 0 rgb(255 255 255 / .18) inset,0 8px 22px -10px var(--glow)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #addRecord {box-shadow:0 1px 0 rgb(255 255 255 / .25) inset,0 10px 26px -8px var(--glow),0 2px 6px rgb(0 0 0 / .18)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-fill)}
-/* A faint glow of both colours behind the page: the lead at the top right, the partner at the bottom left. */
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 45% at 100% 12%,var(--glow-a),transparent 70%),radial-gradient(70% 45% at 0% 88%,var(--glow-b),transparent 70%)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .cal {--cal-fill:var(--fill-solid);--cal-on:var(--on-fill)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #editor #suggestions .reuse {background:var(--second-tint);border-color:var(--second-ink);color:var(--second-ink)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) #reminder,:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .value-reminder {background:var(--surface);color:var(--ink);border:1px solid var(--line);border-inline-start:3px solid var(--fill-solid)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.claim-note,.record-face .claim-note) {color:var(--muted)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.gain-pill.up,.change-chip.down) {background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.gain-pill.down,.change-chip.up) {background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .due-tag {background:var(--tint);color:var(--ink)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
-/* The summary card (month total, accounts total): a light card washed with the theme's tint, with a
-   ribbon of the theme's fill along its top edge. The ribbon is a background layer, so it follows the
-   card's rounded corners. Inside, ink, muted and accent follow the card's own values. */
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly {
-  --ink:var(--hero-ink);--muted:var(--hero-muted);--accent:var(--hero-figure);--line:var(--hero-line);
-  background:var(--ribbon) top/100% 4px no-repeat,var(--hero);color:var(--hero-ink);border:1px solid var(--hero-edge);
-  padding-top:8px;box-shadow:0 1px 2px rgb(0 0 0 / .04),0 14px 32px -20px var(--glow);
-}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly .month-picker > button {color:var(--theme-accent)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly :is(button,h2,.range-label,.total-label,small,#worthBreakdown [role=rowheader]) {color:inherit}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly :is(.total-label,small,#worthBreakdown [role=rowheader]) {color:var(--hero-muted)}
-:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(#monthTotals,#accountTotals) strong {color:var(--hero-figure);font-weight:600;letter-spacing:-.02em}
-/* Gold Leaf's figures are gold leaf: a metallic gradient clipped to the numbers. */
-[data-theme="Gold Leaf"] :is(#monthTotals,#accountTotals) strong {background:var(--gilt);-webkit-background-clip:text;background-clip:text;color:transparent}
-[data-theme="Gold Leaf"] :is(h1,h2,header h1,#monthTotals strong,#accountTotals strong,#chartTotal) {font-family:"New York",ui-serif,"Iowan Old Style",Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
 /* The ≈ button beside the title-bar currency: shows every amount in that currency while pressed. */
 #convertToggle {flex:none;display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border-radius:var(--r-pill);font-size:20px;line-height:1;background:var(--wash);color:var(--accent);border:1px solid var(--line)}
 #convertToggle[aria-pressed=true] {background:var(--accent-fill,var(--fill-solid,var(--accent)));color:var(--on-accent,var(--on-fill,#fff));border-color:transparent}
@@ -992,7 +861,7 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rate-row small:empty {display:none}
 .rates-help {font-size:13px;color:var(--muted)}
 
-:root[data-dark]:is([data-theme="Native iOS Financial"],[data-theme="Paper Ledger"],[data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"],[data-theme="Comic pop"]) {color-scheme:dark}
+:root[data-dark]:is([data-theme="Native iOS Financial"],[data-theme="Paper Ledger"],[data-theme="Comic pop"],[data-theme="Fuji"]) {color-scheme:dark}
 
 /* Comic pop: comic-book blue on warm cream with a sunny yellow + button. A cartoon style with one
    stroke and shadow system: cards and actions have a 2px ink outline and a 3px sticker shadow
@@ -1065,3 +934,54 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 [data-theme="Comic pop"] .record-face.has-payment::before {width:5px;border-radius:3px}
 [data-theme="Comic pop"] #typeFilter {gap:5px}
 [data-theme="Comic pop"] #typeFilter button {padding:5px 10px;font-size:13px;letter-spacing:-.01em}
+
+/* Fuji: Mount Fuji over Lake Kawaguchiko in spring, drawn as two small SVGs (scenes/), day in light
+   mode and night in dark. The scene sits at the top of the page below the status bar, with the title
+   on its sky; the page starts below the lake, so cards scroll up over it. The title bar turns solid as
+   the page scrolls. Nothing is read over the drawing: cards are solid and page labels are pills. */
+:root[data-theme="Fuji"] {
+  color-scheme:light; --sw:min(100vw,640px);
+  --sky1:#b7d0ea; --sky2:#eef2f6; --bg-canvas:var(--sky1); --page:var(--sky2); --surface:#ffffff;
+  --ink:#1b2633; --muted:#434f5c; --line:#dbe2ea; --theme-accent:#2b6a8a; --accent-fill:#2b6a8a; --on-accent:#ffffff;
+  --tint:#dcebf3; --wash:#eef3f7; --warn:#8a4a00; --warn-bg:#fdebcc; --gain:#17663a; --loss:#a3311f;
+  --danger:var(--loss); --danger-tint:color-mix(in srgb,var(--loss) 12%,transparent); --scene:url(scenes/fuji-day.svg);
+  --r-card:18px; accent-color:#2b6a8a;
+}
+:root[data-dark][data-theme="Fuji"] {
+  --sky1:#0b1430; --sky2:#16213f; --surface:#18223f; --ink:#e8eefc; --muted:#a8b4d0; --line:#2c3a62;
+  --theme-accent:#8cc8e6; --accent-fill:#8cc8e6; --on-accent:#06233a; --tint:#1b3550; --wash:#1d2848;
+  --warn:#ffc65c; --warn-bg:#3b2e12; --gain:#7fd9a0; --loss:#ff9a85; --scene:url(scenes/fuji-night.svg);
+}
+[data-theme="Fuji"] body {background:var(--scene) no-repeat center top env(safe-area-inset-top,0px)/var(--sw) auto,linear-gradient(var(--sky1),var(--sky2) calc(var(--sw)*.8 + env(safe-area-inset-top,0px)),var(--sky2))}
+[data-theme="Fuji"] header {background:color-mix(in srgb,var(--sky1) calc(var(--shrink,0)*100%),transparent);color:var(--ink);border-bottom:0}
+[data-theme="Fuji"] main {padding-top:max(8px,calc(var(--sw)*.625 - 48px))}
+[data-theme="Fuji"] :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article,.monthly,.convert-note,#viewCurrency,#typeFilter button,#pendingFilter,.pill-button) {background-color:var(--surface);color:var(--ink)}
+[data-theme="Fuji"] :is(input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,#typeFilter button,#pendingFilter) {border-color:var(--line)}
+[data-theme="Fuji"] :is(.monthly,.analytics-card,.settings-group,.day-records,.worth-card,.due-card,.account-row,.edit-list,.portfolio,#reminder,.value-reminder) {border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:18px;box-shadow:0 10px 26px -16px rgb(0 0 0 / .35)}
+[data-theme="Fuji"] .bottom-nav {background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+[data-theme="Fuji"] :is(.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.sheet-close) {background:var(--wash)}
+[data-theme="Fuji"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true],.primary,#addRecord) {background:var(--accent-fill);color:var(--on-accent);border-color:var(--accent-fill)}
+[data-theme="Fuji"] #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-accent)}
+[data-theme="Fuji"] #addRecord {box-shadow:0 8px 22px -8px rgb(0 0 0 / .45)}
+/* Labels on the page are solid pills, so nothing is read over the scene. */
+[data-theme="Fuji"] .day-group>summary {min-height:38px;margin:0 0 8px;padding:4px 12px;background:var(--surface);border-radius:999px;box-shadow:0 4px 14px -8px rgb(0 0 0 / .3);color:var(--ink)}
+[data-theme="Fuji"] :is(.day-group summary::before,.record-meta) {color:var(--muted)}
+[data-theme="Fuji"] .account-heading h2 {display:inline-block;padding:2px 12px;background:var(--surface);border-radius:999px}
+[data-theme="Fuji"] :is(h2,h3) {color:var(--ink)}
+[data-theme="Fuji"] :is(#monthTotals,#accountTotals) strong,[data-theme="Fuji"] #chartTotal {color:var(--theme-accent)}
+[data-theme="Fuji"] .record-face b {color:var(--ink);font-variant-numeric:tabular-nums}
+[data-theme="Fuji"] .record-face.money-in b {color:var(--gain)}
+[data-theme="Fuji"] :is(#reminder,.value-reminder) {background:var(--warn-bg);color:var(--warn)}
+[data-theme="Fuji"] .due-tag {background:var(--warn-bg);color:var(--warn)}
+[data-theme="Fuji"] :is(.claim-note,.record-face .claim-note) {color:var(--warn)}
+[data-theme="Fuji"] .claim-note.reimbursed {color:var(--gain)}
+[data-theme="Fuji"] :is(.gain-pill.up,.change-chip.down) {background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
+[data-theme="Fuji"] :is(.gain-pill.down,.change-chip.up) {background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}
+[data-theme="Fuji"] :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
+[data-theme="Fuji"] :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
+[data-theme="Fuji"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
+[data-theme="Fuji"] #editor #suggestions .reuse {background:var(--tint);border-color:var(--theme-accent);color:var(--theme-accent)}
+/* The type chips draw no background of their own (their highlight slides), so in Fuji the row sits on a solid pill. */
+[data-theme="Fuji"] #typeFilter {background:var(--surface);border-radius:999px;padding:3px;box-shadow:0 4px 14px -8px rgb(0 0 0 / .3)}
+[data-theme="Fuji"] #typeFilter {gap:2px;padding:2px}
+[data-theme="Fuji"] #typeFilter button {padding:5px 11px;font-size:13px;border-color:transparent}

@@ -793,8 +793,8 @@ test('currencies in use and the title bar currency filter',()=>{
   assert.deepEqual(ids('SGD'),['e2'])
 })
 
-test('themes: Gold Leaf, Ultramarine, Ember and Comic pop are valid appearance settings and survive a JSON backup',()=>{
-  for(const theme of ['Gold Leaf','Ultramarine','Ember','Comic pop']) {
+test('themes: Comic pop and Fuji are valid appearance settings and survive a JSON backup',()=>{
+  for(const theme of ['Comic pop','Fuji']) {
     const data=initial(); data.settings.theme=theme
     assert.equal(restore(JSON.stringify(validate(data))).settings.theme,theme)
   }
@@ -866,4 +866,14 @@ test('v14 ledgers gain empty exchange rates based on the default currency; bad r
   }
   const self=structuredClone(data); self.settings.rates.values.USD={rate:'1',date:'2026-12-10',source:'manual'}
   assert.throws(()=>validate(self))
+})
+
+test('retired themes: a ledger or backup using Gold Leaf, Ultramarine or Ember falls back to the default theme',()=>{
+  for(const theme of ['Gold Leaf','Ultramarine','Ember']) {
+    const data=initial(); data.settings.theme=theme
+    assert.throws(()=>validate(structuredClone(data)))
+    const restored=restore(JSON.stringify(data))
+    assert.equal(restored.settings.theme,'Teal')
+    assert.deepEqual(restored.expenses,data.expenses)
+  }
 })

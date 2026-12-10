@@ -1,6 +1,6 @@
 const prefix='recorder:'+self.registration.scope+':'
-const cacheName=prefix+'v99'
-const assets=['./','./index.html','./style.css','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./src/ui/app.js','./src/ui/accounts.js','./src/lib/accounts.js','./src/ui/share.js','./src/ui/haptics.js','./src/ui/glide.js','./src/ui/motion.js','./src/ui/appearance.js','./src/ui/disclosure.js','./src/ui/releases.js','./src/lib/ledger.js','./src/lib/model.js','./src/lib/files.js','./src/lib/recurring.js','./src/lib/analytics.js','./src/lib/insights.js','./src/lib/rates.js','./src/ui/insights.js','./src/ui/recurring.js','./src/db.js']
+const cacheName=prefix+'v100'
+const assets=['./','./index.html','./style.css','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./scenes/fuji-day.svg','./scenes/fuji-night.svg','./src/ui/app.js','./src/ui/accounts.js','./src/lib/accounts.js','./src/ui/share.js','./src/ui/haptics.js','./src/ui/glide.js','./src/ui/motion.js','./src/ui/appearance.js','./src/ui/disclosure.js','./src/ui/releases.js','./src/lib/ledger.js','./src/lib/model.js','./src/lib/files.js','./src/lib/recurring.js','./src/lib/analytics.js','./src/lib/insights.js','./src/lib/rates.js','./src/ui/insights.js','./src/ui/recurring.js','./src/db.js']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
   // Refresh every file together so an older HTTP-cached module cannot enter the new release.

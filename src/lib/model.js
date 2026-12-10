@@ -33,12 +33,10 @@ export const themes = {
   "Native iOS Financial": "#0060C0",
   "Sage & Linen": "#3d6b4f",
   "Paper Ledger": "#3a3128",
-  "Gold Leaf": "#7a5a16",
-  "Ultramarine": "#2c43c0",
-  "Ember": "#a8441a",
-  "Comic pop": "#2450d6"
+  "Comic pop": "#2450d6",
+  "Fuji": "#2b6a8a"
 }
-const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo'])
+const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo','Gold Leaf','Ultramarine','Ember'])
 const appearance = {theme:'Teal', totalsHidden:false}
 export const paymentColors=['#126039','#064ca0','#89256f','#a84b00','#006e80','#ac2537','#696000']
 export function paymentType(name,index) {
