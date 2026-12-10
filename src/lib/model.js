@@ -35,7 +35,8 @@ export const themes = {
   "Paper Ledger": "#3a3128",
   "Gold Leaf": "#7a5a16",
   "Ultramarine": "#2c43c0",
-  "Ember": "#a8441a"
+  "Ember": "#a8441a",
+  "Comic pop": "#2450d6"
 }
 const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo'])
 const appearance = {theme:'Teal', totalsHidden:false}

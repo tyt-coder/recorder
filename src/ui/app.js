@@ -10,6 +10,7 @@ import {activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
+import {appearance,applyAppearance,followSystem,setAppearance} from './appearance.js'
 import {enter,enterPage,largeTitle,sheet} from './motion.js'
 import {canConvert,convertedData,fromFrankfurter,isConverted,original,rebase,setRate} from '../lib/rates.js'
 import {renderInsights} from './insights.js'
@@ -265,7 +266,8 @@ const swatches={
   'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#4a3f33 50%)',
   'Gold Leaf':'linear-gradient(135deg,#d2aa4b 58%,#5d2b61 58%)',
   'Ultramarine':'linear-gradient(135deg,#3653dc 58%,#f2876f 58%)',
-  'Ember':'linear-gradient(135deg,#ec7a3e 58%,#1d6c68 58%)'
+  'Ember':'linear-gradient(135deg,#ec7a3e 58%,#1d6c68 58%)',
+  'Comic pop':'linear-gradient(135deg,#2450d6 58%,#ffd23f 58%)'
 }
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
@@ -333,14 +335,26 @@ function syncThemeColor() {
   const canvas=getComputedStyle(root).getPropertyValue('--bg-canvas').trim()
   document.querySelector('meta[name=theme-color]').content=canvas || ({'Ivory & Cobalt':'#faf7f0','Graphite & Mint':'#171b1d','Sage & Linen':'#f4f0e6'})[root.dataset.theme] || '#ffffff'
 }
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',syncThemeColor)
+// Light or dark (Settings › Appearance). Changing it re-reads every colour that depends on it.
+applyAppearance()
+function renderAppearance() {
+  for(const button of $('#appearanceMode').children) if(button.dataset.mode) button.setAttribute('aria-pressed',String(button.dataset.mode===appearance()))
+  glide($('#appearanceMode'))
+  // Graphite & Mint is always dark; the classic themes are always light.
+  const both=['Native iOS Financial','Paper Ledger','Gold Leaf','Ultramarine','Ember','Comic pop'].includes(state?.settings.theme)
+  $('#appearanceHelp').textContent=both?'Automatic follows your iPhone. Saved on this device.':'This theme has one look; the choice applies to themes with a dark version. Saved on this device.'
+}
+function appearanceChanged() {syncThemeColor(); renderAppearance(); if(state) {renderRecords(); glide($('.bottom-nav')); glide($('#typeFilter'))}}
+for(const button of $('#appearanceMode').children) if(button.dataset.mode) on(button,'click',()=>{tick(); setAppearance(button.dataset.mode,appearanceChanged)})
+followSystem(appearanceChanged)
 function render() {
   document.documentElement.dataset.theme=state.settings.theme
   syncThemeColor()
   // Themes with a light and a dark version take their accent from CSS, which switches with the iPhone's appearance.
-  const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Gold Leaf':'var(--theme-accent)','Ultramarine':'var(--theme-accent)','Ember':'var(--theme-accent)'}
+  const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Gold Leaf':'var(--theme-accent)','Ultramarine':'var(--theme-accent)','Ember':'var(--theme-accent)','Comic pop':'var(--theme-accent)'}
   document.documentElement.style.setProperty('--accent',cssAccent[state.settings.theme] ?? themes[state.settings.theme])
   for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.dataset.themeKey===state.settings.theme))
+  renderAppearance()
   const hidden=state.settings.totalsHidden
   $('#toggleHidden').setAttribute('aria-label',hidden?'Show amounts':'Hide amounts')
   $('#toggleHidden').classList.toggle('masked',hidden)
@@ -649,6 +663,7 @@ const themePalettes={
   'Gold Leaf':['#d2aa4b','#6e3a73','#2f8072','#b5584f','#4f6fa8','#c98a3e','#8a9a4a','#a08cb0'],
   'Ultramarine':['#3653dc','#f2876f','#2aa3a0','#8a5cf0','#f2b544','#5aa86e','#d0608f','#6d8ac0'],
   'Ember':['#ec7a3e','#1d6c68','#f2b544','#8d3b5c','#4f8fc0','#c4473a','#7d9a4a','#a07560'],
+  'Comic pop':['#2450d6','#f2b400','#e0457b','#1f9e8a','#7a4fd6','#f07b2e','#5aa83c','#6d7f99'],
   'Paper Ledger':['#5a4a3a','#8a3a30','#3f5f73','#6f7a45','#a57a3c','#6b4f6e','#4f7466','#9a8a74']
 }
 function categoryColors(categories) {

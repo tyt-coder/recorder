@@ -793,8 +793,8 @@ test('currencies in use and the title bar currency filter',()=>{
   assert.deepEqual(ids('SGD'),['e2'])
 })
 
-test('themes: Gold Leaf, Ultramarine and Ember are valid appearance settings and survive a JSON backup',()=>{
-  for(const theme of ['Gold Leaf','Ultramarine','Ember']) {
+test('themes: Gold Leaf, Ultramarine, Ember and Comic pop are valid appearance settings and survive a JSON backup',()=>{
+  for(const theme of ['Gold Leaf','Ultramarine','Ember','Comic pop']) {
     const data=initial(); data.settings.theme=theme
     assert.equal(restore(JSON.stringify(validate(data))).settings.theme,theme)
   }
