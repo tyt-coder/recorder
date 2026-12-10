@@ -2,6 +2,7 @@ import {amount,check,decimal,id,localDate} from '../lib/model.js'
 import {frequencies,ruleFrom,rulesUsingAccount} from '../lib/recurring.js'
 import {glide} from './glide.js'
 import {isConverted,original as storedRecord} from '../lib/rates.js'
+import {enter} from './motion.js'
 import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,firstActiveMonth,formatMoney,investmentPerformance,monthFlow,monthsBetween,netWorth,netWorthSeries,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
@@ -468,15 +469,21 @@ export function accountsScreen(read,save,app) {
   // Net worth over time: a bar per month end in one currency; tap a bar for its figure and change.
   // The period (6M, 1Y or All) is remembered on this device.
   const worthKey='recorder-worth-range'
-  let worthCurrency=null, worthMonth=null
+  let worthMonth=null
+  // Net worth over time folds inside the net worth card; the chart icon opens it. Remembered on this device.
+  const worthOpenKey='recorder-worth-open'
+  const worthOpen=()=>{try {return localStorage.getItem(worthOpenKey)==='open'} catch {return false}}
   const monthName=new Intl.DateTimeFormat(undefined,{month:'short',year:'numeric',timeZone:'UTC'})
   const monthOnly=new Intl.DateTimeFormat(undefined,{month:'short',timeZone:'UTC'})
   const asDate=month=>new Date(month+'-01T00:00:00Z')
   // "Nov ’26" on the axis, so it does not read as 26 November.
   const monthShort={format:date=>monthOnly.format(date)+' ’'+String(date.getUTCFullYear()).slice(2)}
   function renderWorth(data,masked) {
-    const card=$('#worthHistory')
-    card.hidden=!activeAccounts(data).length
+    const card=$('#worthHistory'), toggle=$('#worthToggle')
+    toggle.hidden=!activeAccounts(data).length
+    card.hidden=toggle.hidden || !worthOpen()
+    toggle.setAttribute('aria-expanded',String(!card.hidden))
+    toggle.setAttribute('aria-label',card.hidden?'Show net worth over time':'Hide net worth over time')
     if(card.hidden) return
     const now=localDate().slice(0,7), span=Number(localStorage.getItem(worthKey) ?? 12)
     for(const button of $('#worthRange').querySelectorAll('button')) button.setAttribute('aria-pressed',String(Number(button.dataset.months)===span))
@@ -488,13 +495,10 @@ export function accountsScreen(read,save,app) {
       if(back>start) start=back
     }
     const series=netWorthSeries(data,monthsBetween(start,now)), codes=[...series.keys()].sort().filter(shows)
-    // A currency picked in the title bar decides the chart's currency; with All, its own picker does.
-    card.hidden=!codes.length
+    // One currency, chosen as the Analytics chart chooses: the title bar's, else the default, else the first.
+    toggle.hidden=!codes.length; card.hidden=card.hidden || !codes.length
     if(card.hidden) return
-    if(!codes.includes(worthCurrency)) worthCurrency=codes.includes(data.settings.currency)?data.settings.currency:codes[0]
-    const select=$('#worthCurrency')
-    select.hidden=codes.length<2; select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=worthCurrency
-    const points=series.get(worthCurrency), code=worthCurrency
+    const code=codes.includes(data.settings.currency)?data.settings.currency:codes[0], points=series.get(code)
     if(!points.some(p=>p.month===worthMonth)) worthMonth=points.at(-1).month
     // Bars grow from a zero line, down for a negative month (more owed than held).
     const values=points.map(p=>p.value)
@@ -541,7 +545,11 @@ export function accountsScreen(read,save,app) {
   // The currency in the title bar ('' for All) narrows the page to that currency's accounts.
   const shows=code=>!app.currency() || code===app.currency()
   const listed=accounts=>accounts.filter(a=>shows(a.currency))
-  $('#worthCurrency').addEventListener('change',event=>{worthCurrency=event.target.value; worthMonth=null; renderWorth(app.view(),hidden())})
+  $('#worthToggle').addEventListener('click',()=>{
+    app.tick(); try {localStorage.setItem(worthOpenKey,worthOpen()?'closed':'open')} catch {}
+    renderWorth(app.view(),hidden())
+    if(!$('#worthHistory').hidden) enter($('#worthHistory'))
+  })
   function render() {
     // The list, totals and charts show the app's view, which may be converted into one currency.
     const data=app.view(), totals=balances(data), byId=new Map(data.accounts.map(a=>[a.id,a]))

@@ -495,7 +495,7 @@ main>section>h1 {display:none}
 /* Section headings with their pill button. */
 .account-heading {margin:20px 0 10px}
 /* Every page starts the same distance below the title bar; with no accounts the heading comes first. */
-#accountSummary[hidden]+#worthHistory[hidden]+.account-heading {margin-top:0}
+#accountSummary[hidden]+.account-heading {margin-top:0}
 .account-heading h2,#accounts h2 {font-size:20px}
 /* The Due card: a small label instead of a coloured stripe. */
 .due-card {border-left-width:1px;border-left-color:var(--line)}
@@ -694,7 +694,6 @@ button,.file-button,summary {transition:transform var(--t-press) var(--ease-pres
 .worth-card {margin:0 0 20px;padding:14px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--bg-card,var(--surface,white))}
 .worth-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 #accounts .worth-head h2 {margin:0;font-size:17px}
-#worthCurrency {width:auto;min-height:36px;padding-block:4px}
 .worth-range {margin:0 0 10px}
 .worth-bars {position:relative;display:flex;gap:clamp(1px,calc(120px / var(--count,12)),6px);height:130px;padding:8px 10px 0;border-radius:var(--r-control) var(--r-control) 0 0;background:var(--wash);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .worth-bars.has-negative::before {content:"";position:absolute;left:10px;right:10px;bottom:var(--zero);height:1px;background:var(--line)}
@@ -985,3 +984,11 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 [data-theme="Fuji"] #typeFilter {background:var(--surface);border-radius:999px;padding:3px;box-shadow:0 4px 14px -8px rgb(0 0 0 / .3)}
 [data-theme="Fuji"] #typeFilter {gap:2px;padding:2px}
 [data-theme="Fuji"] #typeFilter button {padding:5px 11px;font-size:13px;border-color:transparent}
+
+/* Net worth over time lives inside the net worth card, folded until the chart icon beside the label
+   opens it. Inside the card it is a section, not a card of its own, in every theme. */
+.chart-toggle {display:inline-grid;place-items:center;width:32px;height:32px;min-height:32px;margin:-6px 0;padding:0;border:0;border-radius:var(--r-pill);background:transparent;color:var(--muted)}
+.chart-toggle[aria-expanded=true] {background:var(--tint);color:var(--accent)}
+#accountSummary #worthHistory {margin:0;padding:12px 2px 14px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+#accountSummary #worthHistory .worth-head h2 {font-size:15px}
+#accountSummary .total-label {white-space:nowrap;flex:none}

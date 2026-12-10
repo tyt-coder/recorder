@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [101,"2026-12-10","Net worth over time now folds inside the net worth card: tap the chart icon beside Net worth to open or close it. It follows the currency in the title bar, like the Analytics chart, instead of having its own currency picker"],
   [100,"2026-12-10","New Fuji theme: Mount Fuji over Lake Kawaguchiko in spring, with cherry blossoms, its reflection in the lake, a boat and the far bridge; by night a moon over the water. Gold Leaf, Ultramarine and Ember are retired; if you used one, the app switches to OG-Teal"],
   [99,"2026-12-10","The totals row in the month and accounts summary cards has room to breathe above and below, and the net worth breakdown is spaced evenly"],
   [98,"2026-12-10","New Comic pop theme: comic-book blue on warm cream with ink outlines, sticker shadows, a highlighter title, a summary card shaded like a comic panel and a faint scatter of lightning bolts, in light and dark. Settings › Appearance can now choose Light or Dark yourself, or follow your iPhone"],
