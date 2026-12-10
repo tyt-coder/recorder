@@ -1,5 +1,6 @@
 import {validateAccounts} from './accounts.js'
 import {validateRecurring} from './recurring.js'
+import {validateRates} from './rates.js'
 export const currencies = Intl.supportedValuesOf('currency')
 export const id = () => crypto.randomUUID()
 export const localDate = (d = new Date()) => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-')
@@ -48,17 +49,22 @@ function customPaymentColor(index) {
 }
 const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map(paymentType)
 export function initial() {
-  return {version:14,recurring:[],deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
-    settings:{version:5,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null}}
+  return {version:15,recurring:[],deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+    settings:{version:6,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null,rates:{base:'MYR',values:{}}}}
 }
 export function migrate(data) {
   if (retiredThemes.has(data?.settings?.theme)) {
     data = {...data,settings:{...data.settings,theme:appearance.theme}}
   }
+  if (data?.version === 14) {
+    validateVersion(data,14)
+    // Exchange rates for showing amounts in one currency start empty, based on the default currency.
+    return validate({...data,version:15,settings:{...data.settings,version:6,rates:{base:data.settings.currency,values:{}}}})
+  }
   if (data?.version === 13) {
     validateVersion(data,13)
     // Investment accounts choose how often to ask for a value update; 7 days was the fixed rule.
-    return validate({...data,version:14,accounts:data.accounts.map(a=>({...a,version:4,updateEvery:7}))})
+    return migrate({...data,version:14,accounts:data.accounts.map(a=>({...a,version:4,updateEvery:7}))})
   }
   if (data?.version === 12) {
     validateVersion(data,12)
@@ -123,14 +129,15 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,14)
+export const validate = data => validateVersion(data,15)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
   check(data?.version === version && Array.isArray(data.categories) && Array.isArray(data.expenses),'Unsupported backup format.')
   const s = data.settings
-  check(s?.version === (version>=5?Math.min(5,version-1):Math.min(version,3)) && timestamp(s.created) && (s.lastExport === null || timestamp(s.lastExport)), 'Invalid settings.')
+  check(s?.version === (version>=15?6:version>=5?Math.min(5,version-1):Math.min(version,3)) && timestamp(s.created) && (s.lastExport === null || timestamp(s.lastExport)), 'Invalid settings.')
   if(version>=5) check(s.lastBackup===null || s.lastBackup==='unknown' || (timestamp(s.lastBackup) && s.lastBackup<=8640000000000000),'Invalid backup timestamp.')
+  if(version>=15) validateRates(s)
   if(version>=3) check(Object.hasOwn(themes,s.theme) && typeof s.totalsHidden==='boolean','Invalid appearance settings.')
   const paymentIds=new Set()
   if(version>=6) {

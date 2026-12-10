@@ -11,6 +11,7 @@ import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
 import {enter,enterPage,largeTitle,sheet} from './motion.js'
+import {canConvert,convertedData,fromFrankfurter,isConverted,original,rebase,setRate} from '../lib/rates.js'
 import {renderInsights} from './insights.js'
 import {collapseFrom,expandFrom} from './disclosure.js'
 import {calendarWeeks,change,periodStats,priorAmounts,shadeStep,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
@@ -74,21 +75,52 @@ for(const button of $('#typeFilter').querySelectorAll('button')) on(button,'clic
   renderRecords()
 })
 function addExpense() {resetEntry(); editor.showModal()}
-const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e),currency:()=>viewCurrency})
+const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e),currency:()=>viewCurrency,view:()=>ledgerView ?? state})
 // The currency in the title bar: All ('') shows every currency side by side; one code narrows
 // Ledger, Analytics and Accounts to it. Offered with two or more currencies in use, on every page
 // but Settings, and remembered on this device.
 const viewCurrencyKey='recorder-view-currency'
 let viewCurrency=localStorage.getItem(viewCurrencyKey) ?? ''
 function renderViewCurrency() {
-  const codes=currenciesInUse(state), select=$('#viewCurrency')
+  const codes=currenciesInUse(state), select=$('#viewCurrency'), toggle=$('#convertToggle')
   if(!codes.includes(viewCurrency)) viewCurrency=''
   select.replaceChildren(new Option('All',''),...codes.map(c=>new Option(c,c))); select.value=viewCurrency
   select.hidden=codes.length<2 || !$('#settings').hidden
+  toggle.hidden=select.hidden || !viewCurrency
+  toggle.setAttribute('aria-pressed',String(converting()))
+  toggle.setAttribute('aria-label',converting()?'Show each currency on its own':'Show every currency in '+viewCurrency)
+  renderConvertNote()
 }
+// The ≈ button beside the currency: on, every amount that has a rate is shown in that currency.
+// Display only; remembered on this device.
+const convertKey='recorder-convert'
+let convertOn=localStorage.getItem(convertKey)==='on'
+const converting=()=>convertOn && !!viewCurrency
+// What the pages show: the ledger itself, or a copy with amounts converted. Edits always go
+// through original(), so a converted copy is never saved.
+let ledgerView=null
+function refreshView() {ledgerView=converting()?convertedData(state,viewCurrency):state}
+// Under the title bar while converting: which rates are used, and what is left out.
+function renderConvertNote() {
+  const note=$('#convertNote'), onSettings=!$('#settings').hidden
+  note.hidden=!converting() || onSettings
+  if(note.hidden) return
+  const rates=state.settings.rates, missing=currenciesInUse(state).filter(c=>!canConvert(rates,c,viewCurrency))
+  const dates=[...new Set(Object.values(rates.values).map(v=>v.date))].sort()
+  const day=d=>rateDate.format(new Date(d+'T00:00:00Z'))
+  const when=dates.length?' Rates from '+(dates.length>1?day(dates[0])+' to '+day(dates.at(-1)):day(dates[0]))+'.':''
+  $('#convertText').textContent='≈ Shown in '+viewCurrency+'.'+when+(missing.length?' No rate for '+missing.join(', ')+', so '+(missing.length>1?'they are':'it is')+' left out.':'')
+}
+on($('#convertToggle'),'click',()=>{
+  tick(); convertOn=!converting(); localStorage.setItem(convertKey,convertOn?'on':'off')
+  renderViewCurrency(); renderRecords(); accountScreen.render()
+  const page=document.querySelector('main > section:not([hidden])')
+  if(page) enterPage(page)
+})
+on($('#convertRates'),'click',()=>{renderRates(); $('#settingsCurrencies').showModal()})
 $('#viewCurrency').addEventListener('change',event=>{
   tick(); viewCurrency=event.target.value; localStorage.setItem(viewCurrencyKey,viewCurrency)
-  renderRecords(); accountScreen.render()
+  renderViewCurrency(); renderRecords(); accountScreen.render()
   const page=document.querySelector('main > section:not([hidden])')
   if(page) enterPage(page)
 })
@@ -125,7 +157,7 @@ function resetEntry() {
   showCategoryField()
 }
 function editExpense(e) {
-  editing=e
+  e=original(e); editing=e
   f.payment.value=e.paymentId ?? ''
   loadClaim(e)
   $('#suggestions').replaceChildren()
@@ -314,7 +346,8 @@ function render() {
   $('#toggleHidden').classList.toggle('masked',hidden)
   renderChips()
   renderPayments()
-  renderViewCurrency()
+  renderViewCurrency(); refreshView()
+  renderRates()
   const enabled=state.settings.enabled, current=f.currency.value
   for(const select of [f.currency,$('#defaultCurrency')]) select.replaceChildren(...enabled.map(c=>new Option(c,c)))
   f.currency.value=enabled.includes(current)?current:state.settings.currency
@@ -349,12 +382,14 @@ function groupHeader(tag,label,entries) {
   const expensesOnly=entries.every(entry=>entry.kind==='expense'), n=entries.length
   heading.append(node('span',label),node('small',n+(expensesOnly?(n===1?' expense':' expenses'):(n===1?' entry':' entries'))))
   amounts.className='day-amounts'
+  // A total that includes a converted amount is marked ≈, like the rows.
+  const about=kind=>entries.some(entry=>entry.kind===kind && isConverted(entry.record))?'≈ ':''
   for(const [code,total] of byCode(activityTotals(entries,'expense')))
-    amounts.append(node('b',code+' '+decimal(total,code)))
+    amounts.append(node('b',about('expense')+code+' '+decimal(total,code)))
   for(const [code,total] of byCode(activityTotals(entries,'deposit')))
-    amounts.append(node('b','+'+code+' '+decimal(total,code)))
+    amounts.append(node('b',about('deposit')+'+'+code+' '+decimal(total,code)))
   if(entries.every(entry=>entry.kind==='transfer')) for(const [code,total] of byCode(activityTotals(entries,'transfer')))
-    amounts.append(node('b',code+' '+decimal(total,code)))
+    amounts.append(node('b',about('transfer')+code+' '+decimal(total,code)))
   header.append(heading,amounts)
   return header
 }
@@ -372,7 +407,8 @@ function ledgerGroup(groupId,label,entries,names,searching,fullGroup,showDate) {
 function renderRecords() {
   if(!state) return
   const view=$('#viewBy').value, query=$('#search').value
-  const records=state.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
+  refreshView()
+  const records=ledgerView.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
   const calendar=range.kind==='month'
   const label=calendar?monthFormat.format(new Date(range.start+'T00:00:00Z')):range.start+' – '+range.end
   $('#monthLabel').textContent=label
@@ -381,7 +417,7 @@ function renderRecords() {
   $('#nextMonth').disabled=range.end==='9999-12-31'
   $('#analytics').style.minHeight=''
   refreshAnalytics()
-  const pending=state.expenses.filter(e=>e.claim?.received===null && inCurrency(e,viewCurrency))
+  const pending=ledgerView.expenses.filter(e=>e.claim?.received===null && inCurrency(e,viewCurrency))
   const pendingOnly=pendingFilter.getAttribute('aria-pressed')==='true'
   pendingFilter.hidden=!pending.length && !pendingOnly
   pendingFilter.textContent='Pending claims ('+pending.length+')'
@@ -390,10 +426,10 @@ function renderRecords() {
   $('#scopeLabel').hidden=!filtering
   if(!filtering) $('#filterScope').value='all'
   $('#filterScope').options[1].textContent=label
-  $('#typeFilter').hidden=!state.accounts.length && !state.deposits.length
+  $('#typeFilter').hidden=!ledgerView.accounts.length && !ledgerView.deposits.length
   if($('#typeFilter').hidden) setKind('all')
   const kind=activeKind(), totalKind=kind==='all'?'expense':kind
-  const entries=activityEntries(state).filter(entry=>(kind==='all' || entry.kind===kind) && inCurrency(entry,viewCurrency))
+  const entries=activityEntries(ledgerView).filter(entry=>(kind==='all' || entry.kind===kind) && inCurrency(entry,viewCurrency))
   const inRange=entries.filter(entry=>withinRange(entry.date,range))
   const source=filtering && $('#filterScope').value==='all'?entries:inRange
   const visible=pendingOnly?source.filter(entry=>entry.kind==='expense' && entry.record.claim?.received===null):source
@@ -410,7 +446,7 @@ function renderRecords() {
     (filtering?' · '+matches.length+(matches.length===1?' match':' matches')+(allMonths?', all months':''):'')
   $('#monthTotals').replaceChildren(...byCode(shown).map(([currency,total])=>{
     const item=node('div')
-    item.append(node('small',currency),node('strong',state.settings.totalsHidden?'••••':decimal(total,currency)))
+    item.append(node('small',(converting()?'≈ ':'')+currency),node('strong',state.settings.totalsHidden?'••••':decimal(total,currency)))
     return item
   }))
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
@@ -433,6 +469,7 @@ function renderRecords() {
   $('#records').replaceChildren(...(sections.length?sections:[node('p',empty)]))
 }
 async function deleteRecord(e) {
+  e=original(e)
   const value=e.currency+' '+decimal(e.amount,e.currency)
   if(!confirm('Delete '+e.name+' ('+value+', '+e.date+')?')) return
   await save(data=>{
@@ -460,7 +497,9 @@ function expenseRow(e,categoryName,showDate=true) {
     const badge=node('small',label+' · '+claimAmount+(pending?'':' · Paid '+value))
     badge.className=pending?'claim-note':'claim-note reimbursed'; info.append(badge)
   }
-  face.append(info,amountNode('',e.currency,decimal(netExpense(e),e.currency)))
+  // A converted row says so, and shows the amount as recorded.
+  if(isConverted(e)) {const was=original(e); meta.textContent+=' · '+was.currency+' '+decimal(netExpense(was),was.currency)}
+  face.append(info,amountNode(isConverted(e)?'≈ ':'',e.currency,decimal(netExpense(e),e.currency)))
   const pending=e.claim && e.claim.received===null
   return swipeRow(face,()=>editExpense(e),{
     leading:[swipeAction('duplicate','Duplicate',()=>duplicateExpense(e))],
@@ -485,7 +524,7 @@ function movementRow(entry,showDate=true) {
   const meta=node('small',[showDate?r.date:null,r.time,kindLabel].filter(Boolean).join(' · '))
   meta.className='record-meta'
   info.append(node('span',title),meta)
-  face.append(info,crossing?node('b',value):amountNode(deposit?'+':'',entry.currency,decimal(r.amount,entry.currency)))
+  face.append(info,crossing?node('b',(isConverted(r)?'≈ ':'')+value):amountNode((isConverted(r)?'≈ ':'')+(deposit?'+':''),entry.currency,decimal(r.amount,entry.currency)))
   return swipeRow(face,()=>accountScreen.open(collection,r),{
     leading:[swipeAction('duplicate','Duplicate',()=>accountScreen.open(collection,null,null,r))],
     trailing:[swipeAction('remove','Delete',async()=>{
@@ -576,7 +615,7 @@ function swipeRow(face,edit,{leading=[],trailing=[]}) {
 }
 // A new expense like an existing one, dated now; claims are never copied.
 function duplicateExpense(e) {
-  resetEntry()
+  e=original(e); resetEntry()
   copiedAccount=e.accountId
   f.name.value=e.name; f.currency.value=e.currency; f.amount.value=decimal(e.amount,e.currency)
   f.category.value=e.categoryId; f.payment.value=e.paymentId ?? ''; f.note.value=e.note
@@ -588,6 +627,7 @@ function duplicateExpense(e) {
   editor.showModal()
 }
 async function markClaimed(e) {
+  e=original(e)
   const claimed=e.currency+' '+decimal(e.claim.expected,e.currency)
   if(!confirm('Mark '+claimed+' as received for '+e.name+'?')) return
   await save(data=>{
@@ -616,7 +656,7 @@ function categoryColors(categories) {
   return new Map(categories.map((c,i)=>[c.id,palette[i] ?? 'hsl('+Math.round(i*137.508)%360+' 56% '+(i%2?42:56)+'%)']))
 }
 function comparisonText(code) {
-  const {difference,hasPrior,partial}=compareRange(state.expenses,range,code,localDate())
+  const {difference,hasPrior,partial}=compareRange(ledgerView.expenses,range,code,localDate())
   const period=range.kind!=='month'?'the preceding period':partial?'the same period last month':'the previous month'
   if(!hasPrior) return 'No '+code+' expenses recorded for '+period+'.'
   if(difference===0n) return 'Same spending as '+period
@@ -637,7 +677,7 @@ function refreshAnalytics(anchor) {
   // same motion as any other section, starting from how they looked before the tap.
   const openRow=()=>$('#categorySummary').querySelector(':scope > li > details[open]')
   const wasOpen=openRow(), wasGroup=wasOpen?.parentElement.dataset.group, wasHeight=wasOpen?.getBoundingClientRect().height
-  const records=state.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
+  const records=ledgerView.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
   renderAnalytics(records.filter(e=>netExpense(e)>0),new Map([...totals].filter(([,n])=>n>0n)))
   if(anchor) {
     const nowOpen=openRow(), nowGroup=nowOpen?.parentElement.dataset.group
@@ -677,7 +717,7 @@ function renderAnalytics(records,totals) {
   const codes=[...totals.keys()].sort().filter(c=>!viewCurrency || c===viewCurrency)
   $('#analyticsEmpty').hidden=!!codes.length
   $('#breakdown').hidden=!codes.length
-  const expensed=state.expenses.some(e=>withinRange(e.date,range) && inCurrency(e,viewCurrency)), only=viewCurrency?viewCurrency+' ':''
+  const expensed=ledgerView.expenses.some(e=>withinRange(e.date,range) && inCurrency(e,viewCurrency)), only=viewCurrency?viewCurrency+' ':''
   $('#analyticsEmpty').textContent=expensed?'No '+only+'spending after reimbursements in this period.':'No '+only+'expenses in this period.'
   if(!codes.length) return
   const code=codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0]
@@ -696,9 +736,9 @@ function renderAnalytics(records,totals) {
   const spanLabel=pick.span && (pick.span.key.length===10?shortDate:shortMonth).format(new Date(pick.span.start+'T00:00:00Z'))
   renderPicks(names.get(pick.group),colors.get(pick.group),spanLabel)
   // Stats follow both picks; the donut and list follow the span; the bars follow the group.
-  renderStats(periodStats(state.expenses.filter(inGroup),code,pick.span?{kind:'custom',start:pick.span.start,end:pick.span.end}:range,today),code,hide,spanLabel)
+  renderStats(periodStats(ledgerView.expenses.filter(inGroup),code,pick.span?{kind:'custom',start:pick.span.start,end:pick.span.end}:range,today),code,hide,spanLabel)
   const shown=records.filter(inSpan)
-  const prior=priorAmounts(state.expenses,code,field,range,today)
+  const prior=priorAmounts(ledgerView.expenses,code,field,range,today)
   const slices=spendingBreakdown(shown,code,field), stops=[], rows=[]
   const groups=new Map(groupExpenses({expenses:shown.filter(e=>e.currency===code),categories:state.categories,paymentTypes:state.paymentTypes},mode).map(([,items])=>[items[0][field] ?? null,items]))
   const isPicked=id=>pick.hasGroup && (id ?? null)===pick.group
@@ -756,8 +796,8 @@ function renderAnalytics(records,totals) {
   const filtered=pick.hasGroup || pick.span
   $('#chartComparison').hidden=hide && !filtered
   $('#chartComparison').textContent=filtered?'Tap the centre to show everything':hide?'':comparisonText(code)
-  const all=spendingSeries(state.expenses,code,range)
-  renderDaily(all,pick.hasGroup?spendingSeries(state.expenses.filter(inGroup),code,range):null,code,today,hide,pick.hasGroup?colors.get(pick.group):null)
+  const all=spendingSeries(ledgerView.expenses,code,range)
+  renderDaily(all,pick.hasGroup?spendingSeries(ledgerView.expenses.filter(inGroup),code,range):null,code,today,hide,pick.hasGroup?colors.get(pick.group):null)
 }
 // Insights look at one month: the Ledger's month, or this month for other ranges, in one currency.
 const analyticsViewKey='recorder-analytics-view'
@@ -765,10 +805,10 @@ let analyticsView=localStorage.getItem(analyticsViewKey)==='insights'?'insights'
 function showInsights() {
   $('#analyticsEmpty').hidden=true; $('#breakdown').hidden=true
   const today=localDate(), month=range.kind==='month'?range.start.slice(0,7):today.slice(0,7), from=shiftMonth(month,-6)
-  const recent=state.expenses.filter(e=>e.date.slice(0,7)>=from && e.date.slice(0,7)<=month && netExpense(e)>0)
+  const recent=ledgerView.expenses.filter(e=>e.date.slice(0,7)>=from && e.date.slice(0,7)<=month && netExpense(e)>0)
   const found=[...new Set(recent.map(e=>e.currency))].sort(), codes=found.length?found:[state.settings.currency]
   const code=viewCurrency || (codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0])
-  renderInsights({expenses:state.expenses,recurring:state.recurring,categories:state.categories,code,month,today,
+  renderInsights({expenses:ledgerView.expenses,recurring:state.recurring,categories:state.categories,code,month,today,
     hide:state.settings.totalsHidden,tick,rerender:()=>refreshAnalytics(),
     onPick:categoryId=>{
       // Show that category's spending for the month on the Spending view.
@@ -1130,7 +1170,49 @@ on($('#addCat'),'submit',async e=>{
 on($('#defaultCurrency'),'change',async e=>{
   const code=e.target.value
   if(!confirm('Use '+code+' as your default currency?')) {render();return}
-  await save(data=>{data.settings.currency=code}); if(!editing) f.currency.value=code
+  // Exchange rates follow the default currency when it has a rate; every conversion stays the same.
+  await save(data=>{data.settings.currency=code; data.settings.rates=rebase(data.settings.rates,code)}); if(!editing) f.currency.value=code
+})
+// Settings › Currencies › Exchange rates: one row per enabled currency, "1 USD = [4.42] MYR",
+// typed by the user or fetched on request. Used only to show amounts in one currency.
+const rateDate=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+function renderRates() {
+  const rates=state.settings.rates, base=rates.base
+  $('#ratesBase').textContent=base
+  $('#rateList').replaceChildren(...state.settings.enabled.filter(c=>c!==base).map(code=>{
+    const entry=rates.values[code], row=node('label'), input=node('input'), unit=node('span',base), meta=node('small')
+    row.className='rate-row'
+    input.inputMode='decimal'; input.autocomplete='off'; input.placeholder='No rate'; input.value=entry?.rate ?? ''
+    input.setAttribute('aria-label','Value of 1 '+code+' in '+base)
+    meta.textContent=entry?(entry.source==='ecb'?'ECB · ':'Typed · ')+rateDate.format(new Date(entry.date+'T00:00:00Z')):''
+    input.addEventListener('change',async()=>{
+      try {await save(data=>{data.settings.rates=setRate(data.settings.rates,code,input.value,localDate())})}
+      catch(error) {notice(error.message); input.value=entry?.rate ?? ''}
+    })
+    row.append(node('span','1 '+code+' ='),input,unit,meta)
+    return row
+  }))
+  $('#rateList').hidden=!$('#rateList').children.length
+}
+// The only request the app makes besides loading itself, and only on this tap: today's reference
+// rates from the European Central Bank, through Frankfurter. It sends the base currency code only.
+on($('#fetchRates'),'click',async()=>{
+  const status=$('#ratesStatus'), base=state.settings.rates.base
+  if(!navigator.onLine) {status.textContent='You’re offline. Connect to the internet, or type the rates yourself.'; return}
+  status.textContent='Getting rates…'; $('#fetchRates').disabled=true
+  try {
+    let reply
+    try {reply=await fetch('https://api.frankfurter.dev/v1/latest?base='+encodeURIComponent(base),{cache:'no-store',signal:AbortSignal.timeout(12000)})}
+    catch {throw new Error('Couldn’t reach the rate service. Check your connection, or type the rates yourself.')}
+    if(reply.status===404) throw new Error('The rate service has no rates for '+base+'. Type them yourself.')
+    if(!reply.ok) throw new Error('The rate service didn’t answer ('+reply.status+'). Try again later, or type the rates yourself.')
+    const json=await reply.json()
+    let missing=[]
+    await save(data=>{const next=fromFrankfurter(data.settings.rates,json,data.settings.enabled); data.settings.rates=next.rates; missing=next.missing})
+    tick()
+    status.textContent='European Central Bank rates of '+rateDate.format(new Date(json.date+'T00:00:00Z'))+'.'+(missing.length?' Not available for '+missing.join(', ')+': type '+(missing.length>1?'those':'that one')+' yourself.':'')
+  } catch(error) {status.textContent=error.message}
+  finally {$('#fetchRates').disabled=false}
 })
 async function exportFile(json) {
   const now=Date.now(), snapshot=structuredClone(state)
