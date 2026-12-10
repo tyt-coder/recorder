@@ -851,9 +851,9 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   --line:#e4d9c3; --wash:#f0e8d8; --tint:#ece2cb; --theme-accent:#75571a;
   --fill:linear-gradient(135deg,#d8c08e 0%,#c0a060 45%,#a08040 100%); --fill-solid:#bc9c5c; --on-fill:#1a1408;
   --glow:rgba(140,110,50,.22);
-  --gilt:linear-gradient(180deg,#eedcae 0%,#d2b574 48%,#b3934f 100%);
-  --hero:radial-gradient(130% 150% at 100% 0%,rgba(210,181,116,.12),transparent 55%),linear-gradient(160deg,#1f1c16 0%,#121110 100%);
-  --hero-ink:#f1e9d8; --hero-muted:#bdb196; --hero-figure:#d8bd80; --hero-line:rgba(216,189,128,.22); --hero-edge:rgba(216,189,128,.30);
+  --gilt:linear-gradient(180deg,#9a7834 0%,#80622a 55%,#664c1b 100%);
+  --hero:radial-gradient(120% 160% at 100% 0%,rgba(200,165,90,.16),transparent 60%),linear-gradient(165deg,#f4ead4 0%,#faf5ea 55%,#fffdf8 100%);
+  --hero-ink:#1c1912; --hero-muted:#62594a; --hero-figure:#75571a; --hero-line:#e6dbc4; --hero-edge:#e4d9c3;
   --gain:#1f6a3f; --loss:#a3311f;
   accent-color:#b08623;
 }
@@ -863,8 +863,8 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   --line:#d8dff0; --wash:#e7ebf5; --tint:#e2e6f4; --theme-accent:#2d3f97;
   --fill:linear-gradient(135deg,#3d51a8 0%,#33469a 50%,#2a3a84 100%); --fill-solid:#34479b; --on-fill:#ffffff;
   --glow:rgba(45,63,151,.24);
-  --hero:radial-gradient(110% 130% at 100% 0%,rgba(150,170,230,.16),transparent 52%),linear-gradient(150deg,#1c2560 0%,#26357f 62%,#2b3b8c 100%);
-  --hero-ink:#ffffff; --hero-muted:#e8edff; --hero-figure:#ffffff; --hero-line:rgba(255,255,255,.24); --hero-edge:transparent;
+  --hero:radial-gradient(120% 160% at 100% 0%,rgba(110,130,210,.14),transparent 60%),linear-gradient(165deg,#e4e9f7 0%,#f2f4fb 55%,#ffffff 100%);
+  --hero-ink:#0b1530; --hero-muted:#4a5675; --hero-figure:#2d3f97; --hero-line:#dbe1f0; --hero-edge:#d8dff0;
   --gain:#17663a; --loss:#a3311f;
   accent-color:#2140d6;
 }
@@ -874,8 +874,8 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   --line:#ecdccd; --wash:#f5e9dd; --tint:#f3dfd0; --theme-accent:#9a3f20;
   --fill:linear-gradient(135deg,#ad4e30 0%,#9f4529 50%,#873a22 100%); --fill-solid:#a1472a; --on-fill:#ffffff;
   --glow:rgba(150,65,35,.22);
-  --hero:radial-gradient(120% 140% at 0% 100%,rgba(230,160,110,.10),transparent 55%),linear-gradient(150deg,#5a2516 0%,#7a3420 58%,#843923 100%);
-  --hero-ink:#fff7f0; --hero-muted:#ffe7d8; --hero-figure:#ffffff; --hero-line:rgba(255,236,222,.24); --hero-edge:transparent;
+  --hero:radial-gradient(120% 160% at 100% 0%,rgba(200,110,70,.13),transparent 60%),linear-gradient(165deg,#f6e3d5 0%,#fbf1e8 55%,#fffaf4 100%);
+  --hero-ink:#2a1610; --hero-muted:#735447; --hero-figure:#9a3f20; --hero-line:#efdccb; --hero-edge:#ecdccd;
   --gain:#1f6a3f; --loss:#9b2c1a;
   accent-color:#bd3e0c;
 }
@@ -884,21 +884,25 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
     --bg-canvas:#0b0a08; --surface:#161410; --ink:#f4ebd7; --muted:#b2a587; --line:#2e2a20;
     --wash:#1e1b15; --tint:#29241a; --theme-accent:#d2b673; --glow:rgba(160,130,70,.16);
     --fill:linear-gradient(135deg,#cdb680 0%,#b59755 45%,#9e8140 100%); --fill-solid:#b29454;
-    --hero:radial-gradient(130% 150% at 100% 0%,rgba(210,181,116,.10),transparent 55%),linear-gradient(160deg,#1d1a14 0%,#131110 100%);
+    --gilt:linear-gradient(180deg,#eedcae 0%,#d2b574 48%,#b3934f 100%);
+    --hero:radial-gradient(120% 160% at 100% 0%,rgba(210,181,116,.10),transparent 60%),linear-gradient(165deg,#28241b 0%,#1c1a14 60%,#18160f 100%);
+    --hero-ink:#f4ebd7; --hero-muted:#b2a587; --hero-figure:#d8bd80; --hero-line:#363024; --hero-edge:#3a3326;
     --gain:#7fd9a0; --loss:#ff9a85;
   }
   :root[data-theme="Ultramarine"] {
     --bg-canvas:#060a17; --surface:#0f1631; --ink:#e9eeff; --muted:#9aa6cc; --line:#212c52;
     --wash:#151c38; --tint:#1d2550; --theme-accent:#a3b2e8;
     --fill:linear-gradient(135deg,#4659b0 0%,#3c4ea0 50%,#33438c 100%); --fill-solid:#3d4fa2; --glow:rgba(70,90,180,.20);
-    --hero:radial-gradient(110% 130% at 100% 0%,rgba(140,160,230,.12),transparent 52%),linear-gradient(150deg,#141b48 0%,#1d2866 62%,#222f76 100%);
+    --hero:radial-gradient(120% 160% at 100% 0%,rgba(140,160,230,.12),transparent 60%),linear-gradient(165deg,#1b2449 0%,#131b38 60%,#111833 100%);
+    --hero-ink:#e9eeff; --hero-muted:#9aa6cc; --hero-figure:#a3b2e8; --hero-line:#26315a; --hero-edge:#29345e;
     --gain:#7fd9a0; --loss:#ff9a85;
   }
   :root[data-theme="Ember"] {
     --bg-canvas:#120b08; --surface:#1d1410; --ink:#fbeee4; --muted:#c3a594; --line:#3a2a21;
     --wash:#261a14; --tint:#33221a; --theme-accent:#e7a07c;
     --fill:linear-gradient(135deg,#dc9a78 0%,#cc8762 50%,#b8744f 100%); --fill-solid:#cd8964; --on-fill:#1a0d06; --glow:rgba(200,120,80,.16);
-    --hero:radial-gradient(120% 140% at 0% 100%,rgba(220,140,90,.10),transparent 55%),linear-gradient(150deg,#41190d 0%,#5c2616 58%,#662b19 100%);
+    --hero:radial-gradient(120% 160% at 100% 0%,rgba(220,140,90,.10),transparent 60%),linear-gradient(165deg,#33221a 0%,#241912 60%,#201610 100%);
+    --hero-ink:#fbeee4; --hero-muted:#c3a594; --hero-figure:#e7a07c; --hero-line:#3f2e24; --hero-edge:#433126;
     --gain:#7fd9a0; --loss:#ffa58f;
   }
 }
@@ -930,12 +934,15 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 :is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .due-tag {background:var(--tint);color:var(--ink)}
 :is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
 :is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
-/* The hero card: the theme's signature surface, with its own ink. */
+/* The summary card (month total, accounts total): a light card washed with the theme's tint, with a
+   ribbon of the theme's fill along its top edge. The ribbon is a background layer, so it follows the
+   card's rounded corners. Inside, ink, muted and accent follow the card's own values. */
 :is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly {
-  --ink:var(--hero-ink);--muted:var(--hero-muted);--accent:var(--hero-figure);--line:var(--hero-line);--tint:rgb(255 255 255 / .12);
-  background:var(--hero);color:var(--hero-ink);border:1px solid var(--hero-edge);
-  box-shadow:0 1px 0 rgb(255 255 255 / .08) inset,0 18px 40px -22px var(--glow),0 2px 8px rgb(0 0 0 / .10);
+  --ink:var(--hero-ink);--muted:var(--hero-muted);--accent:var(--hero-figure);--line:var(--hero-line);
+  background:var(--fill) top/100% 4px no-repeat,var(--hero);color:var(--hero-ink);border:1px solid var(--hero-edge);
+  padding-top:8px;box-shadow:0 1px 2px rgb(0 0 0 / .04),0 14px 32px -20px var(--glow);
 }
+:is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly .month-picker > button {color:var(--theme-accent)}
 :is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly :is(button,h2,.range-label,.total-label,small,#worthBreakdown [role=rowheader]) {color:inherit}
 :is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) .monthly :is(.total-label,small,#worthBreakdown [role=rowheader]) {color:var(--hero-muted)}
 :is([data-theme="Gold Leaf"],[data-theme="Ultramarine"],[data-theme="Ember"]) :is(#monthTotals,#accountTotals) strong {color:var(--hero-figure);font-weight:600;letter-spacing:-.02em}
