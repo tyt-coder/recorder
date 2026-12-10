@@ -847,7 +847,9 @@ button,.file-button,summary {transition:transform var(--t-press) var(--ease-pres
 header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #viewCurrency {width:auto;flex:none;min-height:34px;padding:3px 10px;border-radius:var(--r-pill);font-size:16px;font-weight:500}
 
-/* The ≈ button beside the title-bar currency: shows every amount in that currency while pressed. */
+/* The ≈ button sits to the left of the title-bar currency, so the currency keeps its place when ≈
+   appears, with clear space between them. It shows every amount in that currency while pressed. */
+#convertToggle {margin-right:8px}
 #convertToggle {flex:none;display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border-radius:var(--r-pill);font-size:20px;line-height:1;background:var(--wash);color:var(--accent);border:1px solid var(--line)}
 #convertToggle[aria-pressed=true] {background:var(--accent-fill,var(--fill-solid,var(--accent)));color:var(--on-accent,var(--on-fill,#fff));border-color:transparent}
 .convert-note {display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 10px;padding:8px 12px;border-radius:var(--r-control);background:var(--wash);color:var(--muted);font-size:13px;line-height:1.4}
