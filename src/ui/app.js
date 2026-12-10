@@ -6,10 +6,11 @@ import {amount,category,check,currencies,paymentType,paymentColors,themes,decima
 import {added,csv,importCSV,restore} from '../lib/files.js'
 import {ruleFrom} from '../lib/recurring.js'
 import {recurringUI} from './recurring.js'
-import {activityEntries,activityTotals,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
+import {activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
+import {enter,enterPage,largeTitle,sheet} from './motion.js'
 import {renderInsights} from './insights.js'
 import {collapseFrom,expandFrom} from './disclosure.js'
 import {calendarWeeks,change,periodStats,priorAmounts,shadeStep,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
@@ -73,7 +74,24 @@ for(const button of $('#typeFilter').querySelectorAll('button')) on(button,'clic
   renderRecords()
 })
 function addExpense() {resetEntry(); editor.showModal()}
-const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e)})
+const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e),currency:()=>viewCurrency})
+// The currency in the title bar: All ('') shows every currency side by side; one code narrows
+// Ledger, Analytics and Accounts to it. Offered with two or more currencies in use, on every page
+// but Settings, and remembered on this device.
+const viewCurrencyKey='recorder-view-currency'
+let viewCurrency=localStorage.getItem(viewCurrencyKey) ?? ''
+function renderViewCurrency() {
+  const codes=currenciesInUse(state), select=$('#viewCurrency')
+  if(!codes.includes(viewCurrency)) viewCurrency=''
+  select.replaceChildren(new Option('All',''),...codes.map(c=>new Option(c,c))); select.value=viewCurrency
+  select.hidden=codes.length<2 || !$('#settings').hidden
+}
+$('#viewCurrency').addEventListener('change',event=>{
+  tick(); viewCurrency=event.target.value; localStorage.setItem(viewCurrencyKey,viewCurrency)
+  renderRecords(); accountScreen.render()
+  const page=document.querySelector('main > section:not([hidden])')
+  if(page) enterPage(page)
+})
 const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message),tick)
 function accountOptions(preferred=f.account.value) {
   // Archived accounts are hidden, except the one an edited or duplicated expense already uses.
@@ -134,66 +152,8 @@ on($('#addRecord'),'click',()=>{
   if(kind!=='expense' && choice && !choice.disabled) accountScreen.open(kind+'s')
   else editor.showModal()
 })
-// Every way of closing a sheet (×, Escape, drag, saving) slides it down before it closes.
-// Opening it again mid-slide finishes the close at once.
-const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
-function animatedSheet(sheet) {
-  const close=sheet.close.bind(sheet), showModal=sheet.showModal.bind(sheet)
-  let finish=null
-  sheet.close=(...args)=>{
-    if(!sheet.open || finish) return
-    if(reducedMotion.matches) return close(...args)
-    const timeout=setTimeout(()=>finish?.(),600)
-    finish=()=>{
-      clearTimeout(timeout); sheet.removeEventListener('animationend',onEnd); finish=null
-      sheet.classList.remove('closing'); sheet.style.removeProperty('transform'); close(...args)
-    }
-    const onEnd=event=>{if(event.target===sheet) finish?.()}
-    sheet.addEventListener('animationend',onEnd)
-    sheet.classList.remove('settling'); sheet.classList.add('closing')
-  }
-  sheet.showModal=()=>{finish?.(); showModal()}
-  // Switching between Expense, Money in and Transfer swaps sheets in place, with no slide.
-  sheet.switchTo=(next,open)=>{
-    next.classList.add('switching'); close(); open()
-  }
-  sheet.addEventListener('close',()=>sheet.classList.remove('switching'))
-  sheet.addEventListener('cancel',event=>{event.preventDefault(); sheet.close()})
-}
-// Drag a sheet's header down to dismiss it. Used by the expense and money-in/transfer sheets.
-function draggableSheet(sheet) {
-  const head=sheet.querySelector('.editor-head')
-  let drag=null
-  // A drag too short to dismiss eases back up instead of jumping.
-  function resetDrag() {
-    drag=null
-    if(!sheet.style.transform || sheet.classList.contains('closing')) return
-    sheet.classList.add('settling')
-    sheet.style.removeProperty('transform')
-    setTimeout(()=>sheet.classList.remove('settling'),400)
-  }
-  head.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary || event.button!==0 || event.target.closest('button')) return
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY}
-    head.setPointerCapture(event.pointerId)
-  })
-  head.addEventListener('pointermove',event=>{
-    if(event.pointerId!==drag?.id) return
-    sheet.classList.remove('settling')
-    const dy=Math.max(0,event.clientY-drag.y)
-    sheet.style.transform='translateY('+dy+'px)'
-  })
-  head.addEventListener('pointerup',event=>{
-    if(event.pointerId!==drag?.id) return
-    const dy=event.clientY-drag.y
-    const dismiss=dy>=72 && dy>Math.abs(event.clientX-drag.x)
-    // Dismissing slides on from where the finger let go.
-    if(dismiss) {drag=null; sheet.close()}
-    else resetDrag()
-  })
-  head.addEventListener('lostpointercapture',()=>{if(drag) resetDrag()})
-}
-for(const sheet of document.querySelectorAll('.sheet')) {animatedSheet(sheet); draggableSheet(sheet)}
+// Sheets slide up and down and can be dragged down to close (see motion.js).
+for(const dialog of document.querySelectorAll('.sheet')) sheet(dialog)
 on($('#cancelEdit'),'click',()=>editor.close())
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
 // Status messages show in the top open sheet, and return to the page when it closes.
@@ -349,6 +309,7 @@ function render() {
   $('#toggleHidden').classList.toggle('masked',hidden)
   renderChips()
   renderPayments()
+  renderViewCurrency()
   const enabled=state.settings.enabled, current=f.currency.value
   for(const select of [f.currency,$('#defaultCurrency')]) select.replaceChildren(...enabled.map(c=>new Option(c,c)))
   f.currency.value=enabled.includes(current)?current:state.settings.currency
@@ -415,7 +376,7 @@ function renderRecords() {
   $('#nextMonth').disabled=range.end==='9999-12-31'
   $('#analytics').style.minHeight=''
   refreshAnalytics()
-  const pending=state.expenses.filter(e=>e.claim?.received===null)
+  const pending=state.expenses.filter(e=>e.claim?.received===null && inCurrency(e,viewCurrency))
   const pendingOnly=pendingFilter.getAttribute('aria-pressed')==='true'
   pendingFilter.hidden=!pending.length && !pendingOnly
   pendingFilter.textContent='Pending claims ('+pending.length+')'
@@ -427,7 +388,7 @@ function renderRecords() {
   $('#typeFilter').hidden=!state.accounts.length && !state.deposits.length
   if($('#typeFilter').hidden) setKind('all')
   const kind=activeKind(), totalKind=kind==='all'?'expense':kind
-  const entries=activityEntries(state).filter(entry=>kind==='all' || entry.kind===kind)
+  const entries=activityEntries(state).filter(entry=>(kind==='all' || entry.kind===kind) && inCurrency(entry,viewCurrency))
   const inRange=entries.filter(entry=>withinRange(entry.date,range))
   const source=filtering && $('#filterScope').value==='all'?entries:inRange
   const visible=pendingOnly?source.filter(entry=>entry.kind==='expense' && entry.record.claim?.received===null):source
@@ -436,7 +397,9 @@ function renderRecords() {
   // over all months when that scope is chosen, so the card and the list always agree.
   const matches=groups.flatMap(group=>group.entries)
   const shown=activityTotals(filtering?matches:inRange,totalKind)
-  if(!shown.size) shown.set(state.settings.currency,0n)
+  // With one currency in the title bar, the card shows that currency's total only.
+  if(viewCurrency) for(const code of shown.keys()) if(code!==viewCurrency) shown.delete(code)
+  if(!shown.size) shown.set(viewCurrency || state.settings.currency,0n)
   const allMonths=filtering && $('#filterScope').value==='all'
   $('#totalLabel').textContent={expense:'Total spent',deposit:'Total money in',transfer:'Total transferred'}[totalKind]+
     (filtering?' · '+matches.length+(matches.length===1?' match':' matches')+(allMonths?', all months':''):'')
@@ -630,8 +593,9 @@ async function markClaimed(e) {
   notice('Claim received: '+claimed+'.')
 }
 $('#chartGroup').addEventListener('change',renderRecords)
+// Analytics shows one currency: the one in the title bar, or with All, the one Insights last
+// pointed to, else the default currency.
 let chartCurrency=''
-$('#chartCurrency').addEventListener('change',e=>{chartCurrency=e.target.value; renderRecords()})
 const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7','#ba5346','#487a91']
 function categoryColors(categories) {
   return new Map(categories.map((c,i)=>[c.id,chartPalette[i] ?? 'hsl('+Math.round(i*137.508)%360+' 56% '+(i%2?42:56)+'%)']))
@@ -695,15 +659,13 @@ function renderAnalytics(records,totals) {
   glide($('#analyticsView'))
   $('#insights').hidden=analyticsView!=='insights'
   if(analyticsView==='insights') {showInsights(); return}
-  const codes=[...totals.keys()].sort()
+  const codes=[...totals.keys()].sort().filter(c=>!viewCurrency || c===viewCurrency)
   $('#analyticsEmpty').hidden=!!codes.length
   $('#breakdown').hidden=!codes.length
-  $('#currencyFilter').hidden=codes.length<2
-  $('#analyticsEmpty').textContent=state.expenses.some(e=>withinRange(e.date,range))?'No spending after reimbursements in this period.':'No expenses in this period.'
+  const expensed=state.expenses.some(e=>withinRange(e.date,range) && inCurrency(e,viewCurrency)), only=viewCurrency?viewCurrency+' ':''
+  $('#analyticsEmpty').textContent=expensed?'No '+only+'spending after reimbursements in this period.':'No '+only+'expenses in this period.'
   if(!codes.length) return
   const code=codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0]
-  const select=$('#chartCurrency')
-  select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=code
   const mode=$('#chartGroup').value, byPayment=mode==='payment'
   const field=byPayment?'paymentId':'categoryId'
   const names=byPayment?new Map(state.paymentTypes.map(p=>[p.id,p.name])):new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
@@ -790,10 +752,7 @@ function showInsights() {
   const today=localDate(), month=range.kind==='month'?range.start.slice(0,7):today.slice(0,7), from=shiftMonth(month,-6)
   const recent=state.expenses.filter(e=>e.date.slice(0,7)>=from && e.date.slice(0,7)<=month && netExpense(e)>0)
   const found=[...new Set(recent.map(e=>e.currency))].sort(), codes=found.length?found:[state.settings.currency]
-  const code=codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0]
-  const select=$('#chartCurrency')
-  select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=code
-  $('#currencyFilter').hidden=codes.length<2
+  const code=viewCurrency || (codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0])
   renderInsights({expenses:state.expenses,recurring:state.recurring,categories:state.categories,code,month,today,
     hide:state.settings.totalsHidden,tick,rerender:()=>refreshAnalytics(),
     onPick:categoryId=>{
@@ -994,10 +953,13 @@ on(rangeForm,'submit',()=>{
   $('#rangeDialog').close(); renderRecords()
 })
 $('#filterScope').addEventListener('change',renderRecords)
+// A new month eases in from the side it lies on: the label, the totals and the entries or charts.
+const monthParts=['#monthLabel','#monthTotals','#records','#analyticsMonth','#insights','#breakdown','#analyticsEmpty']
 for(const [button,step] of [['#prevMonth',-1],['#nextMonth',1],['#analyticsPrev',-1],['#analyticsNext',1]]) {
   $(button).addEventListener('click',()=>{
     range=calendarMonth(shiftMonth(range.start.slice(0,7),step))
     renderRecords()
+    for(const part of monthParts) enter($(part),step)
   })
 }
 $('#search').addEventListener('input',renderRecords)
@@ -1084,11 +1046,12 @@ async function refreshStorageInfo() {
   $('#storageInfo').textContent=usage+' · Persistent storage '+status
 }
 // Switching tabs slides the highlight along the bar and brings the page in from the side it is on.
-const tabs=[...document.querySelectorAll('.tab')]
+const tabs=[...document.querySelectorAll('.tab')], pageScroll=new Map()
 for(const btn of tabs) on(btn,'click',()=>{
   const current=tabs.find(tab=>tab.hasAttribute('aria-current'))
   if(btn===current) return
   tick()
+  pageScroll.set(current.dataset.page,scrollY)
   $('#pageTitle').textContent=btn.textContent
   $('#toggleHidden').hidden=btn.dataset.page==='settings'
   for(const tab of tabs){
@@ -1096,8 +1059,14 @@ for(const btn of tabs) on(btn,'click',()=>{
     if(active) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current')
     $('#'+tab.dataset.page).hidden=!active
   }
+  renderViewCurrency()
   glide($('.bottom-nav'))
+  // Each page keeps its own scroll position, as tabs do on iPhone.
+  scrollTo(0,pageScroll.get(btn.dataset.page) ?? 0); updateTitle()
+  enterPage($('#'+btn.dataset.page),Math.sign(tabs.indexOf(btn)-tabs.indexOf(current)))
 })
+// The page title shrinks into the bar as the page scrolls.
+const updateTitle=largeTitle(document.querySelector('header'))
 // Safari on iPhone only shows :active (the press dimming) when the page listens for touches.
 document.addEventListener('touchstart',()=>{},{passive:true})
 // Haptics are a device preference, kept outside the ledger. Toggling the switch itself ticks.
@@ -1188,7 +1157,33 @@ try {
     await navigator.storage?.persist?.(); localStorage.setItem('recorder-persistence','1')
   }
 } catch(error){notice(error.message)}
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>notice('Offline setup failed. Reload while online to retry.'))
+if('serviceWorker' in navigator) {
+  // A release installs in the background and takes over; this page keeps running the old code
+  // until it reloads, so say so. The first install (no controller yet) is not an update.
+  const updating=!!navigator.serviceWorker.controller
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!updating) return
+    notice('A new version is ready. Reload to use it.')
+    $('#updateStatus').textContent='A new version is ready. Reload to use it.'; $('#reloadApp').hidden=false
+  })
+  navigator.serviceWorker.register('./sw.js').catch(()=>notice('Offline setup failed. Reload while online to retry.'))
+}
+// Settings › About: reads the newest version from the server's sw.js (its cache name ends in the
+// version number) and, when it is newer than this page's, fetches it so Reload brings it in.
+async function checkForUpdate() {
+  const status=$('#updateStatus'), current=releases[0][0]
+  status.textContent='Checking…'; $('#reloadApp').hidden=true
+  let newest
+  try {newest=Number((await (await fetch('./sw.js',{cache:'no-store'})).text()).match(/cacheName=prefix\+'v(\d+)'/)?.[1])}
+  catch {status.textContent='Couldn’t check: you seem to be offline. The app still works.'; return}
+  if(!newest || newest<=current) {status.textContent='You have the newest version (version '+current+').'; return}
+  status.textContent='Version '+newest+' is available. Getting it…'
+  try {await (await navigator.serviceWorker?.getRegistration())?.update()}
+  catch {status.textContent='Couldn’t get version '+newest+'. Try again when you’re online.'; return}
+  status.textContent='Version '+newest+' is ready. Reload to use it.'; $('#reloadApp').hidden=false
+}
+on($('#checkUpdate'),'click',checkForUpdate)
+on($('#reloadApp'),'click',()=>location.reload())
 window.addEventListener('focus',async()=>{
   if(!state) return
   const latest=await update(data=>data)

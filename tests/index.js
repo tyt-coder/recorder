@@ -770,3 +770,19 @@ test('themes: Paper Ledger is a valid appearance setting and survives a JSON bac
   assert.equal(restore(JSON.stringify(validate(data))).settings.theme,'Paper Ledger')
   assert.throws(()=>validate({...data,settings:{...data.settings,theme:'Paper'}}),/appearance/)
 })
+
+import {currenciesInUse,inCurrency} from '../src/lib/ledger.js'
+test('currencies in use and the title bar currency filter',()=>{
+  const data={...initial(),expenses:[{id:'e1',name:'Lunch',amount:1200,currency:'MYR',categoryId:'food',date:'2026-12-01',time:''},
+      {id:'e2',name:'Taxi',amount:500,currency:'SGD',categoryId:'food',date:'2026-12-02',time:''}],
+    accounts:[{id:'a1',name:'Bank',currency:'MYR'},{id:'a2',name:'Wallet',currency:'JPY'}],
+    deposits:[{id:'d1',accountId:'a2',amount:1000,date:'2026-12-03',source:'Pay'}],
+    transfers:[{id:'t1',from:'a1',to:'a2',amount:1000,received:3300,date:'2026-12-04'}]}
+  assert.deepEqual(currenciesInUse(data),['JPY','MYR','SGD'])
+  assert.deepEqual(currenciesInUse({expenses:[],accounts:[]}),[])
+  const entries=activityEntries(data), ids=code=>entries.filter(e=>inCurrency(e,code)).map(e=>e.record.id).sort()
+  assert.deepEqual(ids(''),['d1','e1','e2','t1'])
+  assert.deepEqual(ids('MYR'),['e1','t1'])
+  assert.deepEqual(ids('JPY'),['d1','t1'])
+  assert.deepEqual(ids('SGD'),['e2'])
+})
