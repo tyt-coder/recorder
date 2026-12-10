@@ -483,7 +483,10 @@ export function accountsScreen(read,save,app) {
       const [y,m]=now.split('-').map(Number), back=new Date(Date.UTC(y,m-span,1)).toISOString().slice(0,7)
       if(back>start) start=back
     }
-    const series=netWorthSeries(data,monthsBetween(start,now)), codes=[...series.keys()].sort()
+    const series=netWorthSeries(data,monthsBetween(start,now)), codes=[...series.keys()].sort().filter(shows)
+    // A currency picked in the title bar decides the chart's currency; with All, its own picker does.
+    card.hidden=!codes.length
+    if(card.hidden) return
     if(!codes.includes(worthCurrency)) worthCurrency=codes.includes(data.settings.currency)?data.settings.currency:codes[0]
     const select=$('#worthCurrency')
     select.hidden=codes.length<2; select.replaceChildren(...codes.map(c=>new Option(c,c))); select.value=worthCurrency
@@ -531,22 +534,26 @@ export function accountsScreen(read,save,app) {
     if(button.getAttribute('aria-pressed')==='true') return
     app.tick(); localStorage.setItem(worthKey,button.dataset.months); renderWorth(read(),hidden())
   })
+  // The currency in the title bar ('' for All) narrows the page to that currency's accounts.
+  const shows=code=>!app.currency() || code===app.currency()
+  const listed=accounts=>accounts.filter(a=>shows(a.currency))
   $('#worthCurrency').addEventListener('change',event=>{worthCurrency=event.target.value; worthMonth=null; renderWorth(read(),hidden())})
   function render() {
     const data=read(), totals=balances(data), byId=new Map(data.accounts.map(a=>[a.id,a]))
     const masked=hidden()
-    const sums=[...accountTotals(data,totals)].sort(([a],[b])=>a.localeCompare(b))
+    const sums=[...accountTotals(data,totals)].sort(([a],[b])=>a.localeCompare(b)).filter(([c])=>shows(c))
+    if(!sums.length && app.currency()) sums.push([app.currency(),0n])
     $('#accountSummary').hidden=!data.accounts.length
     $('#accountTotals').replaceChildren(...sums.map(([currency,total])=>{
       const item=element('div'); item.append(element('small',currency),element('strong',masked?'••••':formatMoney(total,currency)))
       return item
     }))
     // With investment accounts, the headline is net worth, with cash and investments below it.
-    const worth=netWorth(data,totals), split=worth.investments.size>0
+    const worth=netWorth(data,totals), split=[...worth.investments.keys()].some(shows)
     $('#accountTotalLabel').textContent=split?'Net worth':'Total balance'
     $('#worthBreakdown').hidden=!split
     // One row per currency, with cash and investments in aligned columns.
-    const codes=[...new Set([...worth.cash.keys(),...worth.investments.keys()])].sort()
+    const codes=[...new Set([...worth.cash.keys(),...worth.investments.keys()])].sort().filter(shows)
     const cell=(text,role='cell')=>{const el=element('span',text); el.setAttribute('role',role); return el}
     const line=cells=>{const row=element('div'); row.setAttribute('role','row'); row.append(...cells); return row}
     const amount=(map,c)=>map.has(c)?(masked?'••••':formatMoney(map.get(c),c)):'—'
@@ -563,24 +570,25 @@ export function accountsScreen(read,save,app) {
     }
     // Investment accounts sharing a portfolio name are grouped where the first of them appears.
     const groups=new Map(), rows=[]
-    for(const a of activeAccounts(data)) {
+    for(const a of listed(activeAccounts(data))) {
       const name=a.type==='investment' && a.portfolio
       if(!name) {rows.push(row(a)); continue}
       if(!groups.has(name)) {groups.set(name,[]); rows.push(name)}
       groups.get(name).push(a)
     }
     list('#accountList',rows.map(entry=>typeof entry==='string'?portfolioGroup(data,entry,groups.get(entry),row,totals):entry),
-      data.accounts.length?'All accounts are archived.':'Add an account with its current balance to get started.')
+      !data.accounts.length?'Add an account with its current balance to get started.':
+        listed(activeAccounts(data)).length || !activeAccounts(data).length?'All accounts are archived.':'No '+app.currency()+' accounts.')
     $('#valueReminder').hidden=!due.size
     $('#valueReminder').textContent=(due.size===1?'1 investment needs':due.size+' investments need')+' a value update. Open it and tap Update value.'
     const tab=document.querySelector('.tab[data-page=accounts]')
     tab.classList.toggle('has-alert',due.size>0)
     tab.setAttribute('aria-label',due.size?'Accounts, '+due.size+' value '+(due.size===1?'update':'updates')+' due':'Accounts')
-    const archived=data.accounts.filter(a=>a.archived)
+    const archived=listed(data.accounts.filter(a=>a.archived))
     $('#archivedAccounts').hidden=!archived.length
     $('#archivedAccounts summary').textContent='Archived accounts ('+archived.length+')'
     $('#archivedList').replaceChildren(...archived.map(row))
-    list('#goalList',data.goals.map(g=>{
+    list('#goalList',data.goals.filter(g=>shows(byId.get(g.accountId).currency)).map(g=>{
       const a=byId.get(g.accountId),current=totals.get(a.id)
       const button=item(g.name,a.name+' · '+money(current,a.currency)+' of '+balanceText(BigInt(g.target),a.currency),()=>open('goals',g))
       const progress=element('progress');progress.max=g.target;progress.value=Math.max(0,Number(current));progress.setAttribute('aria-label',g.name)

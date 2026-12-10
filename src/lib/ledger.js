@@ -160,3 +160,12 @@ export function activityTotals(entries,kind) {
   for(const entry of entries) if(entry.kind===kind) totals.set(entry.currency,(totals.get(entry.currency) ?? 0n)+BigInt(entry.amount))
   return totals
 }
+
+// The currencies the ledger uses: those of expenses and accounts (money in and transfers take
+// their accounts' currencies), sorted. The title bar offers them when there are two or more.
+export function currenciesInUse(data) {
+  return [...new Set([...data.expenses.map(e=>e.currency),...data.accounts.map(a=>a.currency)])].sort()
+}
+// Whether an entry belongs to a currency; '' means every currency. A transfer between two
+// currencies belongs to both.
+export const inCurrency=(entry,code)=>!code || entry.currency===code || entry.receivedCurrency===code

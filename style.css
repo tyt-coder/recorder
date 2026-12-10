@@ -835,3 +835,6 @@ button,.file-button,summary {transition:transform var(--t-press) var(--ease-pres
 [data-theme="Paper Ledger"] .value-reminder {background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px double var(--red-ink)}
 [data-theme="Paper Ledger"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
 [data-theme="Paper Ledger"] .insight-more {color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+/* The currency in the title bar, between the title and the eye; the title takes the free space. */
+header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#viewCurrency {width:auto;flex:none;min-height:34px;padding:3px 10px;border-radius:var(--r-pill);font-size:16px;font-weight:500}

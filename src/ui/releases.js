@@ -1,6 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
-  [93,"2026-12-10","Smoother motion, following Recorder Lab: pages and months slide in from the side they come from, sheets can be dragged down from anywhere and follow a flick, buttons give a little when pressed, and the page title shrinks into the bar as you scroll"],
+  [93,"2026-12-10","Smoother motion, following Recorder Lab: pages and months slide in from the side they come from, sheets can be dragged down from anywhere and follow a flick, buttons give a little when pressed, and the page title shrinks into the bar as you scroll. A currency picker in the title bar shows all currencies or just one on Ledger, Analytics and Accounts. Settings › About can check for updates"],
   [92,"2026-12-09","The first card on Ledger, and on Accounts before any account is added, now starts the same distance below the title bar as on every other page"],
   [91,"2026-12-09","Name suggestions and Use last in Add expense are now outlined buttons with an icon, so it is clear they can be tapped"],
   [90,"2026-12-09","New Paper Ledger theme, an account book look in light and dark; the eye that hides amounts now sits in the top bar, in the same place on every page"],
