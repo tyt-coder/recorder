@@ -992,3 +992,10 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #accountSummary #worthHistory {margin:0;padding:12px 2px 14px;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
 #accountSummary #worthHistory .worth-head h2 {font-size:15px}
 #accountSummary .total-label {white-space:nowrap;flex:none}
+
+/* Fuji by day: the sky deepens towards the top, so the white status-bar icons (iOS draws them white
+   when the app shows behind them) stay readable; the bar's band keeps that blue when the title bar
+   turns solid on scroll. */
+:root[data-theme="Fuji"]:not([data-dark]) {--zenith:#4f7fb5}
+[data-theme="Fuji"]:not([data-dark]) body {background:var(--scene) no-repeat center top env(safe-area-inset-top,0px)/var(--sw) auto,linear-gradient(var(--zenith),var(--sky1) calc(env(safe-area-inset-top,0px) + 70px),var(--sky2) calc(var(--sw)*.8 + env(safe-area-inset-top,0px)),var(--sky2))}
+[data-theme="Fuji"]:not([data-dark]) header {background-image:linear-gradient(var(--zenith),var(--zenith));background-size:100% env(safe-area-inset-top,0px);background-repeat:no-repeat}
