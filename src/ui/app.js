@@ -332,6 +332,9 @@ function syncThemeColor() {
   const root=document.documentElement
   const canvas=getComputedStyle(root).getPropertyValue('--bg-canvas').trim()
   document.querySelector('meta[name=theme-color]').content=canvas || ({'Ivory & Cobalt':'#faf7f0','Graphite & Mint':'#171b1d','Sage & Linen':'#f4f0e6'})[root.dataset.theme] || '#ffffff'
+  // Kept on this device so index.html can apply the theme before the first frame: iOS picks the
+  // status bar colour as the app opens, before the ledger has loaded.
+  try {localStorage.setItem('recorder-theme',root.dataset.theme)} catch {}
 }
 // Light or dark (Settings › Appearance). Changing it re-reads every colour that depends on it.
 applyAppearance()
@@ -1261,6 +1264,9 @@ on($('#clear'),'click',async()=>{
 try {
   state=await update(data=>data)
   render(); resetEntry()
+  // iOS samples the status bar colour again when the page scrolls; a one-pixel nudge after the
+  // first frame makes it pick up the theme even if it opened on an older colour.
+  requestAnimationFrame(()=>{if(scrollY===0) {scrollTo(0,1); requestAnimationFrame(()=>scrollTo(0,0))}})
   if(!localStorage.getItem('recorder-persistence')){
     await navigator.storage?.persist?.(); localStorage.setItem('recorder-persistence','1')
   }
