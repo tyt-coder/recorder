@@ -1,0 +1,55 @@
+/* Fuji theme for Recorder. Loaded only while this theme is in use (see index.html). */
+:root[data-dark][data-theme="Fuji"] {color-scheme:dark}
+/* Fuji: Mount Fuji over Lake Kawaguchiko in spring, drawn as two small SVGs (scenes/), day in light
+   mode and night in dark. The scene sits at the top of the page below the status bar, with the title
+   on its sky; the page starts below the lake, so cards scroll up over it. The title bar turns solid as
+   the page scrolls. Nothing is read over the drawing: cards are solid and page labels are pills. */
+:root[data-theme="Fuji"] {
+  color-scheme:light; --sw:min(100vw,640px);
+  --sky1:#b7d0ea; --sky2:#eef2f6; --bg-canvas:var(--sky1); --page:var(--sky2); --surface:#ffffff;
+  --ink:#1b2633; --muted:#434f5c; --line:#dbe2ea; --theme-accent:#2b6a8a; --accent-fill:#2b6a8a; --on-accent:#ffffff;
+  --tint:#dcebf3; --wash:#eef3f7; --warn:#8a4a00; --warn-bg:#fdebcc; --gain:#17663a; --loss:#a3311f;
+  --danger:var(--loss); --danger-tint:color-mix(in srgb,var(--loss) 12%,transparent); --scene:url(../scenes/fuji-day.svg);
+  --r-card:18px; accent-color:#2b6a8a;
+}
+:root[data-dark][data-theme="Fuji"] {
+  --sky1:#0b1430; --sky2:#16213f; --surface:#18223f; --ink:#e8eefc; --muted:#a8b4d0; --line:#2c3a62;
+  --theme-accent:#8cc8e6; --accent-fill:#8cc8e6; --on-accent:#06233a; --tint:#1b3550; --wash:#1d2848;
+  --warn:#ffc65c; --warn-bg:#3b2e12; --gain:#7fd9a0; --loss:#ff9a85; --scene:url(../scenes/fuji-night.svg);
+}
+[data-theme="Fuji"] body {background:var(--scene) no-repeat center top env(safe-area-inset-top,0px)/var(--sw) auto,linear-gradient(var(--sky1),var(--sky2) calc(var(--sw)*.8 + env(safe-area-inset-top,0px)),var(--sky2))}
+[data-theme="Fuji"] header {background:color-mix(in srgb,var(--sky1) calc(var(--shrink,0)*100%),transparent);color:var(--ink);border-bottom:0}
+[data-theme="Fuji"] main {padding-top:max(8px,calc(var(--sw)*.625 - 48px))}
+[data-theme="Fuji"] :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article,.monthly,.convert-note,#viewCurrency,#typeFilter button,#pendingFilter,.pill-button) {background-color:var(--surface);color:var(--ink)}
+[data-theme="Fuji"] :is(input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,#typeFilter button,#pendingFilter) {border-color:var(--line)}
+[data-theme="Fuji"] :is(.monthly,.analytics-card,.settings-group,.day-records,.worth-card,.due-card,.account-row,.edit-list,.portfolio,#reminder,.value-reminder) {border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:18px;box-shadow:0 10px 26px -16px rgb(0 0 0 / .35)}
+[data-theme="Fuji"] .bottom-nav {background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+[data-theme="Fuji"] :is(.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.sheet-close) {background:var(--wash)}
+[data-theme="Fuji"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true],.primary,#addRecord) {background:var(--accent-fill);color:var(--on-accent);border-color:var(--accent-fill)}
+[data-theme="Fuji"] #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-accent)}
+[data-theme="Fuji"] #addRecord {box-shadow:0 8px 22px -8px rgb(0 0 0 / .45)}
+/* Date headers and section headings sit plainly on the page, as in OG-Teal: content starts below the scene. */
+[data-theme="Fuji"] :is(.day-group summary::before,.record-meta) {color:var(--muted)}
+[data-theme="Fuji"] :is(h2,h3) {color:var(--ink)}
+[data-theme="Fuji"] :is(#monthTotals,#accountTotals) strong,
+[data-theme="Fuji"] #chartTotal {color:var(--theme-accent)}
+[data-theme="Fuji"] .record-face b {color:var(--ink);font-variant-numeric:tabular-nums}
+[data-theme="Fuji"] .record-face.money-in b {color:var(--gain)}
+[data-theme="Fuji"] :is(#reminder,.value-reminder) {background:var(--warn-bg);color:var(--warn)}
+[data-theme="Fuji"] .due-tag {background:var(--warn-bg);color:var(--warn)}
+[data-theme="Fuji"] :is(.claim-note,.record-face .claim-note) {color:var(--warn)}
+[data-theme="Fuji"] .claim-note.reimbursed {color:var(--gain)}
+[data-theme="Fuji"] :is(.gain-pill.up,.change-chip.down) {background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
+[data-theme="Fuji"] :is(.gain-pill.down,.change-chip.up) {background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}
+[data-theme="Fuji"] :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
+[data-theme="Fuji"] :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
+[data-theme="Fuji"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
+[data-theme="Fuji"] #editor #suggestions .reuse {background:var(--tint);border-color:var(--theme-accent);color:var(--theme-accent)}
+/* The type chips draw no background of their own (their highlight slides), so in Fuji the row sits on a solid pill. */
+[data-theme="Fuji"] #typeFilter {background:var(--surface);border-radius:999px;padding:3px;box-shadow:0 4px 14px -8px rgb(0 0 0 / .3)}
+[data-theme="Fuji"] #typeFilter {gap:2px;padding:2px}
+[data-theme="Fuji"] #typeFilter button {padding:5px 11px;font-size:13px;border-color:transparent}
+/* iOS tints the status bar from the colour at the top of the page. Fuji's sky there is an image and a
+   gradient, so give the page a solid sky colour underneath for it to pick up. */
+html[data-theme="Fuji"],
+[data-theme="Fuji"] body {background-color:var(--sky1)}

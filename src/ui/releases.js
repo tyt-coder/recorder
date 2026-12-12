@@ -1,6 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
-  [104,"2026-12-12","Opens a little faster: Analytics is drawn when you first open its tab instead of at start-up, the Add expense form is prepared just after the first screen, and the offline cache answers faster"],
+  [104,"2026-12-12","Opens faster: only the styles of the theme you use are loaded, Analytics is drawn when you first open its tab, the Add expense form is prepared just after the first screen, and the offline cache answers faster"],
   [103,"2026-12-11","Your theme now appears the moment the app opens, so in Fuji the strip behind the clock and battery is sky blue straight away instead of white until you scroll"],
   [102,"2026-12-10","The currency in the title bar keeps its place when you pick one: the ≈ button now appears to its left, with more space between them. In Fuji and Comic pop the Ledger date headers and the Accounts and Savings goals headings sit plainly on the page, as in OG-Teal, instead of on a card. In Fuji the strip behind the clock and battery is sky blue from the start, not white"],
   [101,"2026-12-10","Net worth over time now folds inside the net worth card: tap the chart icon beside Net worth to open or close it. It follows the currency in the title bar, like the Analytics chart, instead of having its own currency picker"],

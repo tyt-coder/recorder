@@ -348,12 +348,37 @@ function renderAppearance() {
 function appearanceChanged() {syncThemeColor(); renderAppearance(); if(state) {renderRecords(); glide($('.bottom-nav')); glide($('#typeFilter'))}}
 for(const button of $('#appearanceMode').children) if(button.dataset.mode) on(button,'click',()=>{tick(); setAppearance(button.dataset.mode,appearanceChanged)})
 followSystem(appearanceChanged)
-function render() {
-  document.documentElement.dataset.theme=state.settings.theme
+// Each theme beyond OG-Teal and OG-Blue has its own stylesheet in themes/, loaded only while it is in
+// use (index.html adds it before the first frame). Switching loads the new sheet first, then changes
+// the look and drops the old sheet, so nothing shows half-styled. Keep this list in step with index.html.
+const themeSheets=new Set(['Ivory & Cobalt','Graphite & Mint','Native iOS Financial','Sage & Linen','Paper Ledger','Comic pop','Fuji'])
+const themeSheet=name=>themeSheets.has(name)?'./themes/'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.css':null
+let themeWanted=null
+function useTheme(name,applied) {
+  const root=document.documentElement, href=themeSheet(name), current=document.querySelector('link[data-theme-style]')
+  themeWanted=name
+  if(root.dataset.theme===name && (current?.getAttribute('href') ?? null)===href) return applied()
+  let next=null
+  const apply=()=>{
+    if(themeWanted!==name) {next?.remove(); return}
+    for(const link of document.querySelectorAll('link[data-theme-style]')) if(link!==next) link.remove()
+    root.dataset.theme=name; applied()
+  }
+  if(!href) return apply()
+  next=Object.assign(document.createElement('link'),{rel:'stylesheet',href})
+  next.setAttribute('data-theme-style','')
+  next.addEventListener('load',apply); next.addEventListener('error',apply)
+  document.head.append(next)
+}
+function themeApplied() {
   syncThemeColor()
   // Themes with a light and a dark version take their accent from CSS, which switches with the iPhone's appearance.
   const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Comic pop':'var(--theme-accent)','Fuji':'var(--theme-accent)'}
   document.documentElement.style.setProperty('--accent',cssAccent[state.settings.theme] ?? themes[state.settings.theme])
+  glide($('.bottom-nav')); glide($('#typeFilter')); renderAppearance()
+}
+function render() {
+  useTheme(state.settings.theme,themeApplied)
   for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.dataset.themeKey===state.settings.theme))
   renderAppearance()
   const hidden=state.settings.totalsHidden

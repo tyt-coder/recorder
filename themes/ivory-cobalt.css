@@ -1,0 +1,15 @@
+/* Ivory & Cobalt theme for Recorder. Loaded only while this theme is in use (see index.html). */
+/* Ivory surfaces carry the layout. Cobalt and gold mark actions and totals. */
+:root[data-theme="Ivory & Cobalt"] {
+  --page:#faf7f0; --ink:#272923; --muted:#5c5a52;
+  --wash:#f5f1e8; --tint:#eee8db; --line:#dbd6c9;
+  --gold:#f6c324;
+}
+[data-theme="Ivory & Cobalt"] :is(header,.bottom-nav,.sheet,#rangeDialog,.monthly,.analytics-card,.settings-group,.account-row) {
+  background:var(--page);
+}
+[data-theme="Ivory & Cobalt"] :is(header,.mark,#versionHistory summary,.claim-note) {color:var(--ink)}
+[data-theme="Ivory & Cobalt"] .bottom-nav .tab[aria-current] {background:var(--accent);color:white}
+[data-theme="Ivory & Cobalt"] #addRecord {background:var(--gold);color:var(--ink)}
+[data-theme="Ivory & Cobalt"] #chartTotal {color:var(--accent)}
+[data-theme="Ivory & Cobalt"] #reminder {background:var(--wash)}

@@ -35,6 +35,9 @@ Out of scope for now: budgets, automatic (background) rate updates, sync, bank l
 
 ## Layout
 - `index.html`, `manifest.webmanifest`, `sw.js`
+- `style.css`       shared styles (OG-Teal and OG-Blue need nothing more)
+- `themes/`         one stylesheet per other theme, loaded only while in use (list in index.html and `themeSheets` in app.js)
+- `scenes/`         illustrations used by scenery themes
 - `src/db.js`        storage wrapper, schema version and migrations
 - `src/lib/`         pure logic only (totals, budgets, CSV/JSON export and import), no DOM access
 - `src/ui/`          screens and components

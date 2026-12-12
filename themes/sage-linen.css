@@ -1,0 +1,13 @@
+/* Sage & Linen theme for Recorder. Loaded only while this theme is in use (see index.html). */
+/* Linen surfaces with a deep sage accent: calm, paper-like, easy on the eyes for daily logging. */
+:root[data-theme="Sage & Linen"] {
+  --page:#f4f0e6; --surface:#fbf9f4; --ink:#26302a; --muted:#5d665f;
+  --wash:#eee9dd; --tint:#e2e9df; --line:#dcd6c8; --clay:#9c5230;
+}
+[data-theme="Sage & Linen"] :is(header,.bottom-nav,.sheet,#rangeDialog,.monthly,.analytics-card,.settings-group,.account-row,.day-records,.record-face,#themes button,#suggestions button,#categoryChips span) {background:var(--surface)}
+[data-theme="Sage & Linen"] header {color:var(--accent)}
+[data-theme="Sage & Linen"] .bottom-nav .tab[aria-current] {background:var(--tint);color:var(--accent);font-weight:600}
+[data-theme="Sage & Linen"] #categoryChips input:checked+span {background:var(--tint)}
+[data-theme="Sage & Linen"] .claim-note {color:var(--clay)}
+[data-theme="Sage & Linen"] #themes button[aria-pressed="true"] {background:var(--tint)}
+[data-theme="Sage & Linen"] #reminder {background:#f3e3cf}
