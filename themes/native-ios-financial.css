@@ -1,0 +1,54 @@
+/* Native iOS Financial theme for Recorder. Loaded only while this theme is in use (see index.html). */
+/* The blues are Apple's more readable variants of the system blue, so blue text, white text on
+   blue fills and blue text on blue tints all reach 4.5:1: a deeper blue in light mode, and in dark
+   mode a lighter blue for text with a deeper one for fills. */
+:root[data-theme="Native iOS Financial"] {
+  color-scheme:light;
+  --bg-canvas:#F2F2F7; --bg-card:#FFFFFF; --bg-elevated:#E5E5EA;
+  --border-subtle:rgba(60,60,67,.12);
+  --accent-primary:#0060C0; --accent-tint:rgba(0,96,192,.12); --accent-fill:var(--accent-primary);
+  --text-primary:#1C1C1E; --text-secondary:#636366; --text-muted:#8E8E93;
+  --semantic-expense:#FF3B30; --semantic-income:#34C759; --semantic-warning:#FF9500;
+  --page:var(--bg-canvas); --ink:var(--text-primary); --muted:var(--text-secondary);
+  --wash:var(--bg-elevated); --line:var(--border-subtle); --tint:var(--accent-tint);
+  accent-color:var(--accent-primary);
+}
+/* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
+:root[data-dark][data-theme="Native iOS Financial"] {
+    --bg-canvas:#000000; --bg-card:#1C1C1E; --bg-elevated:#2C2C2E;
+    --border-subtle:rgba(84,84,88,.35);
+    --accent-primary:#409CFF; --accent-tint:rgba(64,156,255,.18); --accent-fill:#0071E3;
+    --text-primary:#FFFFFF; --text-secondary:#AEAEB2;
+    --semantic-expense:#FF453A; --semantic-income:#30D158; --semantic-warning:#FF9F0A;
+  }
+[data-theme="Native iOS Financial"] header {background:var(--bg-canvas);color:var(--text-primary)}
+[data-theme="Native iOS Financial"] :is(.bottom-nav,.monthly,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button) {
+  background:var(--bg-card);
+}
+[data-theme="Native iOS Financial"] .day-records {border:1px solid var(--border-subtle)}
+[data-theme="Native iOS Financial"] .day-records .record-item + .record-item::before {background:var(--border-subtle)}
+[data-theme="Native iOS Financial"] .day-group summary::before {color:var(--text-muted)}
+[data-theme="Native iOS Financial"] .record-face b {color:var(--text-primary);font-variant-numeric:tabular-nums}
+[data-theme="Native iOS Financial"] :is(.primary,#addRecord,.tab[aria-current],#pendingFilter[aria-pressed=true],#typeFilter button[aria-pressed=true],.kind-switch button[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true]) {
+  background:var(--accent-fill);color:#fff;
+}
+[data-theme="Native iOS Financial"] #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px white}
+[data-theme="Native iOS Financial"] .record-face .claim-note {color:var(--text-secondary)}
+[data-theme="Native iOS Financial"] .reimbursed::before {content:"";display:inline-block;width:.55em;height:.55em;margin-right:.4em;border-radius:50%;background:var(--semantic-income)}
+[data-theme="Native iOS Financial"] #reminder {background:var(--bg-card);border-inline-start:3px solid var(--semantic-warning)}
+/* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
+[data-dark][data-theme="Native iOS Financial"] .gain-pill.up {background:#163d25;color:#5ee08a}
+[data-dark][data-theme="Native iOS Financial"] .gain-pill.down {background:#4a1f1c;color:#ff8a80}
+[data-dark][data-theme="Native iOS Financial"] .due-tag {background:#4a3a12;color:#ffcf66}
+/* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
+[data-dark][data-theme="Native iOS Financial"] {--danger:#ff6961;--danger-tint:rgba(255,69,58,.18)}
+/* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
+[data-dark][data-theme="Native iOS Financial"] .change-chip.up {background:#4a1f1c;color:#ff8a80}
+[data-dark][data-theme="Native iOS Financial"] .change-chip.down {background:#163d25;color:#5ee08a}
+/* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
+[data-dark][data-theme="Native iOS Financial"] .performance .gain {color:var(--semantic-income)}
+/* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
+[data-dark][data-theme="Native iOS Financial"] .worth-change.gain {color:var(--semantic-income)}
+[data-theme="Native iOS Financial"] .cal {--cal-fill:var(--accent-fill)}
+[data-theme="Native iOS Financial"] .insight-more {color:var(--accent-primary)}
+:root[data-dark][data-theme="Native iOS Financial"] {color-scheme:dark}

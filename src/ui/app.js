@@ -348,12 +348,37 @@ function renderAppearance() {
 function appearanceChanged() {syncThemeColor(); renderAppearance(); if(state) {renderRecords(); glide($('.bottom-nav')); glide($('#typeFilter'))}}
 for(const button of $('#appearanceMode').children) if(button.dataset.mode) on(button,'click',()=>{tick(); setAppearance(button.dataset.mode,appearanceChanged)})
 followSystem(appearanceChanged)
-function render() {
-  document.documentElement.dataset.theme=state.settings.theme
+// Each theme beyond OG-Teal and OG-Blue has its own stylesheet in themes/, loaded only while it is in
+// use (index.html adds it before the first frame). Switching loads the new sheet first, then changes
+// the look and drops the old sheet, so nothing shows half-styled. Keep this list in step with index.html.
+const themeSheets=new Set(['Ivory & Cobalt','Graphite & Mint','Native iOS Financial','Sage & Linen','Paper Ledger','Comic pop','Fuji'])
+const themeSheet=name=>themeSheets.has(name)?'./themes/'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.css':null
+let themeWanted=null
+function useTheme(name,applied) {
+  const root=document.documentElement, href=themeSheet(name), current=document.querySelector('link[data-theme-style]')
+  themeWanted=name
+  if(root.dataset.theme===name && (current?.getAttribute('href') ?? null)===href) return applied()
+  let next=null
+  const apply=()=>{
+    if(themeWanted!==name) {next?.remove(); return}
+    for(const link of document.querySelectorAll('link[data-theme-style]')) if(link!==next) link.remove()
+    root.dataset.theme=name; applied()
+  }
+  if(!href) return apply()
+  next=Object.assign(document.createElement('link'),{rel:'stylesheet',href})
+  next.setAttribute('data-theme-style','')
+  next.addEventListener('load',apply); next.addEventListener('error',apply)
+  document.head.append(next)
+}
+function themeApplied() {
   syncThemeColor()
   // Themes with a light and a dark version take their accent from CSS, which switches with the iPhone's appearance.
   const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Comic pop':'var(--theme-accent)','Fuji':'var(--theme-accent)'}
   document.documentElement.style.setProperty('--accent',cssAccent[state.settings.theme] ?? themes[state.settings.theme])
+  glide($('.bottom-nav')); glide($('#typeFilter')); renderAppearance()
+}
+function render() {
+  useTheme(state.settings.theme,themeApplied)
   for(const button of $('#themes').children) button.setAttribute('aria-pressed',String(button.dataset.themeKey===state.settings.theme))
   renderAppearance()
   const hidden=state.settings.totalsHidden
@@ -684,7 +709,12 @@ let pick={hasGroup:false,group:null,span:null,context:''}, donutSlices=[]
 // whatever changes above or below it. Safari does not do this by itself. While it redraws, the page
 // keeps its height; then it is made just tall enough to reach the bottom of the screen at the new
 // scroll position, so a shorter list cannot pull the page up under the finger.
+// Analytics is drawn only while its page is showing; otherwise it is marked stale and drawn when
+// the tab opens, so opening the app does not draw charts nobody sees yet.
+let analyticsStale=false
 function refreshAnalytics(anchor) {
+  if($('#analytics').hidden) {analyticsStale=true; return}
+  analyticsStale=false
   const page=$('#analytics'), before=anchor?.()?.getBoundingClientRect().top
   if(before!==undefined) page.style.minHeight=Math.max(page.offsetHeight,parseFloat(page.style.minHeight) || 0)+'px'
   // The list is redrawn, so the row that was open closes, and a newly picked one opens, with the
@@ -1132,6 +1162,7 @@ for(const btn of tabs) on(btn,'click',()=>{
   glide($('.bottom-nav'))
   // Each page keeps its own scroll position, as tabs do on iPhone.
   scrollTo(0,pageScroll.get(btn.dataset.page) ?? 0); updateTitle()
+  if(btn.dataset.page==='analytics' && analyticsStale) refreshAnalytics()
   enterPage($('#'+btn.dataset.page),Math.sign(tabs.indexOf(btn)-tabs.indexOf(current)))
 })
 // The page title shrinks into the bar as the page scrolls.
@@ -1263,7 +1294,9 @@ on($('#clear'),'click',async()=>{
 })
 try {
   state=await update(data=>data)
-  render(); resetEntry()
+  // The Add expense form is closed on opening (and + prepares it anyway), so it is set up just after
+  // the first frame instead of before it.
+  render(); requestAnimationFrame(()=>setTimeout(resetEntry))
   // iOS samples the status bar colour again when the page scrolls; a one-pixel nudge after the
   // first frame makes it pick up the theme even if it opened on an older colour.
   requestAnimationFrame(()=>{if(scrollY===0) {scrollTo(0,1); requestAnimationFrame(()=>scrollTo(0,0))}})

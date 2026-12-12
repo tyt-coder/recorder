@@ -1,0 +1,72 @@
+/* Comic pop theme for Recorder. Loaded only while this theme is in use (see index.html). */
+:root[data-dark][data-theme="Comic pop"] {color-scheme:dark}
+/* Comic pop: comic-book blue on warm cream with a sunny yellow + button. A cartoon style with one
+   stroke and shadow system: cards and actions have a 2px ink outline and a 3px sticker shadow
+   (raised, tappable); inputs and quiet chips a 1.5px outline and no shadow. The title sits on a
+   highlighter swipe, the summary card is shaded like a comic panel, reminders are caption boxes,
+   and faint halftone dots with a few lightning bolts sit behind the page. Nothing is read over the
+   pattern: labels on the page are stickers on a solid card. Rounded type is the iPhone's own. */
+:root[data-theme="Comic pop"] {
+  color-scheme:light;
+  --bg-canvas:#fff4d4; --page:var(--bg-canvas); --surface:#ffffff; --ink:#1b1a2e; --muted:#4d4760; --line:#1b1a2e;
+  --theme-accent:#2450d6; --accent-fill:#2450d6; --on-accent:#ffffff; --tint:#dde5ff; --wash:#f6f1e4;
+  --warn:#8a4600; --warn-bg:#ffe6ad; --pop:#ffd23f; --on-pop:#1b1a2e; --shade:#1b1a2e;
+  --gain:#17663a; --loss:#a3311f; --danger:var(--loss); --danger-tint:color-mix(in srgb,var(--loss) 12%,transparent);
+  --stroke:2px solid var(--line); --thin:1.5px solid var(--line); --drop:3px 3px 0 var(--shade);
+  --bolts:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'150'%20height%3D'150'%3E%3Cpath%20d%3D'M105.9%2C14.5L96.0%2C25.4L100.9%2C26.6L95.3%2C36.6L109.8%2C23.7L105.0%2C22.5L110.8%2C15.7Z'%20fill%3D'%23ffd23f'%20fill-opacity%3D'.55'%20stroke%3D'%231b1a2e'%20stroke-opacity%3D'.18'%20stroke-width%3D'1'%20stroke-linejoin%3D'round'%2F%3E%3Cpath%20d%3D'M35.3%2C89.7L32.5%2C99.2L35.8%2C98.5L35.4%2C106.1L40.3%2C94.1L37.1%2C94.8L38.6%2C89.0Z'%20fill%3D'%23ffd23f'%20fill-opacity%3D'.45'%2F%3E%3C%2Fsvg%3E");
+  --r-card:20px; --r-control:14px; accent-color:#2450d6;
+}
+:root[data-dark][data-theme="Comic pop"] {
+  --bg-canvas:#1c1a2c; --surface:#29263d; --ink:#fff4e3; --muted:#cfc7e2; --line:#a9a1c6;
+  --theme-accent:#94b1ff; --accent-fill:#94b1ff; --on-accent:#0e1538; --tint:#2d3566; --wash:#232036;
+  --warn:#ffc65c; --warn-bg:#3e2f12; --shade:#000000; --gain:#7fd9a0; --loss:#ff9a85;
+  --bolts:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'150'%20height%3D'150'%3E%3Cpath%20d%3D'M105.9%2C14.5L96.0%2C25.4L100.9%2C26.6L95.3%2C36.6L109.8%2C23.7L105.0%2C22.5L110.8%2C15.7Z'%20fill%3D'%23ffd23f'%20fill-opacity%3D'.55'%20stroke%3D'%23000000'%20stroke-opacity%3D'.18'%20stroke-width%3D'1'%20stroke-linejoin%3D'round'%2F%3E%3Cpath%20d%3D'M35.3%2C89.7L32.5%2C99.2L35.8%2C98.5L35.4%2C106.1L40.3%2C94.1L37.1%2C94.8L38.6%2C89.0Z'%20fill%3D'%23ffd23f'%20fill-opacity%3D'.45'%2F%3E%3C%2Fsvg%3E");
+}
+[data-theme="Comic pop"] body {font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;background-color:var(--page);
+  background-image:var(--bolts),radial-gradient(color-mix(in srgb,var(--theme-accent) 13%,transparent) 1.4px,transparent 1.7px);background-size:150px 150px,15px 15px}
+[data-theme="Comic pop"] header {background:var(--page);color:var(--ink);border-bottom:var(--stroke)}
+[data-theme="Comic pop"] header h1 {font-weight:900;letter-spacing:-.01em;display:inline;padding:0 6px;margin-left:-6px;
+  background:linear-gradient(transparent 56%,color-mix(in srgb,var(--pop) 85%,transparent) 56% 90%,transparent 90%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+[data-theme="Comic pop"] :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article,.monthly,.stat-tile,.insight,.convert-note,#viewCurrency) {background-color:var(--surface);color:var(--ink)}
+/* Raised: cards and actions. */
+[data-theme="Comic pop"] :is(.monthly,.day-records,.analytics-card,.settings-group,.worth-card,.due-card,.edit-list,.account-row,.portfolio) {border:var(--stroke);border-radius:20px;box-shadow:var(--drop)}
+/* Quiet: inputs, chips, tiles. */
+[data-theme="Comic pop"] :is(input,select,textarea,.money-input,#categoryChips span,#suggestions button,#typeFilter button,#pendingFilter,.pill-button,.kind-switch,.stat-tile,.insight,.cal,#themes button,.sheet-close,.convert-note,#viewCurrency,#convertToggle) {border:var(--thin);box-shadow:none}
+[data-theme="Comic pop"] .money-input :is(input,select) {border:0;box-shadow:none}
+[data-theme="Comic pop"] :is(#typeFilter button,#pendingFilter,#categoryChips span,#suggestions button,.pill-button,.tab,.kind-switch button) {font-weight:800}
+[data-theme="Comic pop"] .kind-switch {background:var(--wash)}
+/* Chosen: the blue fill with an outline and a small sticker shadow. */
+[data-theme="Comic pop"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true]) {background:var(--accent-fill);color:var(--on-accent);border:var(--stroke);box-shadow:2px 2px 0 var(--shade)}
+[data-theme="Comic pop"] #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-accent)}
+[data-theme="Comic pop"] .primary {background:var(--accent-fill);color:var(--on-accent);border:2.5px solid var(--line);border-radius:16px;box-shadow:var(--drop);font-weight:900}
+[data-theme="Comic pop"] #addRecord {background:var(--pop);color:var(--on-pop);border:2.5px solid var(--line);box-shadow:var(--drop);font-weight:900}
+[data-theme="Comic pop"] .bottom-nav {border-top:var(--stroke);box-shadow:none}
+[data-theme="Comic pop"] .sheet {border:3px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;box-shadow:0 -4px 0 var(--shade)}
+[data-theme="Comic pop"] :is(.editor-head::before,.day-records .record-item+.record-item::before) {background:var(--line)}
+[data-theme="Comic pop"] .day-records .record-item+.record-item::before {opacity:.25}
+/* Date headers and section headings sit plainly on the page, as in OG-Teal (the pattern is faint). */
+[data-theme="Comic pop"] .day-group>summary::before {color:var(--muted)}
+[data-theme="Comic pop"] :is(.account-heading h2,#accounts>h2,.analytics-card h3) {font-weight:900}
+[data-theme="Comic pop"] :is(h2,h3,.editor-head h2) {color:var(--ink);font-weight:900}
+/* The summary card is a comic panel, shaded with Ben-Day dots from its top-right corner. */
+[data-theme="Comic pop"] .monthly {position:relative;background-image:linear-gradient(225deg,transparent 0%,var(--surface) 42%),radial-gradient(color-mix(in srgb,var(--theme-accent) 22%,transparent) 1.4px,transparent 1.7px);background-size:100% 100%,8px 8px}
+[data-theme="Comic pop"] :is(#monthTotals,#accountTotals) strong {color:var(--theme-accent);font-weight:900;letter-spacing:-.02em}
+[data-theme="Comic pop"] #chartTotal {color:var(--theme-accent);font-weight:900}
+/* Reminders are caption boxes. */
+[data-theme="Comic pop"] :is(#reminder,.value-reminder) {background:var(--warn-bg);color:var(--warn);border:var(--stroke);border-radius:6px;box-shadow:var(--drop);font-weight:700}
+[data-theme="Comic pop"] .due-tag {background:var(--warn-bg);color:var(--warn)}
+[data-theme="Comic pop"] :is(.claim-note,.record-face .claim-note) {color:var(--warn)}
+[data-theme="Comic pop"] .claim-note.reimbursed {color:var(--gain)}
+[data-theme="Comic pop"] .record-face b {color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+[data-theme="Comic pop"] .record-face.money-in b {color:var(--gain)}
+[data-theme="Comic pop"] .day-group summary,
+[data-theme="Comic pop"] .record-meta {color:var(--muted)}
+[data-theme="Comic pop"] :is(.gain-pill.up,.change-chip.down) {background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
+[data-theme="Comic pop"] :is(.gain-pill.down,.change-chip.up) {background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}
+[data-theme="Comic pop"] :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
+[data-theme="Comic pop"] :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
+[data-theme="Comic pop"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
+[data-theme="Comic pop"] #editor #suggestions .reuse {background:var(--tint);border-color:var(--line);color:var(--theme-accent)}
+[data-theme="Comic pop"] .record-face.has-payment::before {width:5px;border-radius:3px}
+[data-theme="Comic pop"] #typeFilter {gap:5px}
+[data-theme="Comic pop"] #typeFilter button {padding:5px 10px;font-size:13px;letter-spacing:-.01em}

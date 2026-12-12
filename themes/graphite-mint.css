@@ -1,0 +1,29 @@
+/* Graphite & Mint theme for Recorder. Loaded only while this theme is in use (see index.html). */
+:root[data-theme="Graphite & Mint"] {
+  color-scheme:dark;
+  --page:#171b1d; --surface:#242a2d; --ink:#edf2ef; --muted:#b4bfb9;
+  --wash:#2b3335; --tint:#33443c; --line:#455052;
+}
+[data-theme="Graphite & Mint"] :where(header,.bottom-nav,article,.settings-group,.account-row,.monthly,.day-records,.record-face,.sheet,#rangeDialog,input,select,textarea,.money-input) {background:var(--surface)}
+[data-theme="Graphite & Mint"] :is(.sheet,#rangeDialog,#themes button,#categoryChips span,#suggestions button) {background:var(--surface)}
+[data-theme="Graphite & Mint"] #categoryChips input:checked+span {background:var(--tint)}
+[data-theme="Graphite & Mint"] #editor #suggestions .reuse {background:var(--tint)}
+[data-theme="Graphite & Mint"] .day-group summary,
+[data-theme="Graphite & Mint"] .day-group summary::before {color:var(--muted)}
+[data-theme="Graphite & Mint"] .day-records .record-item + .record-item::before {background:var(--line)}
+[data-theme="Graphite & Mint"] :is(header,.mark) {color:var(--ink)}
+[data-theme="Graphite & Mint"] :is(.primary,#addRecord,.kind-switch button[aria-pressed=true]) {color:var(--page)}
+[data-theme="Graphite & Mint"] #chartTotal {color:var(--accent)}
+[data-theme="Graphite & Mint"] .sheet-delete {color:#ffa69e}
+[data-theme="Graphite & Mint"] #reminder {background:var(--wash)}
+[data-theme="Graphite & Mint"] .sign-toggle[aria-pressed=true] {color:var(--page)}
+[data-theme="Graphite & Mint"] .performance .gain {color:#8bd9b5}
+[data-theme="Graphite & Mint"] .gain-pill.up {background:#1f4635;color:#9fe6c3}
+[data-theme="Graphite & Mint"] .gain-pill.down {background:#4a2724;color:#ffb3aa}
+[data-theme="Graphite & Mint"] .due-tag {background:#4a3d1c;color:#ffd98a}
+[data-theme="Graphite & Mint"] .value-reminder {background:#4a3d1c;color:#ffe3a6}
+[data-theme="Graphite & Mint"] {--danger:#ffa69e;--danger-tint:color-mix(in srgb,#ff6b5e 16%,transparent)}
+[data-theme="Graphite & Mint"] .change-chip.up {background:#4a2724;color:#ffb3aa}
+[data-theme="Graphite & Mint"] .change-chip.down {background:#1f4635;color:#9fe6c3}
+[data-theme="Graphite & Mint"] .worth-change.gain {color:#8bd9b5}
+[data-theme="Graphite & Mint"] .cal {--cal-on:var(--page)}
