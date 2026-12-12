@@ -684,7 +684,12 @@ let pick={hasGroup:false,group:null,span:null,context:''}, donutSlices=[]
 // whatever changes above or below it. Safari does not do this by itself. While it redraws, the page
 // keeps its height; then it is made just tall enough to reach the bottom of the screen at the new
 // scroll position, so a shorter list cannot pull the page up under the finger.
+// Analytics is drawn only while its page is showing; otherwise it is marked stale and drawn when
+// the tab opens, so opening the app does not draw charts nobody sees yet.
+let analyticsStale=false
 function refreshAnalytics(anchor) {
+  if($('#analytics').hidden) {analyticsStale=true; return}
+  analyticsStale=false
   const page=$('#analytics'), before=anchor?.()?.getBoundingClientRect().top
   if(before!==undefined) page.style.minHeight=Math.max(page.offsetHeight,parseFloat(page.style.minHeight) || 0)+'px'
   // The list is redrawn, so the row that was open closes, and a newly picked one opens, with the
@@ -1132,6 +1137,7 @@ for(const btn of tabs) on(btn,'click',()=>{
   glide($('.bottom-nav'))
   // Each page keeps its own scroll position, as tabs do on iPhone.
   scrollTo(0,pageScroll.get(btn.dataset.page) ?? 0); updateTitle()
+  if(btn.dataset.page==='analytics' && analyticsStale) refreshAnalytics()
   enterPage($('#'+btn.dataset.page),Math.sign(tabs.indexOf(btn)-tabs.indexOf(current)))
 })
 // The page title shrinks into the bar as the page scrolls.
@@ -1263,7 +1269,9 @@ on($('#clear'),'click',async()=>{
 })
 try {
   state=await update(data=>data)
-  render(); resetEntry()
+  // The Add expense form is closed on opening (and + prepares it anyway), so it is set up just after
+  // the first frame instead of before it.
+  render(); requestAnimationFrame(()=>setTimeout(resetEntry))
   // iOS samples the status bar colour again when the page scrolls; a one-pixel nudge after the
   // first frame makes it pick up the theme even if it opened on an older colour.
   requestAnimationFrame(()=>{if(scrollY===0) {scrollTo(0,1); requestAnimationFrame(()=>scrollTo(0,0))}})
