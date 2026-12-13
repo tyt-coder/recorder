@@ -217,3 +217,23 @@ export function netWorthSeries(data,months) {
   }
   return series
 }
+
+// Paying in one currency from an account in another (a Wise SGD balance paying a MYR bill): the
+// purchase is kept as a transfer into an account in the purchase's currency and the expense from
+// there, both made by one Save. The account to convert into is the one most recently transferred
+// into from `fromId` in that currency, else the first active account in it.
+export function conversionTarget(data,fromId,currency) {
+  const into=new Map(data.accounts.filter(a=>!a.archived && a.currency===currency && a.id!==fromId).map(a=>[a.id,a]))
+  const last=data.transfers.filter(t=>t.from===fromId && into.has(t.to)).sort((a,b)=>(b.date+(b.time ?? '')).localeCompare(a.date+(a.time ?? '')))[0]
+  return last?.to ?? [...into.keys()][0] ?? null
+}
+// The transfer and the expense for such a purchase. `charged` is what left `fromId`, in its own
+// currency; the expense's amount is what arrived. The rate is whatever the two amounts make.
+export function convertedPurchase(data,expense,fromId,intoId,charged) {
+  const from=data.accounts.find(a=>a.id===fromId), into=data.accounts.find(a=>a.id===intoId)
+  check(from && into && from.id!==into.id,'Choose the account to convert into.')
+  check(into.currency===expense.currency && from.currency!==expense.currency,'Convert into an account in the expense currency.')
+  check(Number.isSafeInteger(charged) && charged>0,'Enter the amount charged to '+from.name+'.')
+  const transfer={version:3,id:crypto.randomUUID(),from:from.id,to:into.id,amount:charged,received:expense.amount,date:expense.date,time:expense.time}
+  return {transfer,expense:{...expense,accountId:into.id}}
+}

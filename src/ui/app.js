@@ -1,5 +1,5 @@
 import {accountsScreen,kindSwitch,rateText} from './accounts.js'
-import {formatMoney} from '../lib/accounts.js'
+import {conversionTarget,convertedPurchase,formatMoney} from '../lib/accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
 import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
@@ -129,13 +129,52 @@ const recurring=recurringUI(()=>state,change=>save(change),message=>notice(messa
 function accountOptions(preferred=f.account.value) {
   // Archived accounts are hidden, except the one an edited or duplicated expense already uses.
   const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId || a.id===copiedAccount))
+  // A new expense can also be paid from an account in another currency (see showConversion).
+  const others=editing?[]:state.accounts.filter(a=>!a.archived && a.currency!==f.currency.value)
   $('#expenseAccountField').hidden=!accounts.length && !state.accounts.some(a=>!a.archived)
-  f.account.replaceChildren(new Option('Untracked',''),...accounts.map(a=>new Option(a.name,a.id)))
-  f.account.value=accounts.some(a=>a.id===preferred)?preferred:''
+  const group=node('optgroup'); group.label='Pay from another currency'
+  group.append(...others.map(a=>new Option(a.name+' · '+a.currency,a.id)))
+  f.account.replaceChildren(new Option('Untracked',''),...accounts.map(a=>new Option(a.name,a.id)),...(others.length?[group]:[]))
+  f.account.value=[...accounts,...others].some(a=>a.id===preferred)?preferred:''
+  showConversion()
 }
 function paymentAccount() {
-  return state.accounts.find(a=>!a.archived && a.currency===f.currency.value && a.paymentIds.includes(f.payment.value))?.id
+  const linked=state.accounts.filter(a=>!a.archived && a.paymentIds.includes(f.payment.value))
+  return (linked.find(a=>a.currency===f.currency.value) ?? (editing?null:linked[0]))?.id
 }
+// Paying from an account in another currency: the amount charged to it, the account the money is
+// converted into (in the expense's currency), and the rate the two amounts make. Saving makes a
+// transfer into that account and the expense from it.
+function conversionSource() {
+  const from=state.accounts.find(a=>a.id===f.account.value)
+  return from && from.currency!==f.currency.value?from:null
+}
+function showConversion() {
+  const from=conversionSource(), box=$('#convertPay')
+  box.hidden=!from; f.repeat.disabled=!!from
+  if(!from) return
+  if(f.repeat.value) f.repeat.value=''
+  $('#convertFromName').textContent=from.name; $('#convertFromCode').textContent=from.currency
+  const into=state.accounts.filter(a=>!a.archived && a.currency===f.currency.value)
+  const chosen=into.some(a=>a.id===f.through.value)?f.through.value:conversionTarget(state,from.id,f.currency.value)
+  f.through.replaceChildren(...into.map(a=>new Option(a.name,a.id))); f.through.value=chosen ?? ''
+  f.through.disabled=!into.length
+  conversionRate()
+}
+function conversionRate() {
+  const from=conversionSource()
+  if(!from) return
+  const into=f.through.options.length
+  let text=into?'':'Add a '+f.currency.value+' account to convert into.'
+  try {
+    const paid=amount(f.amount.value.trim(),f.currency.value), charged=amount(f.charged.value.trim(),from.currency)
+    if(into && paid>0 && charged>0) text=rateText(charged,from.currency,paid,f.currency.value)
+  } catch {}
+  $('#convertRate').textContent=text || 'Enter both amounts to see the rate.'
+}
+f.account.addEventListener('change',showConversion)
+f.through.addEventListener('change',conversionRate)
+for(const field of [f.amount,f.charged]) field.addEventListener('input',conversionRate)
 f.currency.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 f.payment.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 function resetEntry() {
@@ -1181,7 +1220,9 @@ on($('#enableCurrency'),'submit',async e=>{
 on(form,'submit',async()=>{
   const values=Object.fromEntries(new FormData(form)), original=editing
   const chosen=values.category==='+'?category(values.newCategory,values.newEmoji):null
-  const record={version:5,accountId:values.account || null,paymentId:values.payment || null,id:original?.id ?? id(),name:values.name.trim(),
+  const from=original?null:conversionSource()
+  if(from) check(values.charged.trim(),'Enter the amount charged to '+from.name+'.')
+  const record={version:5,accountId:from?null:values.account || null,paymentId:values.payment || null,id:original?.id ?? id(),name:values.name.trim(),
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
   record.claim=readClaim(values,record.amount)
@@ -1192,6 +1233,11 @@ on(form,'submit',async()=>{
   if(original && !claiming && !confirm('Save changes to '+original.name+'?')) return
   await save(data=>{
     if(chosen) data.categories.push(chosen)
+    if(!original && from) {
+      const pair=convertedPurchase(data,record,from.id,values.through,amount(values.charged.trim(),from.currency))
+      data.transfers.push(pair.transfer); data.expenses.push(pair.expense)
+      return
+    }
     if(!original) {
       data.expenses.push(record)
       if(values.repeat) data.recurring.push(ruleFrom('expense',record,values.repeat))
@@ -1204,7 +1250,7 @@ on(form,'submit',async()=>{
   editor.close(); openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
   resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
-  notice(original?'Changes saved.':values.repeat?'Expense saved. It repeats '+values.repeat+'.':'Expense saved.')
+  notice(original?'Changes saved.':from?'Expense saved, with a transfer of '+from.currency+' '+decimal(amount(values.charged.trim(),from.currency),from.currency)+' from '+from.name+'.':values.repeat?'Expense saved. It repeats '+values.repeat+'.':'Expense saved.')
 })
 on($('#addCat'),'submit',async e=>{
   const fields=e.target.elements
