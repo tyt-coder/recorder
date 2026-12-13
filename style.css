@@ -704,3 +704,9 @@ header h1 {margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #accountSummary #worthHistory .worth-head h2 {font-size:15px}
 #accountSummary .total-label {white-space:nowrap;flex:none}
 
+/* Paying from an account in another currency: what it was charged, the account it converts into,
+   and the rate the two amounts make, under Paid with / From account. */
+.convert-pay {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:10px;border-radius:var(--r-control);background:var(--wash)}
+.convert-pay label {font-size:12px;gap:2px}
+.convert-rate {grid-column:1/-1;margin:0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.convert-pay label[for] {display:block;margin-bottom:2px}

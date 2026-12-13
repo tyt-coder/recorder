@@ -877,3 +877,25 @@ test('retired themes: a ledger or backup using Gold Leaf, Ultramarine or Ember f
     assert.deepEqual(restored.expenses,data.expenses)
   }
 })
+
+import {conversionTarget,convertedPurchase} from '../src/lib/accounts.js'
+test('paying in MYR from an SGD account: one save makes the transfer and the expense, rate from the two amounts',()=>{
+  const data=initial()
+  const acct=(id,currency)=>({version:4,id,name:id,currency,opening:10000,paymentIds:[],type:'bank',archived:false,portfolio:'',updateEvery:7})
+  data.accounts.push(acct('wiseSG','SGD'),acct('wiseMY','MYR'),acct('maybank','MYR'))
+  assert.equal(conversionTarget(data,'wiseSG','MYR'),'wiseMY')
+  data.transfers.push({version:3,id:'t0',from:'wiseSG',to:'maybank',amount:100,received:320,date:'2026-12-01',time:''})
+  assert.equal(conversionTarget(data,'wiseSG','MYR'),'maybank')
+  assert.equal(conversionTarget(data,'wiseSG','JPY'),null)
+  const expense={version:5,id:'e1',name:'Grab',amount:700,currency:'MYR',categoryId:data.categories[0].id,date:'2026-12-10',time:'22:18',note:'',paymentId:null,accountId:null,claim:null}
+  const {transfer,expense:spent}=convertedPurchase(data,expense,'wiseSG','wiseMY',219)
+  assert.deepEqual([transfer.from,transfer.to,transfer.amount,transfer.received,transfer.date,transfer.time],['wiseSG','wiseMY',219,700,'2026-12-10','22:18'])
+  assert.equal(spent.accountId,'wiseMY')
+  data.transfers.push(transfer); data.expenses.push(spent); validate(data)
+  // Wise SG pays SGD 2.19; Wise MY is untouched overall; the spending is MYR 7.00.
+  const b=balances(data)
+  assert.deepEqual([b.get('wiseSG'),b.get('wiseMY')],[10000n-100n-219n,10000n])
+  assert.throws(()=>convertedPurchase(data,expense,'wiseSG','wiseMY',0))
+  assert.throws(()=>convertedPurchase(data,expense,'wiseSG','wiseSG',219))
+  assert.throws(()=>convertedPurchase(data,expense,'wiseMY','maybank',219))
+})
