@@ -2,7 +2,7 @@ import {accountsScreen,kindSwitch,rateText} from './accounts.js'
 import {conversionTarget,convertedPurchase,formatMoney} from '../lib/accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
-import {amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
+import {paysIn,amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {added,csv,importCSV,restore} from '../lib/files.js'
 import {ruleFrom} from '../lib/recurring.js'
 import {recurringUI} from './recurring.js'
@@ -126,6 +126,31 @@ $('#viewCurrency').addEventListener('change',event=>{
   if(page) enterPage(page)
 })
 const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message),tick)
+// Paid with lists the payment types for the expense's currency and the any-currency ones; an edited
+// expense keeps its own even if it no longer fits.
+function paymentOptions(preferred=f.payment.value) {
+  const currency=f.currency.value
+  const fits=state.paymentTypes.filter(p=>paysIn(p,currency) || p.id===editing?.paymentId)
+  f.payment.replaceChildren(new Option('Unspecified',''),...fits.map(p=>new Option(p.name,p.id)))
+  f.payment.value=fits.some(p=>p.id===preferred)?preferred:''
+}
+// Add expense remembers, on this device, the last currency and, for each currency, the payment type
+// and account last used with it, until they are changed.
+const lastEntryKey='recorder-last-entry'
+function lastEntry() {try {return JSON.parse(localStorage.getItem(lastEntryKey)) ?? {}} catch {return {}}}
+function rememberEntry(currency,payment,account) {
+  const last=lastEntry()
+  try {localStorage.setItem(lastEntryKey,JSON.stringify({currency,by:{...last.by,[currency]:{payment,account}}}))} catch {}
+}
+// The payment type and account for a new expense in the form's currency: what was last used with
+// that currency, else the current choice if it fits, else the defaults.
+function rememberedChoices() {
+  const currency=f.currency.value, last=lastEntry().by?.[currency]
+  const fits=id=>state.paymentTypes.some(p=>p.id===id && paysIn(p,currency))
+  const payment=last && (last.payment==='' || fits(last.payment))?last.payment:[f.payment.value,state.settings.defaultPayment].find(id=>id && fits(id)) ?? ''
+  paymentOptions(payment)
+  accountOptions(last && typeof last.account==='string'?last.account:paymentAccount() ?? '')
+}
 function accountOptions(preferred=f.account.value) {
   // Archived accounts are hidden, except the one an edited or duplicated expense already uses.
   const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId || a.id===copiedAccount))
@@ -175,19 +200,21 @@ function conversionRate() {
 f.account.addEventListener('change',showConversion)
 f.through.addEventListener('change',conversionRate)
 for(const field of [f.amount,f.charged]) field.addEventListener('input',conversionRate)
-f.currency.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
+f.currency.addEventListener('change',()=>{
+  if(editing) {paymentOptions(); accountOptions(paymentAccount() ?? f.account.value)} else rememberedChoices()
+})
 f.payment.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 function resetEntry() {
   editing=null; copiedAccount=null
   form.reset()
-  f.payment.value=state.settings.defaultPayment ?? ''
   loadClaim(null)
   $('#suggestions').replaceChildren()
   const now=new Date()
   f.date.value=localDate(now)
   f.time.value=[now.getHours(),now.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')
-  f.currency.value=state.settings.currency
-  accountOptions(paymentAccount() ?? '')
+  const lastCurrency=lastEntry().currency
+  f.currency.value=state.settings.enabled.includes(lastCurrency)?lastCurrency:state.settings.currency
+  rememberedChoices()
   $('#saveExpense').textContent='Save expense'
   $('#deleteInEditor').hidden=true
   $('#editorTitle').textContent='Add expense'
@@ -198,11 +225,11 @@ function resetEntry() {
 }
 function editExpense(e) {
   e=original(e); editing=e
-  f.payment.value=e.paymentId ?? ''
   loadClaim(e)
   $('#suggestions').replaceChildren()
   f.name.value=e.name; f.amount.value=decimal(e.amount,e.currency)
   f.currency.value=e.currency; f.category.value=e.categoryId
+  paymentOptions(e.paymentId ?? '')
   accountOptions(e.accountId)
   f.date.value=e.date; f.time.value=e.time; f.note.value=e.note
   showCategoryField()
@@ -283,7 +310,7 @@ f.name.addEventListener('input',()=>{
       reuse.type='button'; reuse.className='reuse'
       on(reuse,'click',()=>{
         f.amount.value=value; f.currency.value=choice.currency
-        if(payment) f.payment.value=payment.id
+        paymentOptions(payment && paysIn(payment,choice.currency)?payment.id:f.payment.value)
         accountOptions(paymentAccount() ?? f.account.value)
         $('#suggestions').replaceChildren()
       })
@@ -328,38 +355,45 @@ $('#paymentColors').replaceChildren(...paymentColors.map(color=>new Option(color
 let paymentsById=new Map()
 function renderPayments() {
   paymentsById=new Map(state.paymentTypes.map(p=>[p.id,p]))
-  const selected=f.payment.value
-  for(const select of [f.payment,$('#defaultPayment')]) {
-    select.replaceChildren(new Option('Unspecified',''),...state.paymentTypes.map(p=>new Option(p.name,p.id)))
-  }
-  f.payment.value=selected
+  paymentOptions()
+  $('#defaultPayment').replaceChildren(new Option('Unspecified',''),...state.paymentTypes.map(p=>new Option(p.name,p.id)))
   $('#defaultPayment').value=state.settings.defaultPayment ?? ''
+  const added=$('#addPayment').elements.currency, keep=added.value
+  added.replaceChildren(...paymentCurrencies(null).options); added.value=keep
   $('#paymentTypes').replaceChildren(...state.paymentTypes.map(p=>{
     const dot=node('span'); dot.className='row-dot'; dot.style.setProperty('--dot',p.color)
     const isDefault=state.settings.defaultPayment===p.id
-    const {row,form,buttons}=editRow(dot,p.name,isDefault?'Default':'')
+    const {row,form,buttons}=editRow(dot,p.name,[p.currency ?? 'Any currency',isDefault?'Default':''].filter(Boolean).join(' · '))
     const input=node('input'), color=node('input'), apply=node('button','Save'), nameLabel=node('label','Name'), colorLabel=node('label','Colour')
+    const currency=paymentCurrencies(p.currency), currencyLabel=node('label','Currency')
     apply.className='primary'
     color.type='color'; color.value=p.color; color.setAttribute('list','paymentColors')
     input.value=p.name; input.required=true; input.autocomplete='off'
-    nameLabel.append(input); colorLabel.append(color)
-    const fields=node('div'); fields.className='category-fields'; fields.append(nameLabel,colorLabel)
+    nameLabel.append(input); colorLabel.append(color); currencyLabel.append(currency); currencyLabel.className='payment-currency'
+    const fields=node('div'); fields.className='category-fields'; fields.append(nameLabel,colorLabel,currencyLabel)
     on(form,'submit',async event=>{
       event.preventDefault()
-      const name=input.value.trim(), chosen=color.value
-      if(name===p.name && chosen===p.color) {row.open=false; return}
+      const name=input.value.trim(), chosen=color.value, code=currency.value || null
+      if(name===p.name && chosen===p.color && code===p.currency) {row.open=false; return}
       tick()
       if(!confirm('Save changes to '+p.name+'?')) return
       await save(data=>{const item=data.paymentTypes.find(type=>type.id===p.id)
-        check(item,'Payment type no longer exists.'); item.name=name; item.color=chosen})
+        check(item,'Payment type no longer exists.'); item.name=name; item.color=chosen; item.currency=code})
     })
     buttons.append(node('span'),apply); form.prepend(fields); return row
   }))
 }
+// A payment type is for one currency, or for any (a multi-currency card such as Wise).
+function paymentCurrencies(value) {
+  const select=node('select')
+  select.replaceChildren(new Option('Any currency',''),...state.settings.enabled.map(c=>new Option(c,c)))
+  select.value=value ?? ''
+  return select
+}
 on($('#addPayment'),'submit',async e=>{
-  const input=e.target.elements.name
+  const {name:input,currency}=e.target.elements
   tick()
-  await save(data=>{data.paymentTypes.push(paymentType(input.value,data.paymentTypes.length))})
+  await save(data=>{data.paymentTypes.push(paymentType(input.value,data.paymentTypes.length,currency.value || null))})
   input.value=''
 })
 on($('#defaultPayment'),'change',async e=>{
@@ -697,7 +731,8 @@ function duplicateExpense(e) {
   e=original(e); resetEntry()
   copiedAccount=e.accountId
   f.name.value=e.name; f.currency.value=e.currency; f.amount.value=decimal(e.amount,e.currency)
-  f.category.value=e.categoryId; f.payment.value=e.paymentId ?? ''; f.note.value=e.note
+  f.category.value=e.categoryId; f.note.value=e.note
+  paymentOptions(e.paymentId ?? '')
   accountOptions(e.accountId)
   showCategoryField()
   form.querySelector('details').open=Boolean(e.note)
@@ -1247,6 +1282,7 @@ on(form,'submit',async()=>{
     check(JSON.stringify(data.expenses[index])===JSON.stringify(original),'Expense changed or was deleted. Reopen it to edit.')
     data.expenses[index]=record
   })
+  if(!original) rememberEntry(values.currency,values.payment ?? '',from?from.id:values.account ?? '')
   editor.close(); openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
   resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()

@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [106,"2026-12-14","Add expense remembers your last currency and, for each currency, the payment type and account you last used with it, until you change them. Payment types now have a currency, set in Settings › Payment types: Paid with lists only those for the expense’s currency plus any-currency ones such as Wise. Existing payment types took the one currency you had used them with, or any currency"],
   [105,"2026-12-13","Pay from an account in another currency: in Add expense, choose it under From account (for example Wise SG for a MYR bill), type what it was charged, and one Save records the transfer into your MYR account and the expense, with the rate worked out from your two amounts"],
   [104,"2026-12-12","Opens faster: only the styles of the theme you use are loaded, Analytics is drawn when you first open its tab, the Add expense form is prepared just after the first screen, and the offline cache answers faster"],
   [103,"2026-12-11","Your theme now appears the moment the app opens, so in Fuji the strip behind the clock and battery is sky blue straight away instead of white until you scroll"],

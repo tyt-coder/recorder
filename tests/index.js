@@ -19,6 +19,7 @@ function fixture(){
 // A ledger as stored before exchange rates (schema 14 and earlier): settings version 5, no rates.
 function legacy(data){
   data.settings.version=5; delete data.settings.rates
+  data.paymentTypes=data.paymentTypes.map(({currency,...p})=>({...p,version:1}))
   return data
 }
 const legacyFixture=()=>legacy(fixture())
@@ -188,7 +189,7 @@ test('version 3 ledgers and CSV imports preserve original purchase amounts witho
   old.expenses[0].version=2
   delete old.expenses[0].claim
   const upgraded=restore(JSON.stringify(old))
-  assert.equal(upgraded.version,15)
+  assert.equal(upgraded.version,16)
   assert.deepEqual(upgraded.expenses[0],{...old.expenses[0],version:5,accountId:null,paymentId:null,claim:null})
   const plain=importCSV(initial(),csv(upgraded))
   assert.equal(plain.expenses[0].claim,null)
@@ -258,7 +259,7 @@ test('v6 migrates without charging old expenses to a new account',()=>{
   delete old.expenses[0].accountId
   for(const key of ['accounts','goals','transfers']) delete old[key]
   const next=restore(JSON.stringify(old))
-  assert.equal(next.version,15)
+  assert.equal(next.version,16)
   assert.deepEqual(next.expenses[0],{...old.expenses[0],version:5,accountId:null})
   assert.deepEqual(next.accounts,[])
 })
@@ -288,7 +289,7 @@ test('v7 migration preserves balances and deposits follow their receiving accoun
   old.accounts=['bank','savings'].map(id=>({version:1,id,name:id,currency:'USD',opening:0,paymentIds:[]}))
   old.goals.push({version:1,id:'trip',name:'Trip',accountId:'savings',target:10000})
   const data=restore(JSON.stringify(old))
-  assert.deepEqual(data,{...old,version:15,settings:{...old.settings,version:6,rates:{base:old.settings.currency,values:{}}},recurring:[],deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:4,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:'',updateEvery:7}))})
+  assert.deepEqual(data,{...old,version:16,settings:{...old.settings,version:6,rates:{base:old.settings.currency,values:{}}},paymentTypes:old.paymentTypes.map(p=>({...p,version:2,currency:null})),recurring:[],deposits:[],adjustments:[],accounts:old.accounts.map(a=>({...a,version:4,type:a.id==='savings'?'savings':'bank',archived:false,portfolio:'',updateEvery:7}))})
   const spending=currencyTotals(data.expenses)
   const deposit={version:2,id:'salary',accountId:'bank',source:'Salary',date:'2026-12-08',amount:2000,time:''}
   data.deposits.push(deposit)
@@ -352,7 +353,7 @@ test('v8 migration types accounts, history runs balances, totals skip archived a
   old.deposits.push({version:1,id:'d',accountId:'bank',source:'Salary',date:'2026-11-30',amount:2000})
   old.transfers.push({version:1,id:'t',from:'bank',to:'save',amount:3000,date:'2026-12-01'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,15)
+  assert.equal(data.version,16)
   assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,received:3000,time:''}])
   assert.deepEqual(data.accounts.map(a=>[a.version,a.type,a.archived]),[[4,'bank',false],[4,'savings',false],[4,'bank',false]])
   assert.deepEqual(data.adjustments,[])
@@ -463,7 +464,7 @@ test('v10 accounts gain an empty portfolio, money formats with thousands, valuat
   const account=(id,type,currency,opening)=>({version:2,id,name:id,currency,opening,paymentIds:[],type,archived:false})
   old.accounts=[account('bank','bank','MYR',700000),account('voo','investment','USD',100000),account('tsla','investment','USD',50000),account('asw','investment','MYR',300000)]
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,15)
+  assert.equal(data.version,16)
   assert.deepEqual(data.accounts.map(a=>[a.version,a.portfolio]),[[4,''],[4,''],[4,''],[4,'']])
   data.accounts[1].portfolio=data.accounts[2].portfolio='US stocks'
   assert.deepEqual(restore(JSON.stringify(data)),data)
@@ -506,7 +507,7 @@ test('v11 money in, transfers and fixes gain an empty time, and same-day entries
   old.transfers.push({version:2,id:'t',from:'a',to:'b',amount:200,received:200,date:'2026-12-08'})
   old.adjustments.push({version:1,id:'x',accountId:'b',amount:10,date:'2026-12-08'})
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,15)
+  assert.equal(data.version,16)
   assert.deepEqual(data.deposits,[{...old.deposits[0],version:2,time:''}])
   assert.deepEqual(data.transfers,[{...old.transfers[0],version:3,time:''}])
   assert.deepEqual(data.adjustments,[{...old.adjustments[0],version:2,time:''}])
@@ -588,7 +589,7 @@ test('recurring items: dates keep their day, due items need a confirm, rules val
   const old=legacy(initial()); old.version=12
   delete old.recurring
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,15); assert.deepEqual(data.recurring,[])
+  assert.equal(data.version,16); assert.deepEqual(data.recurring,[])
   data.accounts.push({version:4,id:'bank',name:'Bank',currency:'MYR',opening:0,paymentIds:[],type:'bank',archived:false,portfolio:'',updateEvery:7},{version:4,id:'cash',name:'Cash',currency:'MYR',opening:0,paymentIds:[],type:'cash',archived:false,portfolio:'',updateEvery:7})
   const rent={version:5,accountId:'bank',paymentId:null,claim:{mode:'full',expected:120000,received:null},time:'09:00',id:'e',name:'Rent',currency:'MYR',amount:120000,date:'2026-10-31',categoryId:data.categories[3].id,note:''}
   data.expenses.push(rent)
@@ -624,7 +625,7 @@ test('v13 accounts remind weekly; an investment can remind monthly, quarterly, y
   const old=legacy(initial()); old.version=13
   old.accounts=['bank','epf'].map(id=>({version:3,id,name:id,currency:'MYR',opening:100000,paymentIds:[],type:id==='epf'?'investment':'bank',archived:false,portfolio:''}))
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,15)
+  assert.equal(data.version,16)
   assert.deepEqual(data.accounts.map(a=>[a.version,a.updateEvery]),[[4,7],[4,7]])
   assert.deepEqual(restore(JSON.stringify(data)),data)
   data.adjustments.push({version:2,id:'u',accountId:'epf',amount:5000,date:'2026-11-01',time:''})
@@ -856,7 +857,7 @@ test('converted view: every amount shown in one currency, edits reach the stored
 test('v14 ledgers gain empty exchange rates based on the default currency; bad rates are rejected',()=>{
   const old=legacyFixture(); old.version=14; old.settings.currency='USD'
   const data=restore(JSON.stringify(old))
-  assert.equal(data.version,15); assert.equal(data.settings.version,6)
+  assert.equal(data.version,16); assert.equal(data.settings.version,6)
   assert.deepEqual(data.settings.rates,{base:'USD',values:{}})
   data.settings.rates.values.MYR={rate:'0.22',date:'2026-12-10',source:'ecb'}
   assert.deepEqual(restore(JSON.stringify(data)),data)
@@ -898,4 +899,22 @@ test('paying in MYR from an SGD account: one save makes the transfer and the exp
   assert.throws(()=>convertedPurchase(data,expense,'wiseSG','wiseMY',0))
   assert.throws(()=>convertedPurchase(data,expense,'wiseSG','wiseSG',219))
   assert.throws(()=>convertedPurchase(data,expense,'wiseMY','maybank',219))
+})
+
+import {paysIn} from '../src/lib/model.js'
+test('v15 payment types gain a currency from how they were used; any currency otherwise',()=>{
+  const old=initial(); old.version=15
+  old.paymentTypes=old.paymentTypes.map(({currency,...p})=>({...p,version:1}))
+  const [cash,debit,credit]=old.paymentTypes, cat=old.categories[0].id
+  const e=(id,currency,paymentId)=>({version:5,id,name:id,amount:100,currency,categoryId:cat,date:'2026-12-01',time:'',note:'',paymentId,accountId:null,claim:null})
+  old.expenses.push(e('a','MYR',cash.id),e('b','MYR',cash.id),e('c','MYR',debit.id),e('d','SGD',debit.id))
+  const data=restore(JSON.stringify(old))
+  assert.equal(data.version,16)
+  assert.deepEqual(data.paymentTypes.slice(0,3).map(p=>[p.name,p.version,p.currency]),[['Cash',2,'MYR'],['Debit card',2,null],['Credit card',2,null]])
+  assert.deepEqual(restore(JSON.stringify(data)),data)
+  assert.equal(paysIn(data.paymentTypes[0],'MYR'),true); assert.equal(paysIn(data.paymentTypes[0],'SGD'),false)
+  assert.equal(paysIn(data.paymentTypes[1],'SGD'),true); assert.equal(paysIn(undefined,'SGD'),true)
+  const bad=structuredClone(data); bad.paymentTypes[0].currency='JPY'
+  assert.throws(()=>validate(bad))
+  const fine=structuredClone(data); fine.paymentTypes[0].currency='SGD'; validate(fine)
 })

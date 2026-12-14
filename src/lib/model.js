@@ -39,26 +39,38 @@ export const themes = {
 const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo','Gold Leaf','Ultramarine','Ember'])
 const appearance = {theme:'Teal', totalsHidden:false}
 export const paymentColors=['#126039','#064ca0','#89256f','#a84b00','#006e80','#ac2537','#696000']
-export function paymentType(name,index) {
-  return {version:1,id:id(),name:name.trim(),color:paymentColors[index] ?? customPaymentColor(index)}
+// A payment type is for one currency (a MYR debit card) or, with currency null, any currency (a
+// multi-currency card such as Wise). Version 2 added the currency.
+export function paymentType(name,index,currency=null) {
+  return {version:2,id:id(),name:name.trim(),color:paymentColors[index] ?? customPaymentColor(index),currency}
 }
+// Whether a payment type can pay in a currency.
+export const paysIn=(type,currency)=>!type || type.currency===null || type.currency===currency
 function customPaymentColor(index) {
   const n=Math.imul(index+1,2654435761) >>> 0
   return '#'+[0,8,16].map(shift=>(48+((n>>>shift)&127)).toString(16).padStart(2,'0')).join('')
 }
-const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map(paymentType)
+const defaultPayments=()=>['Cash','Debit card','Credit card','Bank transfer','E-wallet'].map((name,i)=>paymentType(name,i))
 export function initial() {
-  return {version:15,recurring:[],deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
+  return {version:16,recurring:[],deposits:[],adjustments:[],accounts:[],goals:[],transfers:[],paymentTypes:defaultPayments(),categories:['Food & drink','Transport','Shopping','Bills','Other'].map(name=>category(name)),expenses:[],
     settings:{version:6,defaultPayment:null,lastBackup:null,...appearance,currency:'MYR',enabled:['MYR','SGD'],created:Date.now(),lastExport:null,rates:{base:'MYR',values:{}}}}
 }
 export function migrate(data) {
   if (retiredThemes.has(data?.settings?.theme)) {
     data = {...data,settings:{...data.settings,theme:appearance.theme}}
   }
+  if (data?.version === 15) {
+    validateVersion(data,15)
+    // Payment types gain a currency: the one each was always used with, else any currency.
+    const used=new Map()
+    for(const e of data.expenses) if(e.paymentId) used.set(e.paymentId,(used.get(e.paymentId) ?? new Set()).add(e.currency))
+    const currencyOf=p=>used.get(p.id)?.size===1?[...used.get(p.id)][0]:null
+    return validate({...data,version:16,paymentTypes:data.paymentTypes.map(p=>({...p,version:2,currency:currencyOf(p)}))})
+  }
   if (data?.version === 14) {
     validateVersion(data,14)
     // Exchange rates for showing amounts in one currency start empty, based on the default currency.
-    return validate({...data,version:15,settings:{...data.settings,version:6,rates:{base:data.settings.currency,values:{}}}})
+    return migrate({...data,version:15,settings:{...data.settings,version:6,rates:{base:data.settings.currency,values:{}}}})
   }
   if (data?.version === 13) {
     validateVersion(data,13)
@@ -103,7 +115,7 @@ export function migrate(data) {
   }
   if (data?.version === 5) {
     validateVersion(data,5)
-    return migrate({...data,version:6,paymentTypes:defaultPayments(),
+    return migrate({...data,version:6,paymentTypes:defaultPayments().map(({currency,...p})=>({...p,version:1})),
       expenses:data.expenses.map(e=>({...e,version:4,paymentId:null})),
       settings:{...data.settings,version:5,defaultPayment:null}})
   }
@@ -128,7 +140,7 @@ export function migrate(data) {
   for(const e of next.expenses){e.version=2; e.time=''}
   return migrate(next)
 }
-export const validate = data => validateVersion(data,15)
+export const validate = data => validateVersion(data,16)
 function validateVersion(data,version) {
   const validText = s => typeof s === 'string' && !!s.trim()
   const timestamp = n => Number.isSafeInteger(n) && n >= 0
@@ -143,7 +155,7 @@ function validateVersion(data,version) {
     check(Array.isArray(data.paymentTypes),'Invalid payment types.')
     const labels=new Set(['unspecified'])
     for(const p of data.paymentTypes) {
-      check(p?.version===1 && validText(p.id) && !paymentIds.has(p.id) && validText(p.name) && p.name===p.name.trim() && !labels.has(p.name.toLowerCase()) && /^#[0-9a-f]{6}$/i.test(p.color),'Payment types need unique names and valid colors.')
+      check(p?.version===(version>=16?2:1) && (version<16 || p.currency===null || s.enabled.includes(p.currency)) && validText(p.id) && !paymentIds.has(p.id) && validText(p.name) && p.name===p.name.trim() && !labels.has(p.name.toLowerCase()) && /^#[0-9a-f]{6}$/i.test(p.color),'Payment types need unique names and valid colors.')
       labels.add(p.name.toLowerCase()); paymentIds.add(p.id)
     }
     check(s.defaultPayment===null || paymentIds.has(s.defaultPayment),'Invalid default payment type.')
