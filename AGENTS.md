@@ -11,7 +11,8 @@ Single user, offline-first, all data stays on the device. Edit the defaults belo
 3. Currencies: chosen per entry; a default currency setting; a list of enabled currencies;
    exchange rates per currency, typed or fetched on request. A currency picked in the title bar
    narrows the pages to it; its ≈ button shows every amount converted into it, for display only.
-4. Payment types with colours and a default.
+4. Payment types with colours, a default, and one currency or any currency (multi-currency cards).
+   Add expense remembers the last currency and, per currency, the last payment type and account.
 5. Ledger: expenses, money in and transfers in one list, with type chips, month or custom range,
    search, and grouping by date, category or payment type. Totals per currency.
 6. Accounts: types (bank, cash, e-wallet, savings, credit, investment), opening balance (may be
