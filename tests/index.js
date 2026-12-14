@@ -918,3 +918,10 @@ test('v15 payment types gain a currency from how they were used; any currency ot
   assert.throws(()=>validate(bad))
   const fine=structuredClone(data); fine.paymentTypes[0].currency='SGD'; validate(fine)
 })
+
+import {byUse} from '../src/lib/ledger.js'
+test('choices are ordered by how often they were used, ties keep their order', () => {
+  const items=[{id:'a'},{id:'b'},{id:'c'},{id:'d'}]
+  assert.deepEqual(byUse(items,['c','b','c',null,'','x']).map(i=>i.id),['c','b','a','d'])
+  assert.deepEqual(byUse(items,[]).map(i=>i.id),['a','b','c','d'])
+})

@@ -6,7 +6,7 @@ import {paysIn,amount,category,check,currencies,paymentType,paymentColors,themes
 import {added,csv,importCSV,restore} from '../lib/files.js'
 import {ruleFrom} from '../lib/recurring.js'
 import {recurringUI} from './recurring.js'
-import {activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
+import {byUse,activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
@@ -130,7 +130,8 @@ const recurring=recurringUI(()=>state,change=>save(change),message=>notice(messa
 // expense keeps its own even if it no longer fits.
 function paymentOptions(preferred=f.payment.value) {
   const currency=f.currency.value
-  const fits=state.paymentTypes.filter(p=>paysIn(p,currency) || p.id===editing?.paymentId)
+  const fits=byUse(state.paymentTypes.filter(p=>paysIn(p,currency) || p.id===editing?.paymentId),
+    state.expenses.filter(e=>e.currency===currency).map(e=>e.paymentId))
   f.payment.replaceChildren(new Option('Unspecified',''),...fits.map(p=>new Option(p.name,p.id)))
   f.payment.value=fits.some(p=>p.id===preferred)?preferred:''
 }
@@ -153,9 +154,11 @@ function rememberedChoices() {
 }
 function accountOptions(preferred=f.account.value) {
   // Archived accounts are hidden, except the one an edited or duplicated expense already uses.
-  const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId || a.id===copiedAccount))
+  // Most used first: expenses paid from an account and transfers out of it.
+  const sorted=byUse(state.accounts,[...state.expenses.map(e=>e.accountId),...state.transfers.map(t=>t.from)])
+  const accounts=sorted.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId || a.id===copiedAccount))
   // A new expense can also be paid from an account in another currency (see showConversion).
-  const others=editing?[]:state.accounts.filter(a=>!a.archived && a.currency!==f.currency.value)
+  const others=editing?[]:sorted.filter(a=>!a.archived && a.currency!==f.currency.value)
   $('#expenseAccountField').hidden=!accounts.length && !state.accounts.some(a=>!a.archived)
   const group=node('optgroup'); group.label='Pay from another currency'
   group.append(...others.map(a=>new Option(a.name+' · '+a.currency,a.id)))
