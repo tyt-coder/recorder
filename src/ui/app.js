@@ -6,7 +6,7 @@ import {paysIn,amount,category,check,currencies,paymentType,paymentColors,themes
 import {added,csv,importCSV,restore} from '../lib/files.js'
 import {ruleFrom} from '../lib/recurring.js'
 import {recurringUI} from './recurring.js'
-import {activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
+import {byUse,activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
@@ -130,7 +130,8 @@ const recurring=recurringUI(()=>state,change=>save(change),message=>notice(messa
 // expense keeps its own even if it no longer fits.
 function paymentOptions(preferred=f.payment.value) {
   const currency=f.currency.value
-  const fits=state.paymentTypes.filter(p=>paysIn(p,currency) || p.id===editing?.paymentId)
+  const fits=byUse(state.paymentTypes.filter(p=>paysIn(p,currency) || p.id===editing?.paymentId),
+    state.expenses.filter(e=>e.currency===currency).map(e=>e.paymentId))
   f.payment.replaceChildren(new Option('Unspecified',''),...fits.map(p=>new Option(p.name,p.id)))
   f.payment.value=fits.some(p=>p.id===preferred)?preferred:''
 }
@@ -151,12 +152,16 @@ function rememberedChoices() {
   paymentOptions(payment)
   accountOptions(last && typeof last.account==='string'?last.account:paymentAccount() ?? '')
 }
+// Accounts an expense can be paid from: open ones that are not investments.
+const spendable=a=>!a.archived && a.type!=='investment'
 function accountOptions(preferred=f.account.value) {
-  // Archived accounts are hidden, except the one an edited or duplicated expense already uses.
-  const accounts=state.accounts.filter(a=>a.currency===f.currency.value && (!a.archived || a.id===editing?.accountId || a.id===copiedAccount))
+  // Most used first: expenses paid from an account and transfers out of it.
+  const sorted=byUse(state.accounts,[...state.expenses.map(e=>e.accountId),...state.transfers.map(t=>t.from)])
+  // Investment and archived accounts are not offered, except the one an edited or copied expense uses.
+  const accounts=sorted.filter(a=>a.currency===f.currency.value && (spendable(a) || a.id===editing?.accountId || a.id===copiedAccount))
   // A new expense can also be paid from an account in another currency (see showConversion).
-  const others=editing?[]:state.accounts.filter(a=>!a.archived && a.currency!==f.currency.value)
-  $('#expenseAccountField').hidden=!accounts.length && !state.accounts.some(a=>!a.archived)
+  const others=editing?[]:sorted.filter(a=>spendable(a) && a.currency!==f.currency.value)
+  $('#expenseAccountField').hidden=!accounts.length && !state.accounts.some(spendable)
   const group=node('optgroup'); group.label='Pay from another currency'
   group.append(...others.map(a=>new Option(a.name+' · '+a.currency,a.id)))
   f.account.replaceChildren(new Option('Untracked',''),...accounts.map(a=>new Option(a.name,a.id)),...(others.length?[group]:[]))
@@ -164,7 +169,7 @@ function accountOptions(preferred=f.account.value) {
   showConversion()
 }
 function paymentAccount() {
-  const linked=state.accounts.filter(a=>!a.archived && a.paymentIds.includes(f.payment.value))
+  const linked=state.accounts.filter(a=>spendable(a) && a.paymentIds.includes(f.payment.value))
   return (linked.find(a=>a.currency===f.currency.value) ?? (editing?null:linked[0]))?.id
 }
 // Paying from an account in another currency: the amount charged to it, the account the money is
@@ -180,7 +185,7 @@ function showConversion() {
   if(!from) return
   if(f.repeat.value) f.repeat.value=''
   $('#convertFromName').textContent=from.name; $('#convertFromCode').textContent=from.currency
-  const into=state.accounts.filter(a=>!a.archived && a.currency===f.currency.value)
+  const into=state.accounts.filter(a=>spendable(a) && a.currency===f.currency.value)
   const chosen=into.some(a=>a.id===f.through.value)?f.through.value:conversionTarget(state,from.id,f.currency.value)
   f.through.replaceChildren(...into.map(a=>new Option(a.name,a.id))); f.through.value=chosen ?? ''
   f.through.disabled=!into.length

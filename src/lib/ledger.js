@@ -169,3 +169,8 @@ export function currenciesInUse(data) {
 // Whether an entry belongs to a currency; '' means every currency. A transfer between two
 // currencies belongs to both.
 export const inCurrency=(entry,code)=>!code || entry.currency===code || entry.receivedCurrency===code
+// Items ordered by how often their id appears in `used`, most used first; ties keep their order.
+export function byUse(items,used) {
+  const count=new Map(); for(const id of used) if(id) count.set(id,(count.get(id) ?? 0)+1)
+  return items.map((item,i)=>({item,i,n:count.get(item.id) ?? 0})).sort((a,b)=>b.n-a.n || a.i-b.i).map(x=>x.item)
+}

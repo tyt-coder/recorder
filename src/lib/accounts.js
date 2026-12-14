@@ -223,7 +223,7 @@ export function netWorthSeries(data,months) {
 // there, both made by one Save. The account to convert into is the one most recently transferred
 // into from `fromId` in that currency, else the first active account in it.
 export function conversionTarget(data,fromId,currency) {
-  const into=new Map(data.accounts.filter(a=>!a.archived && a.currency===currency && a.id!==fromId).map(a=>[a.id,a]))
+  const into=new Map(data.accounts.filter(a=>!a.archived && a.type!=='investment' && a.currency===currency && a.id!==fromId).map(a=>[a.id,a]))
   const last=data.transfers.filter(t=>t.from===fromId && into.has(t.to)).sort((a,b)=>(b.date+(b.time ?? '')).localeCompare(a.date+(a.time ?? '')))[0]
   return last?.to ?? [...into.keys()][0] ?? null
 }

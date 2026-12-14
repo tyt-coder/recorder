@@ -883,8 +883,8 @@ import {conversionTarget,convertedPurchase} from '../src/lib/accounts.js'
 test('paying in MYR from an SGD account: one save makes the transfer and the expense, rate from the two amounts',()=>{
   const data=initial()
   const acct=(id,currency)=>({version:4,id,name:id,currency,opening:10000,paymentIds:[],type:'bank',archived:false,portfolio:'',updateEvery:7})
-  data.accounts.push(acct('wiseSG','SGD'),acct('wiseMY','MYR'),acct('maybank','MYR'))
-  assert.equal(conversionTarget(data,'wiseSG','MYR'),'wiseMY')
+  data.accounts.push({...acct('asb','MYR'),type:'investment'},acct('wiseSG','SGD'),acct('wiseMY','MYR'),acct('maybank','MYR'))
+  assert.equal(conversionTarget(data,'wiseSG','MYR'),'wiseMY','never converts into an investment')
   data.transfers.push({version:3,id:'t0',from:'wiseSG',to:'maybank',amount:100,received:320,date:'2026-12-01',time:''})
   assert.equal(conversionTarget(data,'wiseSG','MYR'),'maybank')
   assert.equal(conversionTarget(data,'wiseSG','JPY'),null)
@@ -917,4 +917,11 @@ test('v15 payment types gain a currency from how they were used; any currency ot
   const bad=structuredClone(data); bad.paymentTypes[0].currency='JPY'
   assert.throws(()=>validate(bad))
   const fine=structuredClone(data); fine.paymentTypes[0].currency='SGD'; validate(fine)
+})
+
+import {byUse} from '../src/lib/ledger.js'
+test('choices are ordered by how often they were used, ties keep their order', () => {
+  const items=[{id:'a'},{id:'b'},{id:'c'},{id:'d'}]
+  assert.deepEqual(byUse(items,['c','b','c',null,'','x']).map(i=>i.id),['c','b','a','d'])
+  assert.deepEqual(byUse(items,[]).map(i=>i.id),['a','b','c','d'])
 })
