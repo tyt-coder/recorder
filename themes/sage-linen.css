@@ -11,3 +11,5 @@
 [data-theme="Sage & Linen"] .claim-note {color:var(--clay)}
 [data-theme="Sage & Linen"] #themes button[aria-pressed="true"] {background:var(--tint)}
 [data-theme="Sage & Linen"] #reminder {background:#f3e3cf}
+
+:root[data-theme="Sage & Linen"] {--top-bar:var(--surface)}

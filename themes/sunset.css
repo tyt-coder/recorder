@@ -53,3 +53,5 @@
    gradient, so give the page a solid sky colour underneath for it to pick up. */
 html[data-theme="Sunset"],
 [data-theme="Sunset"] body {background-color:var(--sky1)}
+
+:root[data-theme="Sunset"] {--top-bar:var(--sky1)}

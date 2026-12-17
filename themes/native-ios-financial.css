@@ -52,3 +52,5 @@
 [data-theme="Native iOS Financial"] .cal {--cal-fill:var(--accent-fill)}
 [data-theme="Native iOS Financial"] .insight-more {color:var(--accent-primary)}
 :root[data-dark][data-theme="Native iOS Financial"] {color-scheme:dark}
+
+:root[data-theme="Native iOS Financial"] {--top-bar:var(--bg-canvas)}

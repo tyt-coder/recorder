@@ -399,6 +399,13 @@ header h1 {margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em;color:v
 /* The title bar stays at the top; its large title shrinks into it as the page scrolls (motion.js
    sets --shrink from 0 at the top to 1 after 56px), as in Recorder Lab. */
 header {position:sticky;top:0;z-index:3}
+/* iOS colours the strip behind the clock and battery from the page's solid background colour as the
+   app opens. Every theme names the colour at the top of its screen (its title bar) as --top-bar; the
+   page root is painted with it before the first frame and the app reports it as theme-color. */
+:root {--top-bar:#ffffff}
+html {background-color:var(--top-bar)}
+/* body carries the same solid colour; the page colour is drawn over it as an image, as in Fuji. */
+body {background-color:var(--top-bar);background-image:linear-gradient(var(--page),var(--page));min-height:100dvh}
 header h1 {transform-origin:left center;transform:scale(calc(1 - var(--shrink,0) * .4));will-change:transform}
 @media(prefers-reduced-motion:reduce) {header h1 {transform:none}}
 header>div {min-height:48px}

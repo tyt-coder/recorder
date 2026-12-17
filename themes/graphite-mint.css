@@ -27,3 +27,5 @@
 [data-theme="Graphite & Mint"] .change-chip.down {background:#1f4635;color:#9fe6c3}
 [data-theme="Graphite & Mint"] .worth-change.gain {color:#8bd9b5}
 [data-theme="Graphite & Mint"] .cal {--cal-on:var(--page)}
+
+:root[data-theme="Graphite & Mint"] {--top-bar:var(--surface)}
