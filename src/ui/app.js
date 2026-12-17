@@ -337,7 +337,7 @@ const swatches={
   'Comic pop':'linear-gradient(135deg,#2450d6 58%,#ffd23f 58%)',
   'Fuji':'url(scenes/fuji-day.svg) center 30%/cover,#b7d0ea',
   'Sunset':'url(scenes/sunset-day.svg) 62% 50%/cover,#f0ad98',
-  'Tangerine':'url(scenes/tangerine-day.svg) 80% 40%/cover,#ff9500'
+  'Tangerine':'linear-gradient(135deg,#f2f2f7 50%,#ff9500 50%)'
 }
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
