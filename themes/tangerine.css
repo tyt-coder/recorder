@@ -1,0 +1,52 @@
+/* Tangerine theme for Recorder. Loaded only while this theme is in use (see index.html). */
+/* Tangerine: the goal app's look. iOS grouped grey (#f2f2f7) with white cards, pure black with
+   #1c1c1e cards in dark mode, and iOS system orange (#ff9500, #ff9f0a in dark) for what you act on.
+   A soft orange glow sits behind the title bar and fades out before the content; nothing else is drawn.
+   White on #ff9500 is too faint to read, so orange fills carry dark text; orange text uses #c93400. */
+:root[data-theme="Tangerine"] {
+  color-scheme:light;
+  --glow:#ffd8a6; --bg-canvas:#fbe6cc; --page:#f2f2f7; --surface:#ffffff;
+  --ink:#1c1c1e; --muted:#5c5c62; --line:rgb(60 60 67 / 14%); --wash:#f2f2f7; --tint:#ffefd9;
+  --theme-accent:#c93400; --accent-fill:#ff9500; --on-accent:#1f1300;
+  --gain:#1f7a3a; --loss:#c4231a; --warn:#8a4a00; --warn-bg:#fff0d6;
+  --danger:var(--loss); --danger-tint:color-mix(in srgb,var(--loss) 12%,transparent);
+  accent-color:#ff9500;
+}
+/* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
+:root[data-dark][data-theme="Tangerine"] {
+  color-scheme:dark;
+  --glow:#4a2800; --bg-canvas:#1f1203; --page:#000000; --surface:#1c1c1e;
+  --ink:#ffffff; --muted:#aeaeb2; --line:rgb(84 84 88 / 45%); --wash:#2c2c2e; --tint:#3a2508;
+  --theme-accent:#ff9f0a; --accent-fill:#ff9f0a; --on-accent:#1f1300;
+  --gain:#30d158; --loss:#ff6961; --warn:#ffc65c; --warn-bg:#3b2e12;
+}
+/* The glow: strongest at the very top (where iOS picks the status bar colour), gone by the first card. */
+html[data-theme="Tangerine"] {background:radial-gradient(120% 220px at 78% -30px,var(--glow),transparent 75%) no-repeat,linear-gradient(var(--bg-canvas),var(--page) 210px) no-repeat,var(--page)}
+[data-theme="Tangerine"] body {background:transparent}
+[data-theme="Tangerine"] header {background:color-mix(in srgb,var(--bg-canvas) calc(var(--shrink,0)*100%),transparent);color:var(--ink);border-bottom:0}
+/* Surfaces: white cards on grey, hairlines, no heavy shadows. */
+[data-theme="Tangerine"] :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article,.monthly,.convert-note,#viewCurrency,#typeFilter button,#pendingFilter,.pill-button) {background-color:var(--surface);color:var(--ink)}
+[data-theme="Tangerine"] :is(input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,#typeFilter button,#pendingFilter) {border-color:var(--line)}
+[data-theme="Tangerine"] :is(.monthly,.analytics-card,.settings-group,.day-records,.worth-card,.due-card,.account-row,.edit-list,.portfolio) {border:0;box-shadow:none}
+[data-theme="Tangerine"] .bottom-nav {background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+[data-theme="Tangerine"] :is(.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.sheet-close) {background:var(--wash)}
+[data-theme="Tangerine"] .day-records .record-item + .record-item::before {background:var(--line)}
+/* Orange for what you act on and what is selected. */
+[data-theme="Tangerine"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true],.primary,#addRecord) {background:var(--accent-fill);color:var(--on-accent);border-color:var(--accent-fill)}
+[data-theme="Tangerine"] #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-accent)}
+[data-theme="Tangerine"] #addRecord {box-shadow:0 6px 18px -6px rgb(255 149 0 / .55)}
+[data-theme="Tangerine"] :is(.day-group summary::before,.record-meta) {color:var(--muted)}
+[data-theme="Tangerine"] :is(h2,h3) {color:var(--ink)}
+[data-theme="Tangerine"] :is(#monthTotals,#accountTotals) strong,
+[data-theme="Tangerine"] #chartTotal {color:var(--theme-accent)}
+[data-theme="Tangerine"] .record-face b {color:var(--ink);font-variant-numeric:tabular-nums}
+[data-theme="Tangerine"] .record-face.money-in b {color:var(--gain)}
+[data-theme="Tangerine"] :is(#reminder,.value-reminder,.due-tag) {background:var(--warn-bg);color:var(--warn)}
+[data-theme="Tangerine"] :is(.claim-note,.record-face .claim-note) {color:var(--warn)}
+[data-theme="Tangerine"] .claim-note.reimbursed {color:var(--gain)}
+[data-theme="Tangerine"] :is(.gain-pill.up,.change-chip.down) {background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
+[data-theme="Tangerine"] :is(.gain-pill.down,.change-chip.up) {background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}
+[data-theme="Tangerine"] :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
+[data-theme="Tangerine"] :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
+[data-theme="Tangerine"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
+[data-theme="Tangerine"] #editor #suggestions .reuse {background:var(--tint);border-color:var(--theme-accent);color:var(--theme-accent)}
