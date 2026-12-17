@@ -859,8 +859,8 @@ function renderAnalytics(records,totals) {
   const inSpan=e=>!pick.span || (e.date>=pick.span.start && e.date<=pick.span.end)
   const spanLabel=pick.span && (pick.span.key.length===10?shortDate:shortMonth).format(new Date(pick.span.start+'T00:00:00Z'))
   renderPicks(names.get(pick.group),colors.get(pick.group),spanLabel)
-  // Spending by day comes first (tap a day to filter what follows). Stats follow both picks; the donut
-  // and list follow the span; the bars follow the group.
+  // One chart at the top (bars, calendar or pie), then the list, then the stats. Stats follow both
+  // picks; the pie and list follow the span; the bars and calendar follow the group.
   renderStats(periodStats(ledgerView.expenses.filter(inGroup),code,pick.span?{kind:'custom',start:pick.span.start,end:pick.span.end}:range,today),code,hide,spanLabel)
   const shown=records.filter(inSpan)
   const prior=priorAmounts(ledgerView.expenses,code,field,range,today)
@@ -1009,7 +1009,8 @@ function renderDaily({unit,points},part,code,today,hide,partColor) {
   const top=shown.reduce((m,p)=>p.amount>m?p.amount:m,0n)
   const peak=shown.find(p=>p.amount===top && top>0n)
   const now=unit==='day'?today:today.slice(0,7)
-  $('#dailyTitle').textContent='Spending by '+unit
+  const asPie=dailyView==='pie'
+  $('#dailyTitle').textContent=asPie?'Share of spending':'Spending by '+unit
   const chart=$('#dailyChart')
   chart.style.setProperty('--count',points.length)
   chart.classList.toggle('has-part',Boolean(part)); chart.classList.toggle('has-pick',Boolean(pick.span))
@@ -1029,17 +1030,20 @@ function renderDaily({unit,points},part,code,today,hide,partColor) {
   const picked=pick.span && shown.find(p=>p.key===pick.span.key)
   const asCalendar=unit==='day' && dailyView==='calendar'
   $('#dailyPeak').textContent=picked?label(picked.key)+(hide?'':' · '+code+' '+decimal(picked.amount,code))+' · tap it again to show all':peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+decimal(peak.amount,code))+' · tap a '+(asCalendar?'day':'bar')+' to filter':''
-  // Bars or a calendar: only days can be shown as a calendar, so long ranges keep their monthly bars.
-  $('#dailyView').hidden=unit!=='day'
-  for(const button of $('#dailyView').children) if(button.dataset.view) button.setAttribute('aria-pressed',String(button.dataset.view===(asCalendar?'calendar':'bars')))
+  // Bars, a calendar or the pie, one at a time at the top. Only days can be shown as a calendar, so
+  // long ranges keep their monthly bars.
+  $('#dailyView').querySelector('[data-view=calendar]').hidden=unit!=='day'
+  const showing=asPie?'pie':asCalendar?'calendar':'bars'
+  for(const button of $('#dailyView').children) if(button.dataset.view) button.setAttribute('aria-pressed',String(button.dataset.view===showing))
   glide($('#dailyView'))
+  $('#dailyPanel').hidden=asPie; $('#piePanel').hidden=!asPie
   chart.hidden=$('#dailyAxis').hidden=asCalendar
   $('#dailyCalendar').hidden=!asCalendar
   if(asCalendar) renderCalendar(shown,code,today,hide,top)
 }
 // The period's days as a month grid, each shaded by what was spent, in five steps against the highest day.
 const dailyViewKey='recorder-daily-view'
-let dailyView=localStorage.getItem(dailyViewKey)==='calendar'?'calendar':'bars'
+let dailyView=['calendar','pie'].includes(localStorage.getItem(dailyViewKey))?localStorage.getItem(dailyViewKey):'bars'
 const longDate=new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})
 const weekdayName=new Intl.DateTimeFormat(undefined,{weekday:'narrow',timeZone:'UTC'})
 // 0 for Sunday … 6 for Saturday, from the locale's own week; Monday where the browser can't say.
