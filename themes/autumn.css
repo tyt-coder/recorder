@@ -1,0 +1,55 @@
+/* Autumn theme for Recorder. Loaded only while this theme is in use (see index.html). */
+:root[data-dark][data-theme="Autumn"] {color-scheme:dark}
+/* Autumn: maple hills in autumn around iOS system orange (#ff9500, as in the goal app), drawn as two
+   small SVGs (scenes/), an afternoon in light mode and a harvest moon in dark. Laid out as Fuji: the
+   scene sits at the top below the status bar, with the title on its sky, and cards scroll up over it.
+   White on #ff9500 is too faint to read, so orange buttons carry dark text; orange text uses #c93400. */
+:root[data-theme="Autumn"] {
+  color-scheme:light; --sw:min(100vw,640px);
+  --sky1:#cfe1ee; --sky2:#f7f2ec; --bg-canvas:var(--sky1); --page:var(--sky2); --surface:#fffdfa;
+  --ink:#1f1a16; --muted:#52473e; --line:#ece3d8; --theme-accent:#c93400; --accent-fill:#ff9500; --on-accent:#1f1300;
+  --tint:#ffe9cc; --wash:#fbf4ec; --warn:#8a4a00; --warn-bg:#fdebcc; --gain:#17663a; --loss:#a3311f;
+  --danger:var(--loss); --danger-tint:color-mix(in srgb,var(--loss) 12%,transparent); --scene:url(../scenes/autumn-day.svg);
+  --r-card:18px; accent-color:#ff9500;
+}
+:root[data-dark][data-theme="Autumn"] {
+  --sky1:#0c1224; --sky2:#16182a; --surface:#22243a; --ink:#f5efe8; --muted:#c2b8ad; --line:#363852;
+  --theme-accent:#ff9f0a; --accent-fill:#ff9f0a; --on-accent:#1f1300; --tint:#3a2a1a; --wash:#1f2136;
+  --warn:#ffc65c; --warn-bg:#3b2e12; --gain:#7fd9a0; --loss:#ff9a85; --scene:url(../scenes/autumn-night.svg);
+}
+[data-theme="Autumn"] body {background:var(--scene) no-repeat center calc(env(safe-area-inset-top,0px) - var(--sw)*.05)/var(--sw) auto,linear-gradient(var(--sky1),var(--sky2) calc(var(--sw)*.75 + env(safe-area-inset-top,0px)),var(--sky2))}
+[data-theme="Autumn"] header {background:color-mix(in srgb,var(--sky1) calc(var(--shrink,0)*100%),transparent);color:var(--ink);border-bottom:0}
+[data-theme="Autumn"] main {padding-top:max(8px,calc(var(--sw)*.44 - 48px))}
+[data-theme="Autumn"] :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article,.monthly,.convert-note,#viewCurrency,#typeFilter button,#pendingFilter,.pill-button) {background-color:var(--surface);color:var(--ink)}
+[data-theme="Autumn"] :is(input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,#typeFilter button,#pendingFilter) {border-color:var(--line)}
+[data-theme="Autumn"] :is(.monthly,.analytics-card,.settings-group,.day-records,.worth-card,.due-card,.account-row,.edit-list,.portfolio,#reminder,.value-reminder) {border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:18px;box-shadow:0 10px 26px -16px rgb(0 0 0 / .35)}
+[data-theme="Autumn"] .bottom-nav {background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+[data-theme="Autumn"] :is(.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.sheet-close) {background:var(--wash)}
+[data-theme="Autumn"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true],.primary,#addRecord) {background:var(--accent-fill);color:var(--on-accent);border-color:var(--accent-fill)}
+[data-theme="Autumn"] #themes button[aria-pressed=true]::before {box-shadow:0 0 0 1.5px var(--on-accent)}
+[data-theme="Autumn"] #addRecord {box-shadow:0 8px 22px -8px rgb(0 0 0 / .45)}
+/* Date headers and section headings sit plainly on the page, as in OG-Teal: content starts below the scene. */
+[data-theme="Autumn"] :is(.day-group summary::before,.record-meta) {color:var(--muted)}
+[data-theme="Autumn"] :is(h2,h3) {color:var(--ink)}
+[data-theme="Autumn"] :is(#monthTotals,#accountTotals) strong,
+[data-theme="Autumn"] #chartTotal {color:var(--theme-accent)}
+[data-theme="Autumn"] .record-face b {color:var(--ink);font-variant-numeric:tabular-nums}
+[data-theme="Autumn"] .record-face.money-in b {color:var(--gain)}
+[data-theme="Autumn"] :is(#reminder,.value-reminder) {background:var(--warn-bg);color:var(--warn)}
+[data-theme="Autumn"] .due-tag {background:var(--warn-bg);color:var(--warn)}
+[data-theme="Autumn"] :is(.claim-note,.record-face .claim-note) {color:var(--warn)}
+[data-theme="Autumn"] .claim-note.reimbursed {color:var(--gain)}
+[data-theme="Autumn"] :is(.gain-pill.up,.change-chip.down) {background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
+[data-theme="Autumn"] :is(.gain-pill.down,.change-chip.up) {background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}
+[data-theme="Autumn"] :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
+[data-theme="Autumn"] :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
+[data-theme="Autumn"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
+[data-theme="Autumn"] #editor #suggestions .reuse {background:var(--tint);border-color:var(--theme-accent);color:var(--theme-accent)}
+/* The type chips draw no background of their own (their highlight slides), so in Autumn the row sits on a solid pill. */
+[data-theme="Autumn"] #typeFilter {background:var(--surface);border-radius:999px;padding:3px;box-shadow:0 4px 14px -8px rgb(0 0 0 / .3)}
+[data-theme="Autumn"] #typeFilter {gap:2px;padding:2px}
+[data-theme="Autumn"] #typeFilter button {padding:5px 11px;font-size:13px;border-color:transparent}
+/* iOS tints the status bar from the colour at the top of the page. The sky there is an image and a
+   gradient, so give the page a solid sky colour underneath for it to pick up. */
+html[data-theme="Autumn"],
+[data-theme="Autumn"] body {background-color:var(--sky1)}
