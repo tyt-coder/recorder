@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [108,"2026-12-17","New Clay theme: warm ivory paper, soft charcoal text and a clay orange accent, with serif headings and figures, hairline borders and rounded cards. Has a dark version"],
   [107,"2026-12-14","In Add expense, Paid with and From account list your most used choices first, and investment accounts are no longer offered as an account to pay from"],
   [106,"2026-12-14","Add expense remembers your last currency and, for each currency, the payment type and account you last used with it, until you change them. Payment types now have a currency, set in Settings › Payment types: Paid with lists only those for the expense’s currency plus any-currency ones such as Wise. Existing payment types took the one currency you had used them with, or any currency"],
   [105,"2026-12-13","Pay from an account in another currency: in Add expense, choose it under From account (for example Wise SG for a MYR bill), type what it was charged, and one Save records the transfer into your MYR account and the expense, with the rate worked out from your two amounts"],
