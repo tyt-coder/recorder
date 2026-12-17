@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [111,"2026-12-17","In Tangerine the strip behind the clock and battery now matches the orange glow at the top of the page, from the moment the app opens"],
   [110,"2026-12-17","New Tangerine theme in iOS orange: the clean iOS look of grey and white cards (black in dark mode) with system orange for buttons and a soft orange glow behind the title. The + button is now a crisp drawn cross in every theme instead of a text character"],
   [109,"2026-12-17","New Sunset theme: the sun going down into the sea between a headland and a cliff, golden hour in light mode and dusk with a crescent moon in dark. Fuji and Sunset now show a shorter scene, so your entries start about 70 points higher. In Analytics, one chart sits right under the month with a Bars, Calendar and Pie switch, so each is one tap away without scrolling; the list and the stats follow. Ivory & Cobalt and Clay are retired; if you used one, the app switches to OG-Teal"],
   [108,"2026-12-17","New Clay theme: warm ivory paper, soft charcoal text and a clay orange accent, with serif headings and figures, hairline borders and rounded cards. Has a dark version"],

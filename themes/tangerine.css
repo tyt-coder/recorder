@@ -20,9 +20,12 @@
   --theme-accent:#ff9f0a; --accent-fill:#ff9f0a; --on-accent:#1f1300;
   --gain:#30d158; --loss:#ff6961; --warn:#ffc65c; --warn-bg:#3b2e12;
 }
-/* The glow: strongest at the very top (where iOS picks the status bar colour), gone by the first card. */
-html[data-theme="Tangerine"] {background:radial-gradient(120% 220px at 78% -30px,var(--glow),transparent 75%) no-repeat,linear-gradient(var(--bg-canvas),var(--page) 210px) no-repeat,var(--page)}
-[data-theme="Tangerine"] body {background:transparent}
+/* The glow: strongest at the very top, gone by the first card. iOS tints the status bar from the
+   page's solid background colour, not from a gradient, so the glow colour also sits underneath on
+   html and body (as in Fuji); the body is at least a screen tall so the grey covers the rest. */
+html[data-theme="Tangerine"],
+[data-theme="Tangerine"] body {background-color:var(--bg-canvas)}
+[data-theme="Tangerine"] body {background-image:radial-gradient(120% 220px at 78% -30px,var(--glow),transparent 75%),linear-gradient(var(--bg-canvas),var(--page) 210px,var(--page));background-repeat:no-repeat;background-size:100% 100%;min-height:100dvh}
 [data-theme="Tangerine"] header {background:color-mix(in srgb,var(--bg-canvas) calc(var(--shrink,0)*100%),transparent);color:var(--ink);border-bottom:0}
 /* Surfaces: white cards on grey, hairlines, no heavy shadows. */
 [data-theme="Tangerine"] :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article,.monthly,.convert-note,#viewCurrency,#typeFilter button,#pendingFilter,.pill-button) {background-color:var(--surface);color:var(--ink)}
