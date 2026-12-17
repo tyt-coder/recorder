@@ -859,7 +859,8 @@ function renderAnalytics(records,totals) {
   const inSpan=e=>!pick.span || (e.date>=pick.span.start && e.date<=pick.span.end)
   const spanLabel=pick.span && (pick.span.key.length===10?shortDate:shortMonth).format(new Date(pick.span.start+'T00:00:00Z'))
   renderPicks(names.get(pick.group),colors.get(pick.group),spanLabel)
-  // Stats follow both picks; the donut and list follow the span; the bars follow the group.
+  // Spending by day comes first (tap a day to filter what follows). Stats follow both picks; the donut
+  // and list follow the span; the bars follow the group.
   renderStats(periodStats(ledgerView.expenses.filter(inGroup),code,pick.span?{kind:'custom',start:pick.span.start,end:pick.span.end}:range,today),code,hide,spanLabel)
   const shown=records.filter(inSpan)
   const prior=priorAmounts(ledgerView.expenses,code,field,range,today)
