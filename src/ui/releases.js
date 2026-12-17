@@ -1,6 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
-  [109,"2026-12-17","New Sunset theme: the sun going down into the sea between a headland and a cliff, golden hour in light mode and dusk with a crescent moon in dark. Ivory & Cobalt and Clay are retired; if you used one, the app switches to OG-Teal"],
+  [109,"2026-12-17","New Sunset theme: the sun going down into the sea between a headland and a cliff, golden hour in light mode and dusk with a crescent moon in dark. Fuji and Sunset now show a shorter scene, so your entries start about 70 points higher. Ivory & Cobalt and Clay are retired; if you used one, the app switches to OG-Teal"],
   [108,"2026-12-17","New Clay theme: warm ivory paper, soft charcoal text and a clay orange accent, with serif headings and figures, hairline borders and rounded cards. Has a dark version"],
   [107,"2026-12-14","In Add expense, Paid with and From account list your most used choices first, and investment accounts are no longer offered as an account to pay from"],
   [106,"2026-12-14","Add expense remembers your last currency and, for each currency, the payment type and account you last used with it, until you change them. Payment types now have a currency, set in Settings › Payment types: Paid with lists only those for the expense’s currency plus any-currency ones such as Wise. Existing payment types took the one currency you had used them with, or any currency"],
