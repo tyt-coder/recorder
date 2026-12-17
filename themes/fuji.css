@@ -17,9 +17,9 @@
   --theme-accent:#8cc8e6; --accent-fill:#8cc8e6; --on-accent:#06233a; --tint:#1b3550; --wash:#1d2848;
   --warn:#ffc65c; --warn-bg:#3b2e12; --gain:#7fd9a0; --loss:#ff9a85; --scene:url(../scenes/fuji-night.svg);
 }
-[data-theme="Fuji"] body {background:var(--scene) no-repeat center top env(safe-area-inset-top,0px)/var(--sw) auto,linear-gradient(var(--sky1),var(--sky2) calc(var(--sw)*.8 + env(safe-area-inset-top,0px)),var(--sky2))}
+[data-theme="Fuji"] body {background:var(--scene) no-repeat center calc(env(safe-area-inset-top,0px) - var(--sw)*.05)/var(--sw) auto,linear-gradient(var(--sky1),var(--sky2) calc(var(--sw)*.75 + env(safe-area-inset-top,0px)),var(--sky2))}
 [data-theme="Fuji"] header {background:color-mix(in srgb,var(--sky1) calc(var(--shrink,0)*100%),transparent);color:var(--ink);border-bottom:0}
-[data-theme="Fuji"] main {padding-top:max(8px,calc(var(--sw)*.625 - 48px))}
+[data-theme="Fuji"] main {padding-top:max(8px,calc(var(--sw)*.44 - 48px))}
 [data-theme="Fuji"] :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article,.monthly,.convert-note,#viewCurrency,#typeFilter button,#pendingFilter,.pill-button) {background-color:var(--surface);color:var(--ink)}
 [data-theme="Fuji"] :is(input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,#typeFilter button,#pendingFilter) {border-color:var(--line)}
 [data-theme="Fuji"] :is(.monthly,.analytics-card,.settings-group,.day-records,.worth-card,.due-card,.account-row,.edit-list,.portfolio,#reminder,.value-reminder) {border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:18px;box-shadow:0 10px 26px -16px rgb(0 0 0 / .35)}

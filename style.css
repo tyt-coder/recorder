@@ -615,7 +615,7 @@ button,.file-button,summary {transition:transform var(--t-press) var(--ease-pres
 /* Spending by day: a Bars · Calendar switch, and the calendar itself. */
 .daily-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 12px}
 .analytics-card .daily-head h3 {margin:0;white-space:nowrap}
-.daily-view {grid-template-columns:repeat(2,auto);margin:0;flex-shrink:0}
+.daily-view {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0;flex:1}#piePanel .chart-block{margin-bottom:4px}
 .daily-view button {min-height:32px;padding:4px 12px;font-size:13px}
 .cal {--cal-fill:var(--accent);--cal-on:#fff;padding:8px 8px 10px;border-radius:var(--r-control);background:var(--wash)}
 

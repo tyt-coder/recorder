@@ -331,13 +331,12 @@ function showCategoryField() {
 }
 // Swatches show each theme's look; two-tone themes show their surface and highlight, not the accent alone.
 const swatches={
-  'Ivory & Cobalt':'linear-gradient(135deg,#faf7f0 50%,#f6c324 50%)',
   'Graphite & Mint':'linear-gradient(135deg,#242a2d 50%,#8bd9b5 50%)',
   'Sage & Linen':'linear-gradient(135deg,#f4f0e6 50%,#3d6b4f 50%)',
   'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#4a3f33 50%)',
   'Comic pop':'linear-gradient(135deg,#2450d6 58%,#ffd23f 58%)',
   'Fuji':'url(scenes/fuji-day.svg) center 30%/cover,#b7d0ea',
-  'Clay':'linear-gradient(135deg,#f5f4ee 50%,#c15f3c 50%)'
+  'Sunset':'url(scenes/sunset-day.svg) 62% 50%/cover,#f0ad98'
 }
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
@@ -410,7 +409,7 @@ on($('#defaultPayment'),'change',async e=>{
 function syncThemeColor() {
   const root=document.documentElement
   const canvas=getComputedStyle(root).getPropertyValue('--bg-canvas').trim()
-  document.querySelector('meta[name=theme-color]').content=canvas || ({'Ivory & Cobalt':'#faf7f0','Graphite & Mint':'#171b1d','Sage & Linen':'#f4f0e6'})[root.dataset.theme] || '#ffffff'
+  document.querySelector('meta[name=theme-color]').content=canvas || ({'Graphite & Mint':'#171b1d','Sage & Linen':'#f4f0e6'})[root.dataset.theme] || '#ffffff'
   // Kept on this device so index.html can apply the theme before the first frame: iOS picks the
   // status bar colour as the app opens, before the ledger has loaded.
   try {localStorage.setItem('recorder-theme',root.dataset.theme)} catch {}
@@ -421,7 +420,7 @@ function renderAppearance() {
   for(const button of $('#appearanceMode').children) if(button.dataset.mode) button.setAttribute('aria-pressed',String(button.dataset.mode===appearance()))
   glide($('#appearanceMode'))
   // Graphite & Mint is always dark; the classic themes are always light.
-  const both=['Native iOS Financial','Paper Ledger','Comic pop','Fuji','Clay'].includes(state?.settings.theme)
+  const both=['Native iOS Financial','Paper Ledger','Comic pop','Fuji','Sunset'].includes(state?.settings.theme)
   $('#appearanceHelp').textContent=both?'Automatic follows your iPhone. Saved on this device.':'This theme has one look; the choice applies to themes with a dark version. Saved on this device.'
 }
 function appearanceChanged() {syncThemeColor(); renderAppearance(); if(state) {renderRecords(); glide($('.bottom-nav')); glide($('#typeFilter'))}}
@@ -430,7 +429,7 @@ followSystem(appearanceChanged)
 // Each theme beyond OG-Teal and OG-Blue has its own stylesheet in themes/, loaded only while it is in
 // use (index.html adds it before the first frame). Switching loads the new sheet first, then changes
 // the look and drops the old sheet, so nothing shows half-styled. Keep this list in step with index.html.
-const themeSheets=new Set(['Ivory & Cobalt','Graphite & Mint','Native iOS Financial','Sage & Linen','Paper Ledger','Comic pop','Fuji','Clay'])
+const themeSheets=new Set(['Graphite & Mint','Native iOS Financial','Sage & Linen','Paper Ledger','Comic pop','Fuji','Sunset'])
 const themeSheet=name=>themeSheets.has(name)?'./themes/'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.css':null
 let themeWanted=null
 function useTheme(name,applied) {
@@ -452,7 +451,7 @@ function useTheme(name,applied) {
 function themeApplied() {
   syncThemeColor()
   // Themes with a light and a dark version take their accent from CSS, which switches with the iPhone's appearance.
-  const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Comic pop':'var(--theme-accent)','Fuji':'var(--theme-accent)','Clay':'var(--clay-accent)'}
+  const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Comic pop':'var(--theme-accent)','Fuji':'var(--theme-accent)','Sunset':'var(--theme-accent)'}
   document.documentElement.style.setProperty('--accent',cssAccent[state.settings.theme] ?? themes[state.settings.theme])
   glide($('.bottom-nav')); glide($('#typeFilter')); renderAppearance()
 }
@@ -768,7 +767,7 @@ const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7',
 const themePalettes={
   'Fuji':['#2b6a8a','#e48aa6','#5f8f6a','#d9773f','#6c74b8','#c9a227','#8a6aa8','#7d8b99'],
   'Comic pop':['#2450d6','#f2b400','#e0457b','#1f9e8a','#7a4fd6','#f07b2e','#5aa83c','#6d7f99'],
-  'Clay':['#c15f3c','#5b7a99','#7c9a6b','#d4a24c','#9a6b8f','#4f8a85','#b07d62','#8a8778'],
+  'Sunset':['#c8553d','#5b5f9e','#e0a03a','#8a4f7d','#3f8a8c','#e27d8c','#7a8f4a','#8f7a72'],
   'Paper Ledger':['#5a4a3a','#8a3a30','#3f5f73','#6f7a45','#a57a3c','#6b4f6e','#4f7466','#9a8a74']
 }
 function categoryColors(categories) {
@@ -860,7 +859,8 @@ function renderAnalytics(records,totals) {
   const inSpan=e=>!pick.span || (e.date>=pick.span.start && e.date<=pick.span.end)
   const spanLabel=pick.span && (pick.span.key.length===10?shortDate:shortMonth).format(new Date(pick.span.start+'T00:00:00Z'))
   renderPicks(names.get(pick.group),colors.get(pick.group),spanLabel)
-  // Stats follow both picks; the donut and list follow the span; the bars follow the group.
+  // One chart at the top (bars, calendar or pie), then the list, then the stats. Stats follow both
+  // picks; the pie and list follow the span; the bars and calendar follow the group.
   renderStats(periodStats(ledgerView.expenses.filter(inGroup),code,pick.span?{kind:'custom',start:pick.span.start,end:pick.span.end}:range,today),code,hide,spanLabel)
   const shown=records.filter(inSpan)
   const prior=priorAmounts(ledgerView.expenses,code,field,range,today)
@@ -1009,7 +1009,8 @@ function renderDaily({unit,points},part,code,today,hide,partColor) {
   const top=shown.reduce((m,p)=>p.amount>m?p.amount:m,0n)
   const peak=shown.find(p=>p.amount===top && top>0n)
   const now=unit==='day'?today:today.slice(0,7)
-  $('#dailyTitle').textContent='Spending by '+unit
+  const asPie=dailyView==='pie'
+  $('#dailyTitle').textContent=asPie?'Share of spending':'Spending by '+unit
   const chart=$('#dailyChart')
   chart.style.setProperty('--count',points.length)
   chart.classList.toggle('has-part',Boolean(part)); chart.classList.toggle('has-pick',Boolean(pick.span))
@@ -1029,17 +1030,20 @@ function renderDaily({unit,points},part,code,today,hide,partColor) {
   const picked=pick.span && shown.find(p=>p.key===pick.span.key)
   const asCalendar=unit==='day' && dailyView==='calendar'
   $('#dailyPeak').textContent=picked?label(picked.key)+(hide?'':' · '+code+' '+decimal(picked.amount,code))+' · tap it again to show all':peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+decimal(peak.amount,code))+' · tap a '+(asCalendar?'day':'bar')+' to filter':''
-  // Bars or a calendar: only days can be shown as a calendar, so long ranges keep their monthly bars.
-  $('#dailyView').hidden=unit!=='day'
-  for(const button of $('#dailyView').children) if(button.dataset.view) button.setAttribute('aria-pressed',String(button.dataset.view===(asCalendar?'calendar':'bars')))
+  // Bars, a calendar or the pie, one at a time at the top. Only days can be shown as a calendar, so
+  // long ranges keep their monthly bars.
+  $('#dailyView').querySelector('[data-view=calendar]').hidden=unit!=='day'
+  const showing=asPie?'pie':asCalendar?'calendar':'bars'
+  for(const button of $('#dailyView').children) if(button.dataset.view) button.setAttribute('aria-pressed',String(button.dataset.view===showing))
   glide($('#dailyView'))
+  $('#dailyPanel').hidden=asPie; $('#piePanel').hidden=!asPie
   chart.hidden=$('#dailyAxis').hidden=asCalendar
   $('#dailyCalendar').hidden=!asCalendar
   if(asCalendar) renderCalendar(shown,code,today,hide,top)
 }
 // The period's days as a month grid, each shaded by what was spent, in five steps against the highest day.
 const dailyViewKey='recorder-daily-view'
-let dailyView=localStorage.getItem(dailyViewKey)==='calendar'?'calendar':'bars'
+let dailyView=['calendar','pie'].includes(localStorage.getItem(dailyViewKey))?localStorage.getItem(dailyViewKey):'bars'
 const longDate=new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})
 const weekdayName=new Intl.DateTimeFormat(undefined,{weekday:'narrow',timeZone:'UTC'})
 // 0 for Sunday … 6 for Saturday, from the locale's own week; Monday where the browser can't say.

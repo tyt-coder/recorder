@@ -28,16 +28,15 @@ export function category(name,emoji='') { return {version:2,id:id(),name:name.tr
 export const themes = {
   "Teal": "#086d70",
   "Blue": "#275da4",
-  "Ivory & Cobalt": "#1a429a",
   "Graphite & Mint": "#8bd9b5",
   "Native iOS Financial": "#0060C0",
   "Sage & Linen": "#3d6b4f",
   "Paper Ledger": "#3a3128",
   "Comic pop": "#2450d6",
   "Fuji": "#2b6a8a",
-  "Clay": "#c15f3c"
+  "Sunset": "#b8432c"
 }
-const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo','Gold Leaf','Ultramarine','Ember'])
+const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo','Gold Leaf','Ultramarine','Ember','Ivory & Cobalt','Clay'])
 const appearance = {theme:'Teal', totalsHidden:false}
 export const paymentColors=['#126039','#064ca0','#89256f','#a84b00','#006e80','#ac2537','#696000']
 // A payment type is for one currency (a MYR debit card) or, with currency null, any currency (a
