@@ -409,8 +409,9 @@ on($('#defaultPayment'),'change',async e=>{
 })
 function syncThemeColor() {
   const root=document.documentElement
-  const canvas=getComputedStyle(root).getPropertyValue('--bg-canvas').trim()
-  document.querySelector('meta[name=theme-color]').content=canvas || ({'Graphite & Mint':'#171b1d','Sage & Linen':'#f4f0e6'})[root.dataset.theme] || '#ffffff'
+  // The colour the page root is painted with: each theme's --top-bar, the colour of its title bar.
+  const [r,g,b]=(getComputedStyle(root).backgroundColor.match(/\d+(\.\d+)?/g) ?? [255,255,255]).map(Number)
+  document.querySelector('meta[name=theme-color]').content='#'+[r,g,b].map(n=>Math.round(n).toString(16).padStart(2,'0')).join('')
   // Kept on this device so index.html can apply the theme before the first frame: iOS picks the
   // status bar colour as the app opens, before the ledger has loaded.
   try {localStorage.setItem('recorder-theme',root.dataset.theme)} catch {}

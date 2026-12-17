@@ -70,3 +70,5 @@
 [data-theme="Comic pop"] .record-face.has-payment::before {width:5px;border-radius:3px}
 [data-theme="Comic pop"] #typeFilter {gap:5px}
 [data-theme="Comic pop"] #typeFilter button {padding:5px 10px;font-size:13px;letter-spacing:-.01em}
+
+:root[data-theme="Comic pop"] {--top-bar:var(--page)}

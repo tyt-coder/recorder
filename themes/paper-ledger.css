@@ -62,3 +62,5 @@
 [data-theme="Paper Ledger"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
 [data-theme="Paper Ledger"] .insight-more {color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 :root[data-dark][data-theme="Paper Ledger"] {color-scheme:dark}
+
+:root[data-theme="Paper Ledger"] {--top-bar:var(--bg-canvas)}
