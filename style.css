@@ -405,7 +405,7 @@ header {position:sticky;top:0;z-index:3}
 :root {--top-bar:#ffffff}
 html {background-color:var(--top-bar)}
 /* body carries the same solid colour; the page colour is drawn over it as an image, as in Fuji. */
-body {background-color:var(--top-bar);background-image:linear-gradient(var(--page),var(--page))}
+body {background-color:var(--top-bar);background-image:linear-gradient(var(--page),var(--page));min-height:100dvh}
 header h1 {transform-origin:left center;transform:scale(calc(1 - var(--shrink,0) * .4));will-change:transform}
 @media(prefers-reduced-motion:reduce) {header h1 {transform:none}}
 header>div {min-height:48px}
