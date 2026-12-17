@@ -794,8 +794,8 @@ test('currencies in use and the title bar currency filter',()=>{
   assert.deepEqual(ids('SGD'),['e2'])
 })
 
-test('themes: Comic pop and Fuji are valid appearance settings and survive a JSON backup',()=>{
-  for(const theme of ['Comic pop','Fuji']) {
+test('themes: Comic pop, Fuji and Sunset are valid appearance settings and survive a JSON backup',()=>{
+  for(const theme of ['Comic pop','Fuji','Sunset']) {
     const data=initial(); data.settings.theme=theme
     assert.equal(restore(JSON.stringify(validate(data))).settings.theme,theme)
   }
@@ -869,8 +869,8 @@ test('v14 ledgers gain empty exchange rates based on the default currency; bad r
   assert.throws(()=>validate(self))
 })
 
-test('retired themes: a ledger or backup using Gold Leaf, Ultramarine or Ember falls back to the default theme',()=>{
-  for(const theme of ['Gold Leaf','Ultramarine','Ember']) {
+test('retired themes: a ledger or backup using Gold Leaf, Ultramarine, Ember, Ivory & Cobalt or Clay falls back to the default theme',()=>{
+  for(const theme of ['Gold Leaf','Ultramarine','Ember','Ivory & Cobalt','Clay']) {
     const data=initial(); data.settings.theme=theme
     assert.throws(()=>validate(structuredClone(data)))
     const restored=restore(JSON.stringify(data))
