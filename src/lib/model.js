@@ -35,7 +35,7 @@ export const themes = {
   "Comic pop": "#2450d6",
   "Fuji": "#2b6a8a",
   "Sunset": "#b8432c",
-  "Autumn": "#ff9500"
+  "Tangerine": "#ff9500"
 }
 const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo','Gold Leaf','Ultramarine','Ember','Ivory & Cobalt','Clay'])
 const appearance = {theme:'Teal', totalsHidden:false}

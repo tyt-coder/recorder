@@ -794,8 +794,8 @@ test('currencies in use and the title bar currency filter',()=>{
   assert.deepEqual(ids('SGD'),['e2'])
 })
 
-test('themes: Comic pop, Fuji, Sunset and Autumn are valid appearance settings and survive a JSON backup',()=>{
-  for(const theme of ['Comic pop','Fuji','Sunset','Autumn']) {
+test('themes: Comic pop, Fuji, Sunset and Tangerine are valid appearance settings and survive a JSON backup',()=>{
+  for(const theme of ['Comic pop','Fuji','Sunset','Tangerine']) {
     const data=initial(); data.settings.theme=theme
     assert.equal(restore(JSON.stringify(validate(data))).settings.theme,theme)
   }
