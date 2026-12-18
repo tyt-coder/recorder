@@ -10,7 +10,7 @@
    (an SVG displacement filter) does not render in Safari, so it is left out. */
 :root[data-theme="Clear"] {
   color-scheme:light;
-  --page:#eef0f4; --top-bar:#eaeef6; --wall1:#c9dcf4; --wall2:#efd3e3; --wall3:#d8d2f2; --wall4:#f4e2cc;
+  --page:#eef0f4; --top-bar:#eaeef6; --wall1:#dce7f6; --wall2:#f3e4ec; --wall3:#e4e1f4; --wall4:#f5ece0;
   --glass:rgb(255 255 255 / 36%); --glass-solid:#f7f7f9; --edge:rgb(255 255 255 / 85%); --line:rgb(60 60 67 / 12%);
   --rim-lo:rgb(255 255 255 / 45%); --rim-hi:rgb(255 255 255 / 95%); --rim-base:rgb(60 60 67 / 10%);
   --lens:blur(14px) saturate(170%) brightness(1.05); --lift:0 1px 3px rgb(30 40 70 / 8%),0 14px 36px -12px rgb(30 40 70 / 22%); --underside:rgb(30 40 70 / 10%);
@@ -23,7 +23,7 @@
 /* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
 :root[data-dark][data-theme="Clear"] {
   color-scheme:dark;
-  --page:#0b0c10; --top-bar:#0c0e14; --wall1:#1b2740; --wall2:#2e1d33; --wall3:#20203d; --wall4:#2b2419;
+  --page:#0b0c10; --top-bar:#0c0e14; --wall1:#151c2b; --wall2:#1f1823; --wall3:#191a2b; --wall4:#1e1b16;
   --glass:rgb(255 255 255 / 7%); --glass-solid:#1a1a1d; --edge:rgb(255 255 255 / 12%); --line:rgb(255 255 255 / 10%);
   --rim-lo:rgb(255 255 255 / 10%); --rim-hi:rgb(255 255 255 / 32%); --rim-base:rgb(255 255 255 / 6%);
   --lens:blur(14px) saturate(160%) brightness(1.12); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%); --underside:rgb(0 0 0 / 30%);
@@ -38,13 +38,15 @@
 html[data-theme="Clear"],
 [data-theme="Clear"] body {background-color:var(--top-bar)}
 [data-theme="Clear"] body {background-image:none;min-height:100dvh;isolation:isolate}
-[data-theme="Clear"] body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(var(--top-bar) 0,transparent 80px),
-    radial-gradient(70% 45% at 8% 18%,var(--wall1),transparent 70%),
-    radial-gradient(65% 40% at 96% 38%,var(--wall2),transparent 70%),
-    radial-gradient(70% 45% at 14% 78%,var(--wall3),transparent 70%),
-    radial-gradient(65% 40% at 92% 96%,var(--wall4),transparent 70%),
+[data-theme="Clear"] body::before {content:"";position:fixed;inset:-60px;z-index:-1;pointer-events:none;filter:blur(40px);
+  background:radial-gradient(110% 70% at 0% 15%,var(--wall1),transparent 75%),
+    radial-gradient(100% 65% at 100% 40%,var(--wall2),transparent 75%),
+    radial-gradient(110% 70% at 10% 80%,var(--wall3),transparent 75%),
+    radial-gradient(100% 65% at 95% 100%,var(--wall4),transparent 75%),
     var(--page)}
+/* The flat top colour sits above the blurred wallpaper, so the status bar strip stays one colour. */
+[data-theme="Clear"] body::after {content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px) + 80px);z-index:-1;pointer-events:none;
+  background:linear-gradient(var(--top-bar) 0,var(--top-bar) calc(env(safe-area-inset-top,0px) + 4px),transparent)}
 [data-theme="Clear"] header {background:color-mix(in srgb,var(--top-bar) calc(var(--shrink,0)*80%),transparent);-webkit-backdrop-filter:blur(calc(var(--shrink,0)*20px));backdrop-filter:blur(calc(var(--shrink,0)*20px));color:var(--ink);border-bottom:0}
 /* Glass: clear and lightly blurred, with a lit rim (a gradient border drawn on the border box) and
    hairline inner highlights. Inputs and selects keep a plain edge, since selects draw their arrow as a
