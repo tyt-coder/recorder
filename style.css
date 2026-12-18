@@ -88,6 +88,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .expense-options details[open] {grid-column:1/-1}
 .expense-options summary {min-height:40px;padding-block:8px;font-size:15px}
 #saveExpense,#saveAccount,#receivedToggle {min-height:44px}
+/* Save in the entry sheets is a compact capsule at the bottom right, not a full-width bar: lighter on
+   the eye, and where the thumb rests. It stays 44px tall for an easy tap. */
+:is(#saveExpense,#saveAccount) {justify-self:end;width:auto;min-width:120px;padding:0 22px;border-radius:999px;font-size:16px;font-weight:600;box-shadow:0 6px 16px -8px rgb(0 0 0 / .35)}
 #expense .when {gap:8px}
 /* Motion, shared by the whole app and close to iOS: things move on one smooth, decelerating curve
    with no bounce; colours and fades use a gentle ease. Pages, months and sheets move as in Recorder Lab (motion.js). */
