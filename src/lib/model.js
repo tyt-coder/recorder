@@ -36,7 +36,8 @@ export const themes = {
   "Fuji": "#2b6a8a",
   "Sunset": "#b8432c",
   "Tangerine": "#ff9500",
-  "Clear": "#1c1c1e"
+  "Clear": "#1c1c1e",
+  "Seaside": "#1f6f86"
 }
 const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo','Gold Leaf','Ultramarine','Ember','Ivory & Cobalt','Clay'])
 const appearance = {theme:'Teal', totalsHidden:false}
