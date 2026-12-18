@@ -2,13 +2,20 @@
 /* Clear: for people who pick the Clear icon style on iPhone. No colour of its own: frosted glass
    cards with a fine light edge over a softly shaded grey, near-black ink, and the same ink for what
    you act on. In dark mode the glass sits on near-black and the ink turns white. Categories and
-   gains keep only quiet, greyed tones, so nothing shouts. */
+   gains keep only quiet, greyed tones, so nothing shouts.
+   The glass follows the Safari-safe parts of open Liquid Glass recreations (rdev/liquid-glass-react and
+   nikdelvin/liquid-glass, both MIT; recipe only, no code or dependency taken): light blur with strong
+   saturation, a 1.5px rim lit along a 135° diagonal, hairline inner highlights and a soft drop shadow,
+   and a specular highlight from the top on buttons that brightens when pressed. Their refraction
+   (an SVG displacement filter) does not render in Safari, so it is left out. */
 :root[data-theme="Clear"] {
   color-scheme:light;
   --page:#ececef; --top-bar:#f3f3f5; --haze1:#ffffff; --haze2:#dcdce2;
-  --glass:rgb(255 255 255 / 58%); --glass-solid:#f7f7f9; --edge:rgb(255 255 255 / 85%); --line:rgb(60 60 67 / 12%);
-  --ink:#1c1c1e; --muted:#5e5e63; --wash:rgb(118 118 128 / 10%); --tint:#dcdce1;
-  --clear-accent:#1c1c1e; --accent-fill:rgb(255 255 255 / 72%); --on-accent:#1c1c1e; --button-edge:rgb(60 60 67 / 18%);
+  --glass:rgb(255 255 255 / 42%); --glass-solid:#f7f7f9; --edge:rgb(255 255 255 / 85%); --line:rgb(60 60 67 / 12%);
+  --rim-lo:rgb(255 255 255 / 45%); --rim-hi:rgb(255 255 255 / 95%); --rim-base:rgb(60 60 67 / 10%);
+  --lens:blur(10px) saturate(180%) brightness(1.04); --lift:0 1px 4px rgb(0 0 0 / 6%),0 12px 40px -8px rgb(0 0 0 / 14%);
+  --ink:#1c1c1e; --muted:#525257; --wash:rgb(118 118 128 / 10%); --tint:#dcdce1;
+  --clear-accent:#1c1c1e; --accent-fill:rgb(255 255 255 / 55%); --on-accent:#1c1c1e;
   --gain:#3d6650; --loss:#8e3b34; --warn:#5e5e63; --warn-bg:rgb(118 118 128 / 12%);
   --danger:#b3261e; --danger-tint:rgb(179 38 30 / 10%); --shadow:0 1px 2px rgb(0 0 0 / 4%),0 8px 24px -12px rgb(0 0 0 / 14%);
   accent-color:#1c1c1e;
@@ -17,9 +24,11 @@
 :root[data-dark][data-theme="Clear"] {
   color-scheme:dark;
   --page:#0a0a0b; --top-bar:#0d0d0f; --haze1:#1d1d21; --haze2:#060607;
-  --glass:rgb(255 255 255 / 6%); --glass-solid:#1a1a1d; --edge:rgb(255 255 255 / 12%); --line:rgb(255 255 255 / 10%);
+  --glass:rgb(255 255 255 / 7%); --glass-solid:#1a1a1d; --edge:rgb(255 255 255 / 12%); --line:rgb(255 255 255 / 10%);
+  --rim-lo:rgb(255 255 255 / 10%); --rim-hi:rgb(255 255 255 / 32%); --rim-base:rgb(255 255 255 / 6%);
+  --lens:blur(12px) saturate(160%) brightness(1.1); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%);
   --ink:#f2f2f7; --muted:#ababb2; --wash:rgb(255 255 255 / 7%); --tint:#2c2c30;
-  --clear-accent:#f2f2f7; --accent-fill:rgb(255 255 255 / 14%); --on-accent:#f2f2f7; --button-edge:rgb(255 255 255 / 22%);
+  --clear-accent:#f2f2f7; --accent-fill:rgb(255 255 255 / 12%); --on-accent:#f2f2f7;
   --gain:#8fbfa3; --loss:#e09a92; --warn:#a1a1a8; --warn-bg:rgb(255 255 255 / 8%);
   --danger:#ff8a80; --danger-tint:rgb(255 138 128 / 12%); --shadow:0 1px 0 rgb(255 255 255 / 4%) inset,0 10px 26px -14px rgb(0 0 0 / 70%);
 }
@@ -29,25 +38,44 @@ html[data-theme="Clear"],
 [data-theme="Clear"] body {background-color:var(--top-bar)}
 [data-theme="Clear"] body {background-image:linear-gradient(var(--top-bar) 0,transparent 90px),radial-gradient(90% 50% at 15% 30%,var(--haze1),transparent 70%),radial-gradient(80% 45% at 90% 70%,var(--haze2),transparent 70%),linear-gradient(var(--page),var(--page));background-attachment:fixed;min-height:100dvh}
 [data-theme="Clear"] header {background:color-mix(in srgb,var(--top-bar) calc(var(--shrink,0)*80%),transparent);-webkit-backdrop-filter:blur(calc(var(--shrink,0)*20px));backdrop-filter:blur(calc(var(--shrink,0)*20px));color:var(--ink);border-bottom:0}
-/* Glass: translucent, blurred, a fine light edge and a whisper of shadow. */
-[data-theme="Clear"] :is(.monthly,.analytics-card,.settings-group,.account-row,.day-records,.edit-list,.worth-card,.due-card,.portfolio,#reminder,.value-reminder,#themes button,#suggestions button,#categoryChips span,#typeFilter button,#pendingFilter,.pill-button,#viewCurrency,input,textarea,select,.money-input) {
-  background-color:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);
-  border:1px solid var(--edge);box-shadow:var(--shadow);color:var(--ink);
+/* Glass: clear and lightly blurred, with a lit rim (a gradient border drawn on the border box) and
+   hairline inner highlights. Inputs and selects keep a plain edge, since selects draw their arrow as a
+   background image. */
+[data-theme="Clear"] :is(.monthly,.analytics-card,.settings-group,.account-row,.day-records,.edit-list,.worth-card,.due-card,.portfolio,#reminder,.value-reminder,#themes button,#suggestions button,.pill-button,#viewCurrency) {
+  border:1.5px solid transparent;color:var(--ink);
+  background:linear-gradient(var(--glass),var(--glass)) padding-box,
+    linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
+  -webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens);
+  box-shadow:inset 0 0 0 .5px rgb(255 255 255 / 35%),inset 0 1px 3px rgb(255 255 255 / 22%),var(--lift);
 }
-[data-theme="Clear"] :is(input,textarea,select,.money-input,#categoryChips span,#typeFilter button,#pendingFilter,#suggestions button) {box-shadow:none;border-color:var(--line)}
+[data-theme="Clear"] :is(input,textarea,select,.money-input,#categoryChips span,#typeFilter button,#pendingFilter) {
+  background-color:var(--glass);-webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens);
+  border:1px solid var(--line);box-shadow:inset 0 1px 2px rgb(255 255 255 / 25%);color:var(--ink);
+}
 [data-theme="Clear"] .record-face {background-color:transparent;color:var(--ink)}
 [data-theme="Clear"] :is(.sheet,#rangeDialog) {background-color:var(--glass-solid);color:var(--ink)}
 [data-theme="Clear"] :is(.sheet,#rangeDialog)::backdrop {background:rgb(0 0 0 / 18%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-[data-theme="Clear"] .bottom-nav {background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);border-top:1px solid var(--edge);box-shadow:none}
+[data-theme="Clear"] .bottom-nav {background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);border-top:1px solid var(--edge);box-shadow:inset 0 1px 0 rgb(255 255 255 / 30%)}
 [data-theme="Clear"] :is(.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.sheet-close,.convert-note) {background:var(--wash)}
 [data-theme="Clear"] .day-records .record-item + .record-item::before {background:var(--line)}
-/* What you act on is glass too, a little brighter, with ink text; selection is a quiet grey. */
+/* What you act on is glass too: clearer and brighter, with the lit rim and a specular highlight from
+   the top that brightens when pressed. */
 [data-theme="Clear"] :is(.primary,#addRecord,#status:not(:empty),.sign-toggle[aria-pressed=true]) {
-  background:var(--accent-fill);color:var(--on-accent);border:1px solid var(--button-edge);font-weight:600;
-  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
-  box-shadow:0 1px 2px rgb(0 0 0 / 8%),0 10px 26px -10px rgb(0 0 0 / 30%),inset 0 1px 0 rgb(255 255 255 / 90%);
+  border:1.5px solid transparent;color:var(--on-accent);font-weight:600;
+  background:radial-gradient(120% 90% at 50% 0%,rgb(255 255 255 / 55%),transparent 60%) padding-box,
+    linear-gradient(var(--accent-fill),var(--accent-fill)) padding-box,
+    linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
+  -webkit-backdrop-filter:blur(8px) saturate(160%) brightness(1.12);backdrop-filter:blur(8px) saturate(160%) brightness(1.12);
+  box-shadow:inset 0 0 0 .5px rgb(255 255 255 / 45%),inset 0 1px 3px rgb(255 255 255 / 30%),var(--lift);
+  transition:transform .18s ease-out,filter .18s ease-out;
 }
-:root[data-dark][data-theme="Clear"] :is(.primary,#addRecord,#status:not(:empty)) {box-shadow:0 12px 28px -12px rgb(0 0 0 / 80%),inset 0 1px 0 rgb(255 255 255 / 12%)}
+[data-theme="Clear"] :is(.primary,#addRecord):active {transform:scale(.97);filter:brightness(1.08)}
+@media (prefers-reduced-motion:reduce) {[data-theme="Clear"] :is(.primary,#addRecord):active {transform:none}}
+:root[data-dark][data-theme="Clear"] :is(.primary,#addRecord,#status:not(:empty)) {
+  background:radial-gradient(120% 90% at 50% 0%,rgb(255 255 255 / 16%),transparent 60%) padding-box,
+    linear-gradient(var(--accent-fill),var(--accent-fill)) padding-box,
+    linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
+}
 [data-theme="Clear"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true]) {background:var(--tint);color:var(--ink);border-color:transparent;font-weight:600}
 [data-theme="Clear"] .kind-switch .glider {background:var(--glass-solid);box-shadow:0 1px 3px rgb(0 0 0 / 12%)}
 [data-theme="Clear"] #themes button[aria-pressed=true] {outline:1.5px solid var(--ink);outline-offset:-1.5px}
