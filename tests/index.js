@@ -119,7 +119,7 @@ test('v2 backups gain appearance defaults and preserve theme and privacy on rest
   assert.deepEqual(updated.expenses,data.expenses.map(e=>({...e,version:5,accountId:null,paymentId:null,claim:null})))
   assert.equal(updated.settings.theme,'Teal')
   assert.equal(updated.settings.totalsHidden,false)
-  updated.settings.theme='Graphite & Mint'; updated.settings.totalsHidden=true
+  updated.settings.theme='Paper Ledger'; updated.settings.totalsHidden=true
   assert.deepEqual(restore(JSON.stringify(updated)),updated)
   for (const theme of ['Rose','Lavender','Amber','Coral','Forest','Indigo']) {
     const old = {...updated,settings:{...updated.settings,theme}}
@@ -794,8 +794,8 @@ test('currencies in use and the title bar currency filter',()=>{
   assert.deepEqual(ids('SGD'),['e2'])
 })
 
-test('themes: Comic pop, Fuji, Sunset, Tangerine and Clear are valid appearance settings and survive a JSON backup',()=>{
-  for(const theme of ['Comic pop','Fuji','Sunset','Tangerine','Clear']) {
+test('themes: Native iOS Financial, Paper Ledger, Fuji and Sunset are valid appearance settings and survive a JSON backup',()=>{
+  for(const theme of ['Native iOS Financial','Paper Ledger','Fuji','Sunset']) {
     const data=initial(); data.settings.theme=theme
     assert.equal(restore(JSON.stringify(validate(data))).settings.theme,theme)
   }
@@ -869,8 +869,8 @@ test('v14 ledgers gain empty exchange rates based on the default currency; bad r
   assert.throws(()=>validate(self))
 })
 
-test('retired themes: a ledger or backup using Gold Leaf, Ultramarine, Ember, Ivory & Cobalt or Clay falls back to the default theme',()=>{
-  for(const theme of ['Gold Leaf','Ultramarine','Ember','Ivory & Cobalt','Clay']) {
+test('retired themes: a ledger or backup using retired theme falls back to the default theme',()=>{
+  for(const theme of ['Gold Leaf','Ultramarine','Ember','Ivory & Cobalt','Clay','Blue','Graphite & Mint','Sage & Linen','Comic pop','Tangerine','Clear']) {
     const data=initial(); data.settings.theme=theme
     assert.throws(()=>validate(structuredClone(data)))
     const restored=restore(JSON.stringify(data))

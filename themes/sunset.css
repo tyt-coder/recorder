@@ -59,9 +59,9 @@ html[data-theme="Sunset"],
 :root[data-theme="Sunset"] {--top-bar:var(--sky1)}
 
 /* ---- Glass ----
-   The glass of the Clear theme, over the sunset: the scene is fixed behind the app, so cards
+   Liquid Glass style glass over the sunset: the scene is fixed behind the app, so cards
    scroll up over it and the sunset shows through them. Cards are clear glass with a lit rim whose light
-   moves as you scroll; the tab bar floats like the dock with the + button above it, as in Clear; buttons
+   moves as you scroll; the tab bar floats like the dock with the + button above it; buttons
    are sunset-red tinted glass. These rules come last and replace the solid look above. */
 :root[data-theme="Sunset"] {
   --glass:rgb(255 250 246 / 48%); --glass-solid:#fffaf6; --edge:rgb(255 255 255 / 85%);
