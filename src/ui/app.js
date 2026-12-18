@@ -332,7 +332,7 @@ function showCategoryField() {
 // Swatches show each theme's look; two-tone themes show their surface and highlight, not the accent alone.
 const swatches={
   'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#4a3f33 50%)',
-  'Fuji':'url(scenes/fuji-day.svg) center 30%/cover,#b7d0ea',
+  'Fuji':'url(scenes/fuji-day.svg) center 30%/cover,#c9d6e3',
   'Sunset':'url(scenes/sunset-day.svg) 62% 50%/cover,#f0ad98'
 }
 for(const [name,color] of Object.entries(themes)) {
@@ -763,7 +763,7 @@ const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7',
 // ultramarine and coral, ember and teal; inks for Paper Ledger. Mid-tones, so slices stand out on
 // light and dark cards.
 const themePalettes={
-  'Fuji':['#2b6a8a','#e48aa6','#5f8f6a','#d9773f','#6c74b8','#c9a227','#8a6aa8','#7d8b99'],
+  'Fuji':['#4f6a86','#c49a8f','#7f9a86','#b9a77a','#8b8fb3','#d3b4b8','#5f7f8f','#a19a8f'],
   'Sunset':['#c8553d','#5b5f9e','#e0a03a','#8a4f7d','#3f8a8c','#e27d8c','#7a8f4a','#8f7a72'],
   'Paper Ledger':['#5a4a3a','#8a3a30','#3f5f73','#6f7a45','#a57a3c','#6b4f6e','#4f7466','#9a8a74']
 }
