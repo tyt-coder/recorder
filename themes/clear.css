@@ -8,7 +8,7 @@
   --page:#ececef; --top-bar:#f3f3f5; --haze1:#ffffff; --haze2:#dcdce2;
   --glass:rgb(255 255 255 / 58%); --glass-solid:#f7f7f9; --edge:rgb(255 255 255 / 85%); --line:rgb(60 60 67 / 12%);
   --ink:#1c1c1e; --muted:#5e5e63; --wash:rgb(118 118 128 / 10%); --tint:#dcdce1;
-  --clear-accent:#1c1c1e; --accent-fill:rgb(28 28 30 / 88%); --on-accent:#ffffff;
+  --clear-accent:#1c1c1e; --accent-fill:rgb(255 255 255 / 72%); --on-accent:#1c1c1e; --button-edge:rgb(60 60 67 / 18%);
   --gain:#3d6650; --loss:#8e3b34; --warn:#5e5e63; --warn-bg:rgb(118 118 128 / 12%);
   --danger:#b3261e; --danger-tint:rgb(179 38 30 / 10%); --shadow:0 1px 2px rgb(0 0 0 / 4%),0 8px 24px -12px rgb(0 0 0 / 14%);
   accent-color:#1c1c1e;
@@ -19,7 +19,7 @@
   --page:#0a0a0b; --top-bar:#0d0d0f; --haze1:#1d1d21; --haze2:#060607;
   --glass:rgb(255 255 255 / 6%); --glass-solid:#1a1a1d; --edge:rgb(255 255 255 / 12%); --line:rgb(255 255 255 / 10%);
   --ink:#f2f2f7; --muted:#ababb2; --wash:rgb(255 255 255 / 7%); --tint:#2c2c30;
-  --clear-accent:#f2f2f7; --accent-fill:rgb(242 242 247 / 92%); --on-accent:#0a0a0b;
+  --clear-accent:#f2f2f7; --accent-fill:rgb(255 255 255 / 14%); --on-accent:#f2f2f7; --button-edge:rgb(255 255 255 / 22%);
   --gain:#8fbfa3; --loss:#e09a92; --warn:#a1a1a8; --warn-bg:rgb(255 255 255 / 8%);
   --danger:#ff8a80; --danger-tint:rgb(255 138 128 / 12%); --shadow:0 1px 0 rgb(255 255 255 / 4%) inset,0 10px 26px -14px rgb(0 0 0 / 70%);
 }
@@ -41,9 +41,13 @@ html[data-theme="Clear"],
 [data-theme="Clear"] .bottom-nav {background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);border-top:1px solid var(--edge);box-shadow:none}
 [data-theme="Clear"] :is(.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.sheet-close,.convert-note) {background:var(--wash)}
 [data-theme="Clear"] .day-records .record-item + .record-item::before {background:var(--line)}
-/* Ink, not colour, for what you act on; selection is a quiet grey glass. */
-[data-theme="Clear"] :is(.primary,#addRecord,#status:not(:empty),.sign-toggle[aria-pressed=true]) {background:var(--accent-fill);color:var(--on-accent);border-color:transparent}
-[data-theme="Clear"] #addRecord {-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 24px -10px rgb(0 0 0 / 45%),inset 0 0 0 1px rgb(255 255 255 / 14%)}
+/* What you act on is glass too, a little brighter, with ink text; selection is a quiet grey. */
+[data-theme="Clear"] :is(.primary,#addRecord,#status:not(:empty),.sign-toggle[aria-pressed=true]) {
+  background:var(--accent-fill);color:var(--on-accent);border:1px solid var(--button-edge);font-weight:600;
+  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
+  box-shadow:0 1px 2px rgb(0 0 0 / 8%),0 10px 26px -10px rgb(0 0 0 / 30%),inset 0 1px 0 rgb(255 255 255 / 90%);
+}
+:root[data-dark][data-theme="Clear"] :is(.primary,#addRecord,#status:not(:empty)) {box-shadow:0 12px 28px -12px rgb(0 0 0 / 80%),inset 0 1px 0 rgb(255 255 255 / 12%)}
 [data-theme="Clear"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true]) {background:var(--tint);color:var(--ink);border-color:transparent;font-weight:600}
 [data-theme="Clear"] .kind-switch .glider {background:var(--glass-solid);box-shadow:0 1px 3px rgb(0 0 0 / 12%)}
 [data-theme="Clear"] #themes button[aria-pressed=true] {outline:1.5px solid var(--ink);outline-offset:-1.5px}
@@ -61,6 +65,6 @@ html[data-theme="Clear"],
 [data-theme="Clear"] :is(.gain-pill.down,.change-chip.up) {background:color-mix(in srgb,var(--loss) 12%,transparent);color:var(--loss)}
 [data-theme="Clear"] :is(.worth-change.gain,.performance .gain) {color:var(--gain)}
 [data-theme="Clear"] :is(.worth-change.loss,.performance .loss) {color:var(--loss)}
-[data-theme="Clear"] .cal {--cal-fill:var(--accent-fill);--cal-on:var(--on-accent)}
+[data-theme="Clear"] .cal {--cal-fill:var(--muted);--cal-on:var(--page)}
 [data-theme="Clear"] #editor #suggestions .reuse {background:var(--tint);border-color:var(--ink);color:var(--ink)}
 [data-theme="Clear"] .sheet-delete {color:var(--danger)}
