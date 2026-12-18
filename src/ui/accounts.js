@@ -3,6 +3,7 @@ import {frequencies,ruleFrom,rulesUsingAccount} from '../lib/recurring.js'
 import {glide} from './glide.js'
 import {isConverted,original as storedRecord} from '../lib/rates.js'
 import {enter} from './motion.js'
+import {keypad} from './keypad.js'
 import {updateIntervals,accountHistory,accountInUse,accountTotals,accountTypes,activeAccounts,balanceFix,balances,balanceText,canTransfer,firstActiveMonth,formatMoney,investmentPerformance,monthFlow,monthsBetween,netWorth,netWorthSeries,portfolioSummary,transferRate,valuationsDue} from '../lib/accounts.js'
 
 const $=s=>document.querySelector(s)
@@ -139,6 +140,16 @@ export function kindSwitch(container,data,active,choose) {
 // `app` gives: tick(), addExpense(), editExpense(expense).
 export function accountsScreen(read,save,app) {
   const dialog=$('#accountDialog'),form=$('#accountForm'),controls=form.elements
+  // Money in and transfers are keyed on the keypad, like expenses; other forms keep the keyboard.
+  const pad=keypad($('#accountKeypad'),{tick:app.tick,record:false})
+  const keyedKinds=['deposits','transfers']
+  // The amount as a large card above the keypad. `currency` gives its currency when typed.
+  function bigAmount(name,currency) {
+    const input=controls.namedItem(name), label=input.closest('label'), preview=element('span'); preview.className='sum-preview'
+    label.classList.add('big-amount'); input.closest('.money-input').append(preview)
+    $('#accountAmount').append(label)
+    pad.add(input,currency); pad.focus(input)
+  }
   const detail=$('#accountDetail')
   let kind,original,target,shown
   const openPortfolios=new Map()
@@ -153,7 +164,10 @@ export function accountsScreen(read,save,app) {
     record=storedRecord(record); copy=storedRecord(copy)
     const data=read(), source=record ?? copy
     kind=key; original=record; target=accountId ?? record?.accountId
-    $('#accountFields').replaceChildren(); $('#accountError').textContent=''
+    $('#accountFields').replaceChildren(); $('#accountAmount').replaceChildren(); $('#accountError').textContent=''
+    const keyed=keyedKinds.includes(key)
+    pad.forget(); dialog.classList.toggle('keyed',keyed)
+    $('#saveAccount').hidden=keyed; $('#accountKeypad').hidden=!keyed
     // Switching Money in ↔ Transfer in an open sheet fades the new fields in.
     const fields=$('#accountFields')
     fields.classList.remove('fields-in')
@@ -229,10 +243,11 @@ export function accountsScreen(read,save,app) {
       field('Source','source',source?.source).placeholder='Where did it come from?'
       const code=moneyField('Amount','amount',source?decimal(source.amount,currencyOf(data,source.accountId)):'','')
       const account=field('Receiving account','account',source?.accountId ?? target,choices(usable))
-      const sync=()=>code.textContent=currencyOf(data,account.value)
+      const sync=()=>{code.textContent=currencyOf(data,account.value); pad.refresh()}
       sync(); account.onchange=sync
       when(record)
       repeatField(record)
+      bigAmount('amount',()=>currencyOf(data,account.value))
     } else if(key==='goals') {
       field('Goal name','label',record?.name)
       const code=moneyField('Target amount','target',record?decimal(record.target,currencyOf(data,record.accountId)):'','')
@@ -274,6 +289,9 @@ export function accountsScreen(read,save,app) {
       controls.namedItem('amount').oninput=controls.namedItem('received').oninput=showRate
       when(record)
       repeatField(record)
+      bigAmount('amount',()=>currencyOf(data,from.value))
+      pad.add(controls.namedItem('received'),()=>currencyOf(data,to.value))
+      pad.focus(controls.namedItem('amount'))
     }
     dialog.showModal()
   }
@@ -338,6 +356,7 @@ export function accountsScreen(read,save,app) {
   }
   async function submit(remove) {
     try {
+      if(!remove && keyedKinds.includes(kind)) {check(controls.namedItem('amount').value.trim(),'Enter an amount.'); pad.settle()}
       if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titleOf(kind)+'?')) return
       const next=remove?null:build(read()), repeat=!original && controls.namedItem('repeat')?.value
       // Tick before saving, while iOS still treats this as the tap on Save.
