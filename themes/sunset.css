@@ -70,9 +70,11 @@ html[data-theme="Sunset"],
   --accent-fill:rgb(184 67 44 / 90%); --spec:rgb(255 255 255 / 24%);
 }
 :root[data-dark][data-theme="Sunset"] {
-  --glass:rgb(255 255 255 / 8%); --glass-solid:#1b2433; --edge:rgb(255 255 255 / 12%);
-  --rim-lo:rgb(255 255 255 / 10%); --rim-hi:rgb(255 255 255 / 32%); --rim-base:rgb(255 255 255 / 6%); --sheen-hi:rgb(255 255 255 / 7%);
-  --lens:blur(16px) saturate(160%) brightness(1.15); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%); --underside:rgb(0 0 0 / 30%);
+  /* Dark smoked glass: tinted navy rather than white, no sheen band and a soft rim, so it does not
+     read as brushed metal. */
+  --glass:rgb(22 30 44 / 62%); --glass-solid:#1b2433; --edge:rgb(255 255 255 / 10%);
+  --rim-lo:rgb(255 255 255 / 6%); --rim-hi:rgb(255 255 255 / 16%); --rim-base:rgb(255 255 255 / 4%); --sheen-hi:transparent;
+  --lens:blur(18px) saturate(140%); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%); --underside:rgb(0 0 0 / 30%);
   --accent-fill:rgb(255 171 122 / 92%); --spec:rgb(255 255 255 / 30%);
 }
 /* The scene as a fixed layer (iOS ignores fixed backgrounds): the drawing at the top, then the evening
