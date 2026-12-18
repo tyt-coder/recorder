@@ -1,8 +1,8 @@
 /* Clear theme for Recorder. Loaded only while this theme is in use (see index.html). */
-/* Clear: for people who pick the Clear icon style on iPhone. No colour of its own: frosted glass
-   cards with a fine light edge over a softly shaded grey, near-black ink, and the same ink for what
-   you act on. In dark mode the glass sits on near-black and the ink turns white. Categories and
-   gains keep only quiet, greyed tones, so nothing shouts.
+/* Clear: the feel of Clear app icons on the iPhone Home Screen. Clear glass tiles over a soft, blurred
+   wallpaper, whose faint colour is the only colour there is; grey ink for text and glyphs, and the tab
+   bar floats like the dock. Dark mode puts the same glass over a deep, muted wallpaper and the ink turns
+   white. Categories and gains keep only quiet, greyed tones, so nothing shouts.
    The glass follows the Safari-safe parts of open Liquid Glass recreations (rdev/liquid-glass-react and
    nikdelvin/liquid-glass, both MIT; recipe only, no code or dependency taken): light blur with strong
    saturation, a 1.5px rim lit along a 135° diagonal, hairline inner highlights and a soft drop shadow,
@@ -10,11 +10,11 @@
    (an SVG displacement filter) does not render in Safari, so it is left out. */
 :root[data-theme="Clear"] {
   color-scheme:light;
-  --page:#ececef; --top-bar:#f3f3f5; --haze1:#ffffff; --haze2:#dcdce2;
-  --glass:rgb(255 255 255 / 42%); --glass-solid:#f7f7f9; --edge:rgb(255 255 255 / 85%); --line:rgb(60 60 67 / 12%);
+  --page:#eef0f4; --top-bar:#eaeef6; --wall1:#c9dcf4; --wall2:#efd3e3; --wall3:#d8d2f2; --wall4:#f4e2cc;
+  --glass:rgb(255 255 255 / 36%); --glass-solid:#f7f7f9; --edge:rgb(255 255 255 / 85%); --line:rgb(60 60 67 / 12%);
   --rim-lo:rgb(255 255 255 / 45%); --rim-hi:rgb(255 255 255 / 95%); --rim-base:rgb(60 60 67 / 10%);
-  --lens:blur(10px) saturate(180%) brightness(1.04); --lift:0 1px 4px rgb(0 0 0 / 6%),0 12px 40px -8px rgb(0 0 0 / 14%);
-  --ink:#1c1c1e; --muted:#525257; --wash:rgb(118 118 128 / 10%); --tint:#dcdce1;
+  --lens:blur(14px) saturate(170%) brightness(1.05); --lift:0 1px 3px rgb(30 40 70 / 8%),0 14px 36px -12px rgb(30 40 70 / 22%); --underside:rgb(30 40 70 / 10%);
+  --ink:#1c1c1e; --muted:#525257; --wash:rgb(118 118 128 / 10%); --tint:#cfd2da;
   --clear-accent:#1c1c1e; --accent-fill:rgb(255 255 255 / 55%); --on-accent:#1c1c1e;
   --gain:#3d6650; --loss:#8e3b34; --warn:#5e5e63; --warn-bg:rgb(118 118 128 / 12%);
   --danger:#b3261e; --danger-tint:rgb(179 38 30 / 10%); --shadow:0 1px 2px rgb(0 0 0 / 4%),0 8px 24px -12px rgb(0 0 0 / 14%);
@@ -23,20 +23,28 @@
 /* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
 :root[data-dark][data-theme="Clear"] {
   color-scheme:dark;
-  --page:#0a0a0b; --top-bar:#0d0d0f; --haze1:#1d1d21; --haze2:#060607;
+  --page:#0b0c10; --top-bar:#0c0e14; --wall1:#1b2740; --wall2:#2e1d33; --wall3:#20203d; --wall4:#2b2419;
   --glass:rgb(255 255 255 / 7%); --glass-solid:#1a1a1d; --edge:rgb(255 255 255 / 12%); --line:rgb(255 255 255 / 10%);
   --rim-lo:rgb(255 255 255 / 10%); --rim-hi:rgb(255 255 255 / 32%); --rim-base:rgb(255 255 255 / 6%);
-  --lens:blur(12px) saturate(160%) brightness(1.1); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%);
+  --lens:blur(14px) saturate(160%) brightness(1.12); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%); --underside:rgb(0 0 0 / 30%);
   --ink:#f2f2f7; --muted:#ababb2; --wash:rgb(255 255 255 / 7%); --tint:#2c2c30;
   --clear-accent:#f2f2f7; --accent-fill:rgb(255 255 255 / 12%); --on-accent:#f2f2f7;
   --gain:#8fbfa3; --loss:#e09a92; --warn:#a1a1a8; --warn-bg:rgb(255 255 255 / 8%);
   --danger:#ff8a80; --danger-tint:rgb(255 138 128 / 12%); --shadow:0 1px 0 rgb(255 255 255 / 4%) inset,0 10px 26px -14px rgb(0 0 0 / 70%);
 }
-/* A soft, colourless shading behind the glass so it reads as glass; flat at the very top, where the
-   iPhone takes the status bar colour (--top-bar, see style.css). */
+/* The wallpaper: large, soft, blurred colour fields fixed behind everything, like a Home Screen
+   wallpaper seen through clear icons. Flat --top-bar at the very top, where the iPhone takes the status
+   bar colour (see style.css). It is a fixed layer of its own, since iOS ignores fixed backgrounds. */
 html[data-theme="Clear"],
 [data-theme="Clear"] body {background-color:var(--top-bar)}
-[data-theme="Clear"] body {background-image:linear-gradient(var(--top-bar) 0,transparent 90px),radial-gradient(90% 50% at 15% 30%,var(--haze1),transparent 70%),radial-gradient(80% 45% at 90% 70%,var(--haze2),transparent 70%),linear-gradient(var(--page),var(--page));background-attachment:fixed;min-height:100dvh}
+[data-theme="Clear"] body {background-image:none;min-height:100dvh;isolation:isolate}
+[data-theme="Clear"] body::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(var(--top-bar) 0,transparent 80px),
+    radial-gradient(70% 45% at 8% 18%,var(--wall1),transparent 70%),
+    radial-gradient(65% 40% at 96% 38%,var(--wall2),transparent 70%),
+    radial-gradient(70% 45% at 14% 78%,var(--wall3),transparent 70%),
+    radial-gradient(65% 40% at 92% 96%,var(--wall4),transparent 70%),
+    var(--page)}
 [data-theme="Clear"] header {background:color-mix(in srgb,var(--top-bar) calc(var(--shrink,0)*80%),transparent);-webkit-backdrop-filter:blur(calc(var(--shrink,0)*20px));backdrop-filter:blur(calc(var(--shrink,0)*20px));color:var(--ink);border-bottom:0}
 /* Glass: clear and lightly blurred, with a lit rim (a gradient border drawn on the border box) and
    hairline inner highlights. Inputs and selects keep a plain edge, since selects draw their arrow as a
@@ -46,7 +54,7 @@ html[data-theme="Clear"],
   background:linear-gradient(var(--glass),var(--glass)) padding-box,
     linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
   -webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens);
-  box-shadow:inset 0 0 0 .5px rgb(255 255 255 / 35%),inset 0 1px 3px rgb(255 255 255 / 22%),var(--lift);
+  box-shadow:inset 0 0 0 .5px rgb(255 255 255 / 35%),inset 0 1px 3px rgb(255 255 255 / 45%),inset 0 -1px 2px var(--underside),var(--lift);
 }
 [data-theme="Clear"] :is(input,textarea,select,.money-input,#categoryChips span,#typeFilter button,#pendingFilter) {
   background-color:var(--glass);-webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens);
@@ -55,7 +63,16 @@ html[data-theme="Clear"],
 [data-theme="Clear"] .record-face {background-color:transparent;color:var(--ink)}
 [data-theme="Clear"] :is(.sheet,#rangeDialog) {background-color:var(--glass-solid);color:var(--ink)}
 [data-theme="Clear"] :is(.sheet,#rangeDialog)::backdrop {background:rgb(0 0 0 / 18%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-[data-theme="Clear"] .bottom-nav {background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);border-top:1px solid var(--edge);box-shadow:inset 0 1px 0 rgb(255 255 255 / 30%)}
+/* The tab bar floats like the dock: a glass platter with room around it. Its height feeds the page's
+   bottom padding and the + button's place (--nav-height, see style.css). */
+:root[data-theme="Clear"] {--dock-gap:max(10px,env(safe-area-inset-bottom));--nav-height:calc(62px + var(--dock-gap) + 8px)}
+[data-theme="Clear"] .bottom-nav {inset:auto max(12px,env(safe-area-inset-right)) var(--dock-gap) max(12px,env(safe-area-inset-left));height:62px;padding:6px;border-radius:31px;
+  border:1.5px solid transparent;
+  background:linear-gradient(var(--glass),var(--glass)) padding-box,
+    linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
+  -webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens);
+  box-shadow:inset 0 1px 3px rgb(255 255 255 / 40%),inset 0 -1px 2px var(--underside),var(--lift)}
+[data-theme="Clear"] .bottom-nav .tab {border-radius:24px}
 [data-theme="Clear"] :is(.kind-switch,.stat-tile,.insight,.cal,.performance,.chart-block,.sheet-close,.convert-note) {background:var(--wash)}
 [data-theme="Clear"] .day-records .record-item + .record-item::before {background:var(--line)}
 /* What you act on is glass too: clearer and brighter, with the lit rim and a specular highlight from
