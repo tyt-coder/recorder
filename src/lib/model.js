@@ -29,7 +29,7 @@ export const themes = {
   "Teal": "#086d70",
   "Native iOS Financial": "#0060C0",
   "Paper Ledger": "#3a3128",
-  "Fuji": "#4f6a86",
+  "Fuji": "#3573aa",
   "Sunset": "#b8432c"
 }
 const retiredThemes = new Set(['Rose','Lavender','Amber','Coral','Forest','Indigo','Gold Leaf','Ultramarine','Ember','Ivory & Cobalt','Clay','Blue','Graphite & Mint','Sage & Linen','Comic pop','Tangerine','Clear'])

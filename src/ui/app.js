@@ -763,7 +763,7 @@ const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7',
 // ultramarine and coral, ember and teal; inks for Paper Ledger. Mid-tones, so slices stand out on
 // light and dark cards.
 const themePalettes={
-  'Fuji':['#4f6a86','#c49a8f','#7f9a86','#b9a77a','#8b8fb3','#d3b4b8','#5f7f8f','#a19a8f'],
+  'Fuji':['#3573aa','#c49a8f','#7f9a86','#b9a77a','#8b8fb3','#d3b4b8','#5f7f8f','#a19a8f'],
   'Sunset':['#c8553d','#5b5f9e','#e0a03a','#8a4f7d','#3f8a8c','#e27d8c','#7a8f4a','#8f7a72'],
   'Paper Ledger':['#5a4a3a','#8a3a30','#3f5f73','#6f7a45','#a57a3c','#6b4f6e','#4f7466','#9a8a74']
 }

@@ -3,21 +3,21 @@
 /* Fuji: Mount Fuji over a still Lake Kawaguchiko at dawn, kept calm: a pale sky warming at the
    horizon, a misty blue-lavender mountain with soft snow, bands of morning mist on the water and a
    single quiet branch of blossom; at night the same stillness under a soft moon. The page is a quiet
-   pearl with soft cards and slate-blue buttons. Drawn as two small SVGs (scenes/), day in light mode
+   pearl with soft cards and calm lake-blue buttons. Drawn as two small SVGs (scenes/), day in light mode
    and night in dark. The scene sits at the top of the page below the status bar, with the title
    on its sky; the page starts below the lake, so cards scroll up over it. The title bar turns solid as
    the page scrolls. Nothing is read over the drawing: cards are solid and page labels are pills. */
 :root[data-theme="Fuji"] {
   color-scheme:light; --sw:min(100vw,640px);
   --sky1:#c9d6e3; --sky2:#f3f2ee; --bg-canvas:var(--sky1); --page:var(--sky2); --surface:#fbfaf7;
-  --ink:#27313d; --muted:#545e6a; --line:#e3e2dc; --theme-accent:#4a6581; --accent-fill:#4f6a86; --on-accent:#ffffff;
+  --ink:#27313d; --muted:#545e6a; --line:#e3e2dc; --theme-accent:#2f6aa0; --accent-fill:#3573aa; --on-accent:#ffffff;
   --tint:#e3e9ef; --wash:#f4f3ef; --warn:#7a5520; --warn-bg:#f5ead6; --gain:#3c6a50; --loss:#9a4438;
   --danger:var(--loss); --danger-tint:color-mix(in srgb,var(--loss) 12%,transparent); --scene:url(../scenes/fuji-day.svg);
-  --r-card:16px; accent-color:#4f6a86;
+  --r-card:16px; accent-color:#3573aa;
 }
 :root[data-dark][data-theme="Fuji"] {
   --sky1:#121a29; --sky2:#151c28; --surface:#1c2431; --ink:#e7eaef; --muted:#aab3c0; --line:#2a3443;
-  --theme-accent:#a9bdd4; --accent-fill:#9fb4cc; --on-accent:#14202e; --tint:#243041; --wash:#19212d;
+  --theme-accent:#9cc8ec; --accent-fill:#8cc0e8; --on-accent:#10202e; --tint:#243041; --wash:#19212d;
   --warn:#e0c38c; --warn-bg:#30291b; --gain:#9cc4ab; --loss:#e3a198; --scene:url(../scenes/fuji-night.svg);
 }
 [data-theme="Fuji"] body {background:var(--scene) no-repeat center calc(env(safe-area-inset-top,0px) - var(--sw)*.05)/var(--sw) auto,linear-gradient(var(--sky1),var(--sky2) calc(var(--sw)*.75 + env(safe-area-inset-top,0px)),var(--sky2))}
