@@ -12,18 +12,29 @@ import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
 import {appearance,applyAppearance,followSystem,setAppearance} from './appearance.js'
 import {enter,enterPage,largeTitle,sheet} from './motion.js'
+import {keypad} from './keypad.js'
 import {canConvert,convertedData,fromFrankfurter,isConverted,original,rebase,setRate} from '../lib/rates.js'
 import {renderInsights} from './insights.js'
 import {collapseFrom,expandFrom} from './disclosure.js'
 import {calendarWeeks,change,periodStats,priorAmounts,shadeStep,sliceAt,spanOf,spendingSeries} from '../lib/analytics.js'
 const $ = selector=>document.querySelector(selector)
 const form=$('#expense'), f=form.elements
+// The keypad types the amount, and the amount charged when paying from another currency.
+const pad=keypad($('#expenseKeypad'),{tick})
+pad.add(f.amount,()=>f.currency.value)
+pad.add(f.charged,()=>conversionSource()?.currency ?? f.currency.value)
 const editor=$('#editor')
 let range=calendarMonth(localDate().slice(0,7))
 let state, timer, editing
 // The account of the expense being duplicated, kept on offer even if it is archived.
 let copiedAccount=null
 const categoryLabel = c => [c.emoji,c.name].filter(Boolean).join(' ')
+// The tile icon for a category: its own emoji, else one that fits its name (display only; nothing is stored).
+const fitting=[[/food|eat|meal|restaurant|lunch|dinner|breakfast/,'🍜'],[/coffee|cafe|tea|drink/,'☕'],[/grocer|market|supermarket/,'🛒'],[/transport|travel|taxi|grab|bus|train|fuel|petrol|car|parking|toll/,'🚗'],
+  [/shop|cloth|dress|fashion/,'🛍️'],[/bill|utilit|electric|water|phone|internet/,'🧾'],[/rent|house|home|housing/,'🏠'],[/health|medic|doctor|pharm|clinic/,'💊'],[/fun|entertain|movie|game|music/,'🎬'],
+  [/trip|holiday|vacation|flight|hotel/,'✈️'],[/school|study|educat|book|course/,'📚'],[/gift|donat|charity/,'🎁'],[/pet|dog|cat/,'🐾'],[/sport|gym|fitness/,'🏸'],[/beauty|skin|hair|salon/,'💄'],
+  [/kid|child|baby/,'🧸'],[/insur/,'🛡️'],[/subscri|app|digital|software/,'📱'],[/work|office/,'💼'],[/other|misc/,'📦']]
+const categoryIcon = c => c.emoji || fitting.find(([pattern])=>pattern.test(c.name.toLowerCase()))?.[1] || '🏷️'
 function syncClaimFields() {
   const active=Boolean(f.claimMode.value), partial=f.claimMode.value==='partial'
   $('#expectedField').hidden=!partial
@@ -206,6 +217,7 @@ f.account.addEventListener('change',showConversion)
 f.through.addEventListener('change',conversionRate)
 for(const field of [f.amount,f.charged]) field.addEventListener('input',conversionRate)
 f.currency.addEventListener('change',()=>{
+  pad.refresh()
   if(editing) {paymentOptions(); accountOptions(paymentAccount() ?? f.account.value)} else rememberedChoices()
 })
 f.payment.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
@@ -220,7 +232,7 @@ function resetEntry() {
   const lastCurrency=lastEntry().currency
   f.currency.value=state.settings.enabled.includes(lastCurrency)?lastCurrency:state.settings.currency
   rememberedChoices()
-  $('#saveExpense').textContent='Save expense'
+  pad.showRecord(true); pad.focus(f.amount); pad.refresh()
   $('#deleteInEditor').hidden=true
   $('#editorTitle').textContent='Add expense'
   $('#repeatField').hidden=false
@@ -239,7 +251,7 @@ function editExpense(e) {
   f.date.value=e.date; f.time.value=e.time; f.note.value=e.note
   showCategoryField()
   form.querySelector('details').open=Boolean(e.note)
-  $('#saveExpense').textContent='Save changes'
+  pad.showRecord(false); pad.focus(f.amount); pad.refresh()
   $('#deleteInEditor').hidden=false
   $('#editorTitle').textContent='Edit expense'
   $('#repeatField').hidden=true
@@ -286,14 +298,16 @@ function node(tag,text) {
 }
 function renderChips() {
   const selected=form.querySelector('[name=category]:checked')?.value
-  const choices=state.categories.map(c=>[c.id,categoryLabel(c)])
-  choices.push(['+','+ Category'])
+  // Tiles: the emoji large, the name small beneath; the last tile adds a category.
+  const choices=state.categories.map(c=>[c.id,categoryIcon(c),c.name])
+  choices.push(['+','＋','New'])
   const active=choices.some(([id])=>id===selected)?selected:choices[0][0]
-  $('#categoryChips').replaceChildren(...choices.map(([id,label])=>{
-    const chip=node('label'), input=node('input')
+  $('#categoryChips').replaceChildren(...choices.map(([id,emoji,name])=>{
+    const chip=node('label'), input=node('input'), tile=node('span'), icon=node('b',emoji)
     input.type='radio'; input.name='category'; input.value=id
     input.defaultChecked=id===choices[0][0]; input.checked=id===active
-    chip.append(input,node('span',label))
+    icon.setAttribute('aria-hidden','true'); tile.append(icon,node('small',name))
+    chip.append(input,tile)
     return chip
   }))
   showCategoryField()
@@ -332,7 +346,7 @@ function showCategoryField() {
 // Swatches show each theme's look; two-tone themes show their surface and highlight, not the accent alone.
 const swatches={
   'Paper Ledger':'linear-gradient(135deg,#f4efe4 50%,#4a3f33 50%)',
-  'Fuji':'url(scenes/fuji-day.svg) center 30%/cover,#b7d0ea',
+  'Fuji':'url(scenes/fuji-day.svg) center 30%/cover,#c9d6e3',
   'Sunset':'url(scenes/sunset-day.svg) 62% 50%/cover,#f0ad98'
 }
 for(const [name,color] of Object.entries(themes)) {
@@ -763,7 +777,7 @@ const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7',
 // ultramarine and coral, ember and teal; inks for Paper Ledger. Mid-tones, so slices stand out on
 // light and dark cards.
 const themePalettes={
-  'Fuji':['#2b6a8a','#e48aa6','#5f8f6a','#d9773f','#6c74b8','#c9a227','#8a6aa8','#7d8b99'],
+  'Fuji':['#3573aa','#c49a8f','#7f9a86','#b9a77a','#8b8fb3','#d3b4b8','#5f7f8f','#a19a8f'],
   'Sunset':['#c8553d','#5b5f9e','#e0a03a','#8a4f7d','#3f8a8c','#e27d8c','#7a8f4a','#8f7a72'],
   'Paper Ledger':['#5a4a3a','#8a3a30','#3f5f73','#6f7a45','#a57a3c','#6b4f6e','#4f7466','#9a8a74']
 }
@@ -1260,12 +1274,18 @@ on($('#enableCurrency'),'submit',async e=>{
   await save(data=>{if(!data.settings.enabled.includes(code)) data.settings.enabled.push(code)})
 })
 
-on(form,'submit',async()=>{
+on(form,'submit',async e=>{
+  check(f.amount.value.trim(),'Enter an amount.')
+  pad.settle()
   const values=Object.fromEntries(new FormData(form)), original=editing
+  // Record (on a new entry) saves and starts the next one; Done saves and closes.
+  const next=!original && e.submitter?.dataset.record!==undefined
   const chosen=values.category==='+'?category(values.newCategory,values.newEmoji):null
   const from=original?null:conversionSource()
   if(from) check(values.charged.trim(),'Enter the amount charged to '+from.name+'.')
-  const record={version:5,accountId:from?null:values.account || null,paymentId:values.payment || null,id:original?.id ?? id(),name:values.name.trim(),
+  const record={version:5,accountId:from?null:values.account || null,paymentId:values.payment || null,id:original?.id ?? id(),
+    // Left empty, the name is the category's, e.g. "Food & drink".
+    name:values.name.trim() || (chosen ?? state.categories.find(c=>c.id===values.category))?.name || 'Expense',
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
   record.claim=readClaim(values,record.amount)
@@ -1291,7 +1311,19 @@ on(form,'submit',async()=>{
     data.expenses[index]=record
   })
   if(!original) rememberEntry(values.currency,values.payment ?? '',from?from.id:values.account ?? '')
-  editor.close(); openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
+  openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
+  if(next) {
+    // Ready for the next receipt: same date, time, currency, payment, account and category.
+    const keep={date:values.date,time:values.time,account:f.account.value,payment:f.payment.value}
+    resetEntry()
+    f.date.value=keep.date; f.time.value=keep.time
+    f.category.value=record.categoryId; showCategoryField()
+    paymentOptions(keep.payment); accountOptions(keep.account)
+    renderRecords()
+    notice('Saved. Ready for the next one.')
+    return
+  }
+  editor.close()
   resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
   notice(original?'Changes saved.':from?'Expense saved, with a transfer of '+from.currency+' '+decimal(amount(values.charged.trim(),from.currency),from.currency)+' from '+from.name+'.':values.repeat?'Expense saved. It repeats '+values.repeat+'.':'Expense saved.')

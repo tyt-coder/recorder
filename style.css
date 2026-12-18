@@ -88,6 +88,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .expense-options details[open] {grid-column:1/-1}
 .expense-options summary {min-height:40px;padding-block:8px;font-size:15px}
 #saveExpense,#saveAccount,#receivedToggle {min-height:44px}
+/* Save in the entry sheets is a compact capsule at the bottom right, not a full-width bar: lighter on
+   the eye, and where the thumb rests. It stays 44px tall for an easy tap. */
+:is(#saveExpense,#saveAccount) {justify-self:end;width:auto;min-width:120px;padding:0 22px;border-radius:999px;font-size:16px;font-weight:600;box-shadow:0 6px 16px -8px rgb(0 0 0 / .35)}
 #expense .when {gap:8px}
 /* Motion, shared by the whole app and close to iOS: things move on one smooth, decelerating curve
    with no bounce; colours and fades use a gentle ease. Pages, months and sheets move as in Recorder Lab (motion.js). */
@@ -745,3 +748,56 @@ body input[type=checkbox][switch]:focus-visible {outline:2px solid var(--accent)
 body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 
 @media (prefers-reduced-motion:reduce) {body input[type=checkbox][switch],body input[type=checkbox][switch]::before {transition:none}}
+
+/* Entry sheets (Add expense, money in, transfers): category tiles, small chips, a large amount card
+   and the keypad (src/ui/keypad.js) instead of the iPhone keyboard. Scoped to the sheets' ids so the
+   themes' general input and chip styles don't flatten them; inputs stay at 16px so iOS never zooms. */
+#editor .entry-form,#accountDialog.keyed .sheet-form {grid-template-rows:minmax(0,1fr) auto auto;gap:8px}
+#editor #categoryChips {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 2px;overflow:visible;padding:2px 0}
+#editor #categoryChips label {display:block;min-width:0}
+#editor #categoryChips span {display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:4px 0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--ink);text-align:center}
+#editor #categoryChips b {display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--wash);font-size:23px;font-weight:400;line-height:1;transition:background-color var(--t-fade) var(--ease-fade),box-shadow var(--t-fade) var(--ease-fade)}
+#editor #categoryChips small {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.25;color:var(--muted)}
+#editor #categoryChips input:checked+span {background:transparent;box-shadow:none;color:var(--ink)}
+#editor #categoryChips input:checked+span b {background:color-mix(in srgb,var(--accent) 16%,var(--surface,var(--bg-card,white)));box-shadow:0 0 0 2px var(--accent)}
+#editor #categoryChips input:checked+span small {color:var(--ink);font-weight:600}
+#editor #categoryChips input:focus-visible+span b {outline:2px solid var(--accent);outline-offset:2px}
+#editor .entry-chips {display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+#editor .chip-select {display:flex;align-items:center;gap:2px;flex:none;min-height:38px;padding:0 0 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface,var(--bg-card,white));font-size:16px}
+#editor .chip-select .chip-icon {font-size:15px}
+#editor #expense .chip-select select {min-height:36px;max-width:46vw;border:0;border-radius:999px;background-color:transparent;box-shadow:none;color:var(--ink);font-size:16px;font-weight:500;padding:0 30px 0 4px !important;-webkit-backdrop-filter:none;backdrop-filter:none}
+#editor .expense-options {display:flex;flex-wrap:wrap;gap:6px}
+#editor .expense-options details {flex:none}
+#editor .expense-options details[open] {flex:1 1 100%}
+#editor .expense-options summary {display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface,var(--bg-card,white));font-size:15px;cursor:pointer}
+/* The amount card: currency and a large figure, then date, time and what it was for. */
+#editor .amount-card,#accountDialog .big-amount {display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:18px;background:var(--surface,var(--bg-card,white))}
+#editor .amount-line {display:flex;align-items:center;gap:8px;min-width:0}
+#editor #expense .amount-line select {flex:none;width:auto;min-height:38px;border:0;border-radius:999px;background-color:var(--wash);box-shadow:none;color:var(--ink);font-size:16px;font-weight:600;padding:0 30px 0 12px !important}
+#editor #expense #expenseAmount,#accountDialog #accountForm .big-amount input {flex:1;min-width:0;width:100%;min-height:48px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--accent);font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;caret-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+#editor #expense #expenseAmount::placeholder,#accountDialog #accountForm .big-amount input::placeholder {color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.sum-preview {flex:none;color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+.sum-preview:empty {display:none}
+#editor .card-line {display:flex;align-items:center;gap:6px;min-width:0}
+#editor #expense .card-line input[type=date],#editor #expense .card-line input[type=time] {flex:none;width:auto;min-height:34px;padding:2px 10px;border:0;border-radius:999px;background:var(--wash);box-shadow:none;color:var(--ink);font-size:16px}
+#editor #expense .name-line {flex:1;border-bottom:1px solid var(--line) !important;min-width:0;min-height:36px;padding:2px 4px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);font-size:16px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#editor #suggestions:empty {display:none}
+/* Which amount the keypad is typing into, when there are two (paying from another currency). */
+:is(#editor,#accountDialog) .money-input.typing,#accountDialog .big-amount.typing {box-shadow:0 0 0 2px var(--accent)}
+/* The keypad. */
+.keypad {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+:is(#editor,#accountDialog) .keypad .key {min-height:50px;margin:0;padding:0;border:0;border-radius:14px;background:var(--wash);box-shadow:none;color:var(--ink);font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+:is(#editor,#accountDialog) .keypad .key.op {font-size:19px;letter-spacing:.08em}
+:is(#editor,#accountDialog) .keypad .key.record {font-size:17px;font-weight:600}
+:is(#editor,#accountDialog) .keypad .key.done {grid-column:4;grid-row:4;background:var(--accent-fill,var(--accent));color:var(--on-accent,#fff);font-size:18px;font-weight:600}
+:is(#editor,#accountDialog) .keypad .key.record {grid-column:4;grid-row:3}
+.keypad .key:active {transform:scale(.96);opacity:.75;transition:none}
+@media (prefers-reduced-motion:reduce) {.keypad .key:active {transform:none}}
+/* Money in and transfers: the amount sits in a card above the keypad (see keyedKinds in accounts.js). */
+#accountDialog.keyed .sheet-form {grid-template-rows:minmax(0,1fr) auto auto auto}
+#accountAmount:empty,#accountDialog.keyed #saveAccount {display:none}
+#accountDialog .big-amount {font-size:12px;color:var(--muted)}
+#accountDialog #accountForm .big-amount .money-input {display:flex;align-items:center;gap:8px;border:0;background:transparent;box-shadow:none;padding:0}
+#accountDialog .big-amount .money-code {order:-1;flex:none;padding:6px 12px;border-radius:999px;background:var(--wash);color:var(--ink);font-size:16px;font-weight:600}
+/* Without Record (money in, transfers, edits), Done fills both cells of the right column. */
+:is(#editor,#accountDialog) .keypad:has(.key.record[hidden]) .key.done {grid-row:3 / span 2}

@@ -1,5 +1,8 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [118,"2026-12-18","Faster entry: Add expense opens on a keypad with a big amount, so you can type at once; tap a category tile, set payment and account from small chips, and press Done. The keypad adds, subtracts, multiplies and divides (try 12.50+8), Record saves and starts the next one, and an expense with no name takes its category. Money in and transfers use the keypad too"],
+  [117,"2026-12-18","Save in the Add expense, money in, transfer and account sheets is a compact capsule at the bottom right instead of a full-width bar"],
+  [116,"2026-12-18","A calmer Fuji: a pale dawn over a still lake, a misty blue-lavender mountain with soft snow, morning mist on the water and a single quiet branch of blossom; at night the same stillness under a soft moon. The page is a quiet pearl with calm lake-blue buttons"],
   [115,"2026-12-18","Switches look like iPhone Settings: Haptic feedback and the other on/off switches are a green track with a white knob that slides across, the same in every theme"],
   [114,"2026-12-18","Fewer themes: OG-Teal, Native iOS Financial, Paper Ledger, Fuji and Sunset stay. OG-Blue, Graphite & Mint, Sage & Linen, Comic pop, Tangerine and Clear are retired; if you used one, the app switches to OG-Teal"],
   [113,"2026-12-18","Sunset gets the glass of the Clear theme: the scene stays fixed so your cards scroll up over the sunset, cards are clear glass with a lit rim whose light moves as you scroll, the tab bar floats like the dock with the + button above it, dark mode is a navy dusk with smoked glass, and buttons are sunset-red tinted glass"],

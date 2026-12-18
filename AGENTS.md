@@ -5,8 +5,10 @@ Personal money manager for iPhone, built as an installable PWA (no native code, 
 Single user, offline-first, all data stays on the device. Edit the defaults below to match your choices.
 
 ## Features (what exists now; nothing else unless asked)
-1. Expenses: name, amount, currency, category, date, time, optional note, payment type, optional
-   source account, optional claim (full or partial reimbursement).
+1. Expenses: name (optional; the category's name when left empty), amount, currency, category, date,
+   time, optional note, payment type, optional source account, optional claim (full or partial
+   reimbursement). Amounts for expenses, money in and transfers are typed on an in-app keypad that
+   can add, subtract, multiply and divide (src/lib/calc.js).
 2. Categories: pick, create while adding, rename, set an emoji, delete (blocked while in use).
 3. Currencies: chosen per entry; a default currency setting; a list of enabled currencies;
    exchange rates per currency, typed or fetched on request. A currency picked in the title bar
