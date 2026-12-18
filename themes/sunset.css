@@ -20,7 +20,9 @@
 [data-theme="Sunset"] body {background:var(--scene) no-repeat center calc(env(safe-area-inset-top,0px) - var(--sw)*.05)/var(--sw) auto,linear-gradient(var(--sky1),var(--sky2) calc(var(--sw)*.75 + env(safe-area-inset-top,0px)),var(--sky2))}
 [data-theme="Sunset"] header {background:color-mix(in srgb,var(--sky1) calc(var(--shrink,0)*100%),transparent);color:var(--ink);border-bottom:0}
 [data-theme="Sunset"] main {padding-top:max(8px,calc(var(--sw)*.44 - 48px))}
-[data-theme="Sunset"] :is(.bottom-nav,.analytics-card,.settings-group,.account-row,.day-records,.record-face,.sheet,#rangeDialog,input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,.edit-list,.worth-card,.due-card,.portfolio,.account-item,article,.monthly,.convert-note,#viewCurrency,#typeFilter button,#pendingFilter,.pill-button) {background-color:var(--surface);color:var(--ink)}
+/* Solid surfaces only where the glass below does not reach; listing more here would outrank the glass
+   rules (an id inside :is() raises the whole selector), as it once did for the entries in a card. */
+[data-theme="Sunset"] :is(.account-item,article) {background-color:var(--surface);color:var(--ink)}
 [data-theme="Sunset"] :is(input,textarea,select,.money-input,#categoryChips span,#themes button,#suggestions button,#typeFilter button,#pendingFilter) {border-color:var(--line)}
 [data-theme="Sunset"] :is(.monthly,.analytics-card,.settings-group,.day-records,.worth-card,.due-card,.account-row,.edit-list,.portfolio,#reminder,.value-reminder) {border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:18px;box-shadow:0 10px 26px -16px rgb(0 0 0 / .35)}
 [data-theme="Sunset"] .bottom-nav {background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
