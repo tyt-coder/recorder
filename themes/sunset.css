@@ -13,8 +13,8 @@
   --r-card:18px; accent-color:#b8432c;
 }
 :root[data-dark][data-theme="Sunset"] {
-  --sky1:#15122e; --sky2:#1b1630; --surface:#241d3c; --ink:#f6ecf2; --muted:#c6b6cc; --line:#3b2f57;
-  --theme-accent:#ffab7a; --accent-fill:#ffab7a; --on-accent:#2a1320; --tint:#3c2546; --wash:#2a2145;
+  --sky1:#0d131f; --sky2:#121a26; --surface:#1b2433; --ink:#f1f3f7; --muted:#b9c2cf; --line:#2c3a4e;
+  --theme-accent:#ffab7a; --accent-fill:#ffab7a; --on-accent:#2a1408; --tint:#2a3548; --wash:#182131;
   --warn:#ffc65c; --warn-bg:#3b2e12; --gain:#7fd9a0; --loss:#ff9a85; --scene:url(../scenes/sunset-night.svg);
 }
 [data-theme="Sunset"] body {background:var(--scene) no-repeat center calc(env(safe-area-inset-top,0px) - var(--sw)*.05)/var(--sw) auto,linear-gradient(var(--sky1),var(--sky2) calc(var(--sw)*.75 + env(safe-area-inset-top,0px)),var(--sky2))}
@@ -59,8 +59,8 @@ html[data-theme="Sunset"],
 /* ---- Glass ----
    The glass of the Clear theme, over the sunset: the scene is fixed behind the app, so cards
    scroll up over it and the sunset shows through them. Cards are clear glass with a lit rim whose light
-   moves as you scroll; the tab pill and a round + button float side by side; buttons are sunset-red
-   tinted glass. These rules come last and replace the solid look above. */
+   moves as you scroll; the tab bar floats like the dock with the + button above it, as in Clear; buttons
+   are sunset-red tinted glass. These rules come last and replace the solid look above. */
 :root[data-theme="Sunset"] {
   --glass:rgb(255 250 246 / 48%); --glass-solid:#fffaf6; --edge:rgb(255 255 255 / 85%);
   --rim-lo:rgb(255 255 255 / 50%); --rim-hi:rgb(255 255 255 / 95%); --rim-base:rgb(130 60 40 / 12%); --sheen-hi:rgb(255 255 255 / 30%);
@@ -68,7 +68,7 @@ html[data-theme="Sunset"],
   --accent-fill:rgb(184 67 44 / 90%); --spec:rgb(255 255 255 / 24%);
 }
 :root[data-dark][data-theme="Sunset"] {
-  --glass:rgb(255 255 255 / 8%); --glass-solid:#241d3c; --edge:rgb(255 255 255 / 12%);
+  --glass:rgb(255 255 255 / 8%); --glass-solid:#1b2433; --edge:rgb(255 255 255 / 12%);
   --rim-lo:rgb(255 255 255 / 10%); --rim-hi:rgb(255 255 255 / 32%); --rim-base:rgb(255 255 255 / 6%); --sheen-hi:rgb(255 255 255 / 7%);
   --lens:blur(16px) saturate(160%) brightness(1.15); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%); --underside:rgb(0 0 0 / 30%);
   --accent-fill:rgb(255 171 122 / 92%); --spec:rgb(255 255 255 / 30%);
@@ -165,10 +165,6 @@ html[data-theme="Sunset"],
     [data-theme="Sunset"] :is(.bottom-nav,#addRecord) {animation:sunset-light linear both;animation-timeline:scroll(root)}
   }
 }
-
-/* Like Safari's bar: the tab pill and a round + button float side by side at the same height. */
-[data-theme="Sunset"] .bottom-nav {right:calc(max(12px,env(safe-area-inset-right)) + 72px)}
-[data-theme="Sunset"] #addRecord {width:62px;height:62px;right:max(12px,env(safe-area-inset-right));bottom:var(--dock-gap)}
 
 /* Sunset keeps its warm accent for totals and the calendar. */
 [data-theme="Sunset"] :is(#monthTotals,#accountTotals) strong,
