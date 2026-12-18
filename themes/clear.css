@@ -12,7 +12,7 @@
   color-scheme:light;
   --page:#eef3fa; --top-bar:#f1f6fc; --wall1:#f7fafe; --wall2:#d9e7f6; --wall3:#e6eff9; --wall4:#cfe0f3;
   --glass:rgb(255 255 255 / 36%); --glass-solid:#f7f7f9; --edge:rgb(255 255 255 / 85%); --line:rgb(60 60 67 / 12%);
-  --rim-lo:rgb(255 255 255 / 45%); --rim-hi:rgb(255 255 255 / 95%); --rim-base:rgb(60 60 67 / 10%);
+  --rim-lo:rgb(255 255 255 / 45%); --rim-hi:rgb(255 255 255 / 95%); --rim-base:rgb(60 60 67 / 10%); --sheen-hi:rgb(255 255 255 / 32%);
   --lens:blur(14px) saturate(170%) brightness(1.05); --lift:0 1px 3px rgb(30 40 70 / 8%),0 14px 36px -12px rgb(30 40 70 / 22%); --underside:rgb(30 40 70 / 10%);
   --ink:#1c1c1e; --muted:#525257; --wash:rgb(118 118 128 / 10%); --tint:#d2deec;
   --clear-accent:#1c1c1e; --accent-fill:rgb(255 255 255 / 55%); --on-accent:#1c1c1e;
@@ -25,7 +25,7 @@
   color-scheme:dark;
   --page:#0b1220; --top-bar:#0c1322; --wall1:#0f1a2c; --wall2:#142238; --wall3:#101b2e; --wall4:#17283f;
   --glass:rgb(255 255 255 / 7%); --glass-solid:#1a1a1d; --edge:rgb(255 255 255 / 12%); --line:rgb(255 255 255 / 10%);
-  --rim-lo:rgb(255 255 255 / 10%); --rim-hi:rgb(255 255 255 / 32%); --rim-base:rgb(255 255 255 / 6%);
+  --rim-lo:rgb(255 255 255 / 10%); --rim-hi:rgb(255 255 255 / 32%); --rim-base:rgb(255 255 255 / 6%); --sheen-hi:rgb(255 255 255 / 7%);
   --lens:blur(14px) saturate(160%) brightness(1.12); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%); --underside:rgb(0 0 0 / 30%);
   --ink:#f2f2f7; --muted:#ababb2; --wash:rgb(255 255 255 / 7%); --tint:#22324b;
   --clear-accent:#f2f2f7; --accent-fill:rgb(255 255 255 / 12%); --on-accent:#f2f2f7;
@@ -53,8 +53,8 @@ html[data-theme="Clear"],
    background image. */
 [data-theme="Clear"] :is(.monthly,.analytics-card,.settings-group,.account-row,.day-records,.edit-list,.worth-card,.due-card,.portfolio,#reminder,.value-reminder,#themes button,#suggestions button,.pill-button,#viewCurrency) {
   border:1.5px solid transparent;color:var(--ink);
-  background:linear-gradient(var(--glass),var(--glass)) padding-box,
-    linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
+  background:linear-gradient(var(--sheen),transparent 30%,var(--sheen-hi) 50%,transparent 70%) padding-box,linear-gradient(var(--glass),var(--glass)) padding-box,
+    linear-gradient(var(--sheen),var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
   -webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens);
   box-shadow:inset 0 0 0 .5px rgb(255 255 255 / 35%),inset 0 1px 3px rgb(255 255 255 / 45%),inset 0 -1px 2px var(--underside),var(--lift);
 }
@@ -70,8 +70,8 @@ html[data-theme="Clear"],
 :root[data-theme="Clear"] {--dock-gap:max(10px,env(safe-area-inset-bottom));--nav-height:calc(62px + var(--dock-gap) + 8px)}
 [data-theme="Clear"] .bottom-nav {inset:auto max(12px,env(safe-area-inset-right)) var(--dock-gap) max(12px,env(safe-area-inset-left));height:62px;padding:6px;border-radius:31px;
   border:1.5px solid transparent;
-  background:linear-gradient(var(--glass),var(--glass)) padding-box,
-    linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
+  background:linear-gradient(var(--sheen),transparent 30%,var(--sheen-hi) 50%,transparent 70%) padding-box,linear-gradient(var(--glass),var(--glass)) padding-box,
+    linear-gradient(var(--sheen),var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
   -webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens);
   box-shadow:inset 0 1px 3px rgb(255 255 255 / 40%),inset 0 -1px 2px var(--underside),var(--lift)}
 [data-theme="Clear"] .bottom-nav .tab {border-radius:24px}
@@ -83,7 +83,7 @@ html[data-theme="Clear"],
   border:1.5px solid transparent;color:var(--on-accent);font-weight:600;
   background:radial-gradient(120% 90% at 50% 0%,rgb(255 255 255 / 55%),transparent 60%) padding-box,
     linear-gradient(var(--accent-fill),var(--accent-fill)) padding-box,
-    linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
+    linear-gradient(var(--sheen),var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
   -webkit-backdrop-filter:blur(8px) saturate(160%) brightness(1.12);backdrop-filter:blur(8px) saturate(160%) brightness(1.12);
   box-shadow:inset 0 0 0 .5px rgb(255 255 255 / 45%),inset 0 1px 3px rgb(255 255 255 / 30%),var(--lift);
   transition:transform .18s ease-out,filter .18s ease-out;
@@ -93,7 +93,7 @@ html[data-theme="Clear"],
 :root[data-dark][data-theme="Clear"] :is(.primary,#addRecord,#status:not(:empty)) {
   background:radial-gradient(120% 90% at 50% 0%,rgb(255 255 255 / 16%),transparent 60%) padding-box,
     linear-gradient(var(--accent-fill),var(--accent-fill)) padding-box,
-    linear-gradient(135deg,var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
+    linear-gradient(var(--sheen),var(--rim-base) 0%,var(--rim-lo) 33%,var(--rim-hi) 66%,var(--rim-base) 100%) border-box;
 }
 [data-theme="Clear"] :is(.tab[aria-current],.kind-switch button[aria-pressed=true],#typeFilter button[aria-pressed=true],#pendingFilter[aria-pressed=true],#categoryChips input:checked+span,#themes button[aria-pressed=true],#convertToggle[aria-pressed=true]) {background:var(--tint);color:var(--ink);border-color:transparent;font-weight:600}
 [data-theme="Clear"] .kind-switch .glider {background:var(--glass-solid);box-shadow:0 1px 3px rgb(0 0 0 / 12%)}
@@ -115,3 +115,20 @@ html[data-theme="Clear"],
 [data-theme="Clear"] .cal {--cal-fill:var(--muted);--cal-on:var(--page)}
 [data-theme="Clear"] #editor #suggestions .reuse {background:var(--tint);border-color:var(--ink);color:var(--ink)}
 [data-theme="Clear"] .sheet-delete {color:var(--danger)}
+
+/* Moving light. Safari cannot bend what is behind the glass (backdrop-filter does not take the SVG
+   displacement filter that refraction needs), but since Safari 26 it can tie animations to scrolling.
+   So the light moves instead: each card's lit rim and a faint sheen turn as the card travels up the
+   screen, and the dock's light follows the page. --sheen is the light's angle. Off with Reduce Motion,
+   and a fixed 135° where scroll-driven animations are not supported. */
+@property --sheen {syntax:'<angle>';inherits:false;initial-value:135deg}
+[data-theme="Clear"] {--sheen:135deg}
+@keyframes clear-light {from {--sheen:100deg} to {--sheen:170deg}}
+@supports (animation-timeline:view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    [data-theme="Clear"] :is(.monthly,.analytics-card,.settings-group,.account-row,.day-records,.edit-list,.worth-card,.due-card,.portfolio,#reminder,.value-reminder,.pill-button) {
+      animation:clear-light linear both;animation-timeline:view();
+    }
+    [data-theme="Clear"] :is(.bottom-nav,#addRecord) {animation:clear-light linear both;animation-timeline:scroll(root)}
+  }
+}
