@@ -203,7 +203,6 @@ main {padding-bottom:calc(var(--nav-height) + 18px)}
 /* The + is drawn, not typed: a crisp, centred cross with rounded ends in every font and theme. */
 #addRecord {display:grid;place-items:center}
 #addRecord .plus {width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round}
-[data-theme="Comic pop"] #addRecord .plus {stroke-width:3.2}
 main>#status:not(:empty) {bottom:calc(var(--nav-height) + 76px)}
 .ledger-filters {margin:0 0 12px}
 #versionHistory {margin:8px 0}
