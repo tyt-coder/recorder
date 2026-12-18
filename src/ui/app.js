@@ -337,7 +337,8 @@ const swatches={
   'Comic pop':'linear-gradient(135deg,#2450d6 58%,#ffd23f 58%)',
   'Fuji':'url(scenes/fuji-day.svg) center 30%/cover,#b7d0ea',
   'Sunset':'url(scenes/sunset-day.svg) 62% 50%/cover,#f0ad98',
-  'Tangerine':'linear-gradient(135deg,#f2f2f7 50%,#ff9500 50%)'
+  'Tangerine':'linear-gradient(135deg,#f2f2f7 50%,#ff9500 50%)',
+  'Clear':'radial-gradient(circle at 32% 28%,#ffffff,#d6d6db 62%,#a9a9b0)'
 }
 for(const [name,color] of Object.entries(themes)) {
   const label=(name==='Teal' || name==='Blue')?'OG-'+name:name
@@ -422,7 +423,7 @@ function renderAppearance() {
   for(const button of $('#appearanceMode').children) if(button.dataset.mode) button.setAttribute('aria-pressed',String(button.dataset.mode===appearance()))
   glide($('#appearanceMode'))
   // Graphite & Mint is always dark; the classic themes are always light.
-  const both=['Native iOS Financial','Paper Ledger','Comic pop','Fuji','Sunset','Tangerine'].includes(state?.settings.theme)
+  const both=['Native iOS Financial','Paper Ledger','Comic pop','Fuji','Sunset','Tangerine','Clear'].includes(state?.settings.theme)
   $('#appearanceHelp').textContent=both?'Automatic follows your iPhone. Saved on this device.':'This theme has one look; the choice applies to themes with a dark version. Saved on this device.'
 }
 function appearanceChanged() {syncThemeColor(); renderAppearance(); if(state) {renderRecords(); glide($('.bottom-nav')); glide($('#typeFilter'))}}
@@ -431,7 +432,7 @@ followSystem(appearanceChanged)
 // Each theme beyond OG-Teal and OG-Blue has its own stylesheet in themes/, loaded only while it is in
 // use (index.html adds it before the first frame). Switching loads the new sheet first, then changes
 // the look and drops the old sheet, so nothing shows half-styled. Keep this list in step with index.html.
-const themeSheets=new Set(['Graphite & Mint','Native iOS Financial','Sage & Linen','Paper Ledger','Comic pop','Fuji','Sunset','Tangerine'])
+const themeSheets=new Set(['Graphite & Mint','Native iOS Financial','Sage & Linen','Paper Ledger','Comic pop','Fuji','Sunset','Tangerine','Clear'])
 const themeSheet=name=>themeSheets.has(name)?'./themes/'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.css':null
 let themeWanted=null
 function useTheme(name,applied) {
@@ -453,7 +454,7 @@ function useTheme(name,applied) {
 function themeApplied() {
   syncThemeColor()
   // Themes with a light and a dark version take their accent from CSS, which switches with the iPhone's appearance.
-  const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Comic pop':'var(--theme-accent)','Fuji':'var(--theme-accent)','Sunset':'var(--theme-accent)','Tangerine':'var(--theme-accent)'}
+  const cssAccent={'Native iOS Financial':'var(--accent-primary)','Paper Ledger':'var(--paper-accent)','Comic pop':'var(--theme-accent)','Fuji':'var(--theme-accent)','Sunset':'var(--theme-accent)','Tangerine':'var(--theme-accent)','Clear':'var(--clear-accent)'}
   document.documentElement.style.setProperty('--accent',cssAccent[state.settings.theme] ?? themes[state.settings.theme])
   glide($('.bottom-nav')); glide($('#typeFilter')); renderAppearance()
 }
@@ -769,6 +770,8 @@ const chartPalette=['#1864ab','#dc7926','#098577','#aa477e','#78872e','#705ca7',
 const themePalettes={
   'Fuji':['#2b6a8a','#e48aa6','#5f8f6a','#d9773f','#6c74b8','#c9a227','#8a6aa8','#7d8b99'],
   'Comic pop':['#2450d6','#f2b400','#e0457b','#1f9e8a','#7a4fd6','#f07b2e','#5aa83c','#6d7f99'],
+  // Clear stays colourless: greys with the faintest undertones, mid-tones so slices show on light and dark glass.
+  'Clear':['#8e8e93','#5e5e63','#b8b8bd','#6f7c88','#a39a90','#d8d8dc','#7a857e','#48484c'],
   'Tangerine':['#ff9500','#2f6fb0','#8a5a2b','#5f8f4a','#c93400','#7a5aa8','#d9a400','#4f8a8a'],
   'Sunset':['#c8553d','#5b5f9e','#e0a03a','#8a4f7d','#3f8a8c','#e27d8c','#7a8f4a','#8f7a72'],
   'Paper Ledger':['#5a4a3a','#8a3a30','#3f5f73','#6f7a45','#a57a3c','#6b4f6e','#4f7466','#9a8a74']
