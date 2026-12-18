@@ -1,6 +1,6 @@
 /* Clear theme for Recorder. Loaded only while this theme is in use (see index.html). */
 /* Clear: the feel of Clear app icons on the iPhone Home Screen. Clear glass tiles over a soft, blurred
-   wallpaper, whose faint colour is the only colour there is; grey ink for text and glyphs, and the tab
+   wallpaper of pale sky blue (night blue in dark mode), the only colour there is; grey ink for text and glyphs, and the tab
    bar floats like the dock. Dark mode puts the same glass over a deep, muted wallpaper and the ink turns
    white. Categories and gains keep only quiet, greyed tones, so nothing shouts.
    The glass follows the Safari-safe parts of open Liquid Glass recreations (rdev/liquid-glass-react and
@@ -10,11 +10,11 @@
    (an SVG displacement filter) does not render in Safari, so it is left out. */
 :root[data-theme="Clear"] {
   color-scheme:light;
-  --page:#eef0f4; --top-bar:#eaeef6; --wall1:#dce7f6; --wall2:#f3e4ec; --wall3:#e4e1f4; --wall4:#f5ece0;
+  --page:#eef3fa; --top-bar:#f1f6fc; --wall1:#f7fafe; --wall2:#d9e7f6; --wall3:#e6eff9; --wall4:#cfe0f3;
   --glass:rgb(255 255 255 / 36%); --glass-solid:#f7f7f9; --edge:rgb(255 255 255 / 85%); --line:rgb(60 60 67 / 12%);
   --rim-lo:rgb(255 255 255 / 45%); --rim-hi:rgb(255 255 255 / 95%); --rim-base:rgb(60 60 67 / 10%);
   --lens:blur(14px) saturate(170%) brightness(1.05); --lift:0 1px 3px rgb(30 40 70 / 8%),0 14px 36px -12px rgb(30 40 70 / 22%); --underside:rgb(30 40 70 / 10%);
-  --ink:#1c1c1e; --muted:#525257; --wash:rgb(118 118 128 / 10%); --tint:#cfd2da;
+  --ink:#1c1c1e; --muted:#525257; --wash:rgb(118 118 128 / 10%); --tint:#d2deec;
   --clear-accent:#1c1c1e; --accent-fill:rgb(255 255 255 / 55%); --on-accent:#1c1c1e;
   --gain:#3d6650; --loss:#8e3b34; --warn:#5e5e63; --warn-bg:rgb(118 118 128 / 12%);
   --danger:#b3261e; --danger-tint:rgb(179 38 30 / 10%); --shadow:0 1px 2px rgb(0 0 0 / 4%),0 8px 24px -12px rgb(0 0 0 / 14%);
@@ -23,11 +23,11 @@
 /* Dark version: on with Settings › Appearance › Dark, or Automatic when the iPhone is dark. */
 :root[data-dark][data-theme="Clear"] {
   color-scheme:dark;
-  --page:#0b0c10; --top-bar:#0c0e14; --wall1:#151c2b; --wall2:#1f1823; --wall3:#191a2b; --wall4:#1e1b16;
+  --page:#0b1220; --top-bar:#0c1322; --wall1:#0f1a2c; --wall2:#142238; --wall3:#101b2e; --wall4:#17283f;
   --glass:rgb(255 255 255 / 7%); --glass-solid:#1a1a1d; --edge:rgb(255 255 255 / 12%); --line:rgb(255 255 255 / 10%);
   --rim-lo:rgb(255 255 255 / 10%); --rim-hi:rgb(255 255 255 / 32%); --rim-base:rgb(255 255 255 / 6%);
   --lens:blur(14px) saturate(160%) brightness(1.12); --lift:0 1px 4px rgb(0 0 0 / 40%),0 16px 44px -10px rgb(0 0 0 / 75%); --underside:rgb(0 0 0 / 30%);
-  --ink:#f2f2f7; --muted:#ababb2; --wash:rgb(255 255 255 / 7%); --tint:#2c2c30;
+  --ink:#f2f2f7; --muted:#ababb2; --wash:rgb(255 255 255 / 7%); --tint:#22324b;
   --clear-accent:#f2f2f7; --accent-fill:rgb(255 255 255 / 12%); --on-accent:#f2f2f7;
   --gain:#8fbfa3; --loss:#e09a92; --warn:#a1a1a8; --warn-bg:rgb(255 255 255 / 8%);
   --danger:#ff8a80; --danger-tint:rgb(255 138 128 / 12%); --shadow:0 1px 0 rgb(255 255 255 / 4%) inset,0 10px 26px -14px rgb(0 0 0 / 70%);
