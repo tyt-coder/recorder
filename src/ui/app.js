@@ -342,16 +342,21 @@ function suggestByAmount() {
 // Typing the name brings up the iPhone keyboard over the keypad, which stays where it is (it shows
 // through the keyboard's glass). The chips and amount box glide up with the keyboard to sit just
 // above it, moved with a transform on the GPU, starting the moment you tap and using the keyboard
-// height measured last time (kept on this device). iPhone scrolls the whole view to any field the
-// keyboard would cover, which jolts the sheet mid-glide, so a tap first focuses a stand-in field near
-// the top (nothing to scroll to); once the box has risen, typing moves to the real name field.
+// height measured last time (kept on this device).
+// iPhone scrolls the whole view to a focused field the keyboard would cover, which would jolt the
+// sheet mid-glide. So a tap types into a hidden field near the top of the sheet (nothing to scroll
+// to), for the whole time the keyboard is up: focus never moves between fields, so the keyboard never
+// reloads. The name box shows what is typed, with a drawn caret where the hidden field's caret is;
+// the hidden field's own caret is transparent.
 const viewport=window.visualViewport
 const keyboardKey='recorder-keyboard-height'
-const standIn=f.purpose.cloneNode()
-standIn.removeAttribute('name'); standIn.removeAttribute('id'); standIn.className='name-stand-in'
-standIn.tabIndex=-1; standIn.setAttribute('aria-hidden','true')
-editor.append(standIn)
-let naming=false, handing=false, handTimer=0
+const typist=f.purpose.cloneNode()
+typist.removeAttribute('name'); typist.removeAttribute('id'); typist.className='name-typist'
+typist.tabIndex=-1; typist.setAttribute('aria-hidden','true')
+editor.append(typist)
+const nameCaret=node('span'); nameCaret.className='name-caret'; nameCaret.setAttribute('aria-hidden','true')
+form.querySelector('.amount-card').append(nameCaret)
+let naming=false
 function keyboardHeight() {
   const seen=viewport?Math.round(innerHeight-viewport.height-viewport.offsetTop):0
   if(seen>120) {try {localStorage.setItem(keyboardKey,String(seen))} catch {}; return seen}
@@ -367,32 +372,34 @@ function lift(on) {
   }
   form.style.setProperty('--lift',by+'px')
 }
-function handOver() {
-  clearTimeout(handTimer)
-  if(document.activeElement!==standIn) return
-  handing=true
-  f.purpose.value=standIn.value
-  f.purpose.focus({preventScroll:true})
-  const end=f.purpose.value.length; f.purpose.setSelectionRange(end,end)
-  handing=false
+const measure=document.createElement('canvas').getContext('2d')
+function placeCaret() {
+  const box=f.purpose, style=getComputedStyle(box)
+  measure.font=style.font
+  const upTo=box.value.slice(0,typist.selectionStart ?? box.value.length)
+  const left=parseFloat(style.paddingLeft)+measure.measureText(upTo).width-box.scrollLeft
+  const card=form.querySelector('.amount-card')
+  nameCaret.style.left=Math.round(box.offsetLeft+Math.min(left,box.clientWidth-2))+'px'
+  nameCaret.style.top=Math.round(box.offsetTop+(box.offsetHeight-20)/2)+'px'
+  // Restart the blink after each keystroke, as a real caret does.
+  nameCaret.classList.remove('on'); void nameCaret.offsetWidth; nameCaret.classList.add('on')
 }
 f.purpose.addEventListener('touchend',e=>{
-  if(document.activeElement===f.purpose) return
   e.preventDefault()
-  standIn.value=f.purpose.value
-  standIn.focus({preventScroll:true})
+  if(document.activeElement===typist) return
+  typist.value=f.purpose.value
+  typist.focus({preventScroll:true})
+  const end=typist.value.length; typist.setSelectionRange(end,end)
 })
-standIn.addEventListener('focus',()=>{
-  naming=true; lift(true)
-  handTimer=setTimeout(handOver,340)
-})
-// Letters typed before the hand-over show in the name box at once.
-standIn.addEventListener('input',()=>{f.purpose.value=standIn.value})
-standIn.addEventListener('blur',()=>{if(!handing) setTimeout(()=>{if(document.activeElement!==f.purpose) {naming=false; lift(false)}})})
+typist.addEventListener('focus',()=>{naming=true; lift(true); placeCaret()})
+typist.addEventListener('input',()=>{f.purpose.value=typist.value; placeCaret()})
+document.addEventListener('selectionchange',()=>{if(document.activeElement===typist) placeCaret()})
+typist.addEventListener('blur',()=>{naming=false; nameCaret.classList.remove('on'); lift(false)})
+// Typing with a hardware keyboard or a mouse uses the name box itself.
 f.purpose.addEventListener('focus',()=>{if(!naming) {naming=true; lift(true)}})
-f.purpose.addEventListener('blur',()=>{if(!handing) {naming=false; lift(false)}})
+f.purpose.addEventListener('blur',()=>{naming=false; lift(false)})
 // Return closes the keyboard and brings back the keypad; Done on the keypad saves.
-for(const field of [f.purpose,standIn]) field.addEventListener('keydown',e=>{if(e.key==='Enter') {e.preventDefault(); handOver(); f.purpose.blur()}})
+for(const field of [f.purpose,typist]) field.addEventListener('keydown',e=>{if(e.key==='Enter') {e.preventDefault(); field.blur()}})
 // When the real keyboard height is known, a small correction finishes the glide.
 viewport?.addEventListener('resize',()=>{if(naming) lift(true)})
 f.amount.addEventListener('input',suggestByAmount)
