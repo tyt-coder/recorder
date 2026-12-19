@@ -754,6 +754,9 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
    themes' general input and chip styles don't flatten them; inputs stay at 16px so iOS never zooms. */
 #editor .entry-form,#accountDialog.keyed .sheet-form {grid-template-rows:minmax(0,1fr) auto auto;gap:8px}
 #editor .entry-form {grid-template-rows:minmax(0,1fr) auto auto auto}
+#editor .entry-form.naming #expenseKeypad {display:none}
+#editor:has(.entry-form.naming) {padding-bottom:8px}
+#editor .entry-form.naming {grid-template-rows:minmax(0,1fr) auto auto}
 #editor #categoryChips {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 2px;overflow:visible;padding:2px 0}
 #editor #categoryChips label {display:block;min-width:0}
 #editor #categoryChips span {display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:4px 0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--ink);text-align:center}

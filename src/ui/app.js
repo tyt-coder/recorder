@@ -339,6 +339,29 @@ function suggestByAmount() {
     return button
   }))
 }
+// Typing the name brings up the iPhone keyboard: the keypad steps aside and the sheet keeps its top
+// where it was while its bottom follows the top of the keyboard, so the categories stay still and the
+// chips and amount box rise to sit just above the keyboard. Leaving the name brings the keypad back.
+const viewport=window.visualViewport
+let namingTop=null
+function fitAboveKeyboard() {
+  if(namingTop==null || !viewport) return
+  editor.style.top=(viewport.offsetTop+namingTop)+'px'
+  editor.style.height=Math.max(0,viewport.height-namingTop)+'px'
+  editor.style.maxHeight='none'; editor.style.bottom='auto'
+}
+f.name.addEventListener('focus',()=>{
+  namingTop=editor.getBoundingClientRect().top-(viewport?.offsetTop ?? 0)
+  form.classList.add('naming')
+  fitAboveKeyboard()
+})
+f.name.addEventListener('blur',()=>{
+  namingTop=null
+  form.classList.remove('naming')
+  for(const key of ['top','height','maxHeight','bottom']) editor.style[key]=''
+})
+viewport?.addEventListener('resize',fitAboveKeyboard)
+viewport?.addEventListener('scroll',fitAboveKeyboard)
 f.amount.addEventListener('input',suggestByAmount)
 f.currency.addEventListener('change',suggestByAmount)
 $('#categoryChips').addEventListener('change',suggestByAmount)
