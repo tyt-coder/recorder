@@ -244,7 +244,7 @@ function editExpense(e) {
   e=original(e); editing=e
   loadClaim(e)
   $('#suggestions').replaceChildren()
-  f.name.value=e.name; f.amount.value=decimal(e.amount,e.currency)
+  f.purpose.value=e.name; f.amount.value=decimal(e.amount,e.currency)
   f.currency.value=e.currency; f.category.value=e.categoryId
   paymentOptions(e.paymentId ?? '')
   accountOptions(e.accountId)
@@ -329,7 +329,7 @@ function suggestByAmount() {
     const details=[choice.amount!==value && decimal(choice.amount,f.currency.value),payment?.name].filter(Boolean).join(' · ')
     if(details) button.append(node('span',details))
     on(button,'click',()=>{
-      f.name.value=choice.name
+      f.purpose.value=choice.name
       if(c) f.category.value=c.id
       showCategoryField()
       paymentOptions(payment && paysIn(payment,f.currency.value)?payment.id:f.payment.value)
@@ -339,58 +339,46 @@ function suggestByAmount() {
     return button
   }))
 }
-// Typing the name brings up the iPhone keyboard: the keypad steps aside and the sheet keeps its top
-// where it was while its bottom follows the top of the keyboard, so the categories stay still and the
-// chips and amount box rise to sit just above the keyboard. Leaving the name brings the keypad back.
+// Typing the name brings up the iPhone keyboard over the keypad, which stays where it is (it shows
+// through the keyboard's glass). The sheet keeps its place while iPhone pans the view, so the
+// categories stay still, and space opens above the keypad so the chips and amount box glide up to sit
+// just above the keyboard. Leaving the name lets them glide back down.
 const viewport=window.visualViewport
-let namingTop=null, fullHeight=0, fitFrame=0, foldTimer=0, settleTimer=0
-// Runs at most once a frame and only writes what changed. The keypad folds in the same frame the
-// sheet starts to shrink (both animate over the same time, see style.css), so the amount box rises
-// in one glide with the keyboard instead of dropping behind it first.
+let naming=null, fitFrame=0
+const keypadBox=$('#expenseKeypad')
 function fitAboveKeyboard() {
-  if(namingTop==null || !viewport || fitFrame) return
+  if(!naming || !viewport || fitFrame) return
   fitFrame=requestAnimationFrame(()=>{
     fitFrame=0
-    if(namingTop==null) return
-    const room=Math.round(Math.max(0,viewport.height-namingTop))
-    const top=Math.round(viewport.offsetTop+namingTop)+'px', height=Math.min(room,fullHeight)+'px'
+    if(!naming) return
+    const top=Math.round(viewport.offsetTop+naming.top)+'px'
+    const lift=Math.round(Math.max(0,naming.cardBottom-(viewport.height-8)))+'px'
     if(editor.style.top!==top) editor.style.top=top
-    if(editor.style.height!==height) editor.style.height=height
-    if(room<fullHeight-40) fold(true)
+    if(keypadBox.style.paddingTop!==lift) keypadBox.style.paddingTop=lift
   })
 }
-function fold(on) {clearTimeout(foldTimer); form.classList.toggle('folded',on)}
 // Focus the name without letting iPhone scroll the page to it first.
-f.name.addEventListener('touchend',e=>{
-  if(document.activeElement===f.name) return
-  e.preventDefault(); f.name.focus({preventScroll:true})
+f.purpose.addEventListener('touchend',e=>{
+  if(document.activeElement===f.purpose) return
+  e.preventDefault(); f.purpose.focus({preventScroll:true})
 },{passive:false})
-f.name.addEventListener('focus',()=>{
-  clearTimeout(settleTimer)
-  const box=editor.getBoundingClientRect()
-  if(!editor.classList.contains('fitting')) {
-    fullHeight=Math.round(box.height)
-    form.style.setProperty('--pad-height',$('#expenseKeypad').offsetHeight+'px')
+// Return closes the keyboard and brings back the keypad; Done on the keypad saves.
+f.purpose.addEventListener('keydown',e=>{if(e.key==='Enter') {e.preventDefault(); f.purpose.blur()}})
+f.purpose.addEventListener('focus',()=>{
+  const offset=viewport?.offsetTop ?? 0, box=editor.getBoundingClientRect()
+  if(!naming) {
+    const card=form.querySelector('.amount-card').getBoundingClientRect()
+    naming={top:box.top-offset,cardBottom:card.bottom-offset+(parseFloat(keypadBox.style.paddingTop) || 0)}
+    // Pin the sheet in pixels so it can be held still while the view pans.
+    editor.style.top=Math.round(box.top)+'px'; editor.style.height=Math.round(box.height)+'px'
+    editor.style.maxHeight='none'; editor.style.bottom='auto'
   }
-  namingTop=box.top-(viewport?.offsetTop ?? 0)
-  // Pin the sheet where it is, in pixels, so the change to the keyboard's height can animate.
-  editor.style.top=Math.round(box.top)+'px'; editor.style.height=fullHeight+'px'
-  editor.style.maxHeight='none'; editor.style.bottom='auto'
-  editor.classList.add('fitting')
   fitAboveKeyboard()
-  // Without a keyboard that resizes the view (a hardware keyboard), fold the keypad anyway.
-  foldTimer=setTimeout(()=>fold(true),450)
 })
-f.name.addEventListener('blur',()=>{
-  const top=namingTop ?? 0
-  namingTop=null
-  fold(false)
-  editor.style.height=fullHeight+'px'
-  editor.style.top=Math.round((viewport?.offsetTop ?? 0)+top)+'px'
-  settleTimer=setTimeout(()=>{
-    editor.classList.remove('fitting')
-    for(const key of ['top','height','maxHeight','bottom']) editor.style[key]=''
-  },380)
+f.purpose.addEventListener('blur',()=>{
+  naming=null
+  keypadBox.style.paddingTop=''
+  for(const key of ['top','height','maxHeight','bottom']) editor.style[key]=''
 })
 viewport?.addEventListener('resize',fitAboveKeyboard)
 viewport?.addEventListener('scroll',fitAboveKeyboard)
@@ -805,7 +793,7 @@ function swipeRow(face,edit,{leading=[],trailing=[]}) {
 function duplicateExpense(e) {
   e=original(e); resetEntry()
   copiedAccount=e.accountId
-  f.name.value=e.name; f.currency.value=e.currency; f.amount.value=decimal(e.amount,e.currency)
+  f.purpose.value=e.name; f.currency.value=e.currency; f.amount.value=decimal(e.amount,e.currency)
   f.category.value=e.categoryId; f.note.value=e.note
   paymentOptions(e.paymentId ?? '')
   accountOptions(e.accountId)
@@ -1343,7 +1331,7 @@ on(form,'submit',async e=>{
   if(from) check(values.charged.trim(),'Enter the amount charged to '+from.name+'.')
   const record={version:5,accountId:from?null:values.account || null,paymentId:values.payment || null,id:original?.id ?? id(),
     // Left empty, the name is the category's, e.g. "Food & drink".
-    name:values.name.trim() || (chosen ?? state.categories.find(c=>c.id===values.category))?.name || 'Expense',
+    name:values.purpose.trim() || (chosen ?? state.categories.find(c=>c.id===values.category))?.name || 'Expense',
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
   record.claim=readClaim(values,record.amount)
