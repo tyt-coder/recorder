@@ -377,6 +377,8 @@ function placeCaret() {
   const box=f.purpose, style=getComputedStyle(box)
   measure.font=style.font
   const upTo=box.value.slice(0,typist.selectionStart ?? box.value.length)
+  // The hidden field has the name box's width and font, so its scroll is the box's scroll.
+  box.scrollLeft=typist.scrollLeft
   const left=parseFloat(style.paddingLeft)+measure.measureText(upTo).width-box.scrollLeft
   const card=form.querySelector('.amount-card')
   nameCaret.style.left=Math.round(box.offsetLeft+Math.min(left,box.clientWidth-2))+'px'
@@ -384,9 +386,19 @@ function placeCaret() {
   // Restart the blink after each keystroke, as a real caret does.
   nameCaret.classList.remove('on'); void nameCaret.offsetWidth; nameCaret.classList.add('on')
 }
+// Holding the space bar moves the caret through the hidden field's own layout, so it gets the name
+// box's width, padding and font; a 1px field gave the caret nowhere to go.
+function fitTypist() {
+  const box=f.purpose, style=getComputedStyle(box)
+  typist.style.width=box.offsetWidth+'px'
+  typist.style.left=Math.round(box.getBoundingClientRect().left-editor.getBoundingClientRect().left)+'px'
+  for(const key of ['boxSizing','paddingLeft','paddingRight','borderLeftWidth','borderRightWidth','font','letterSpacing']) typist.style[key]=style[key]
+  typist.style.borderStyle='solid'; typist.style.borderColor='transparent'
+}
 f.purpose.addEventListener('touchend',e=>{
   e.preventDefault()
   if(document.activeElement===typist) return
+  fitTypist()
   typist.value=f.purpose.value
   typist.focus({preventScroll:true})
   const end=typist.value.length; typist.setSelectionRange(end,end)

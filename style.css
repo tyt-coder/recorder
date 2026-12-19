@@ -768,7 +768,9 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 #editor :is(.entry-chips,.amount-card) {position:relative;z-index:1;transform:translate3d(0,calc(-1 * var(--lift)),0);transition:transform var(--glide);will-change:transform}
 #editor .expense-fields {clip-path:inset(0 0 var(--lift) 0);transition:clip-path var(--glide)}
 #editor .name-typist,#editor .name-typist:focus {caret-color:transparent !important;color:transparent !important;-webkit-text-fill-color:transparent}
-.name-typist {position:absolute;top:8px;left:50%;width:1px;height:24px;padding:0;border:0;opacity:0;font-size:16px;color:transparent;caret-color:transparent;background:transparent;pointer-events:none;-webkit-user-select:none;user-select:none}
+/* Sized like the name box (fitTypist in app.js) and selectable, so holding the space bar to drag
+   the caret has the same text to move through. */
+.name-typist {position:absolute;top:8px;left:16px;width:200px;height:24px;padding:0;border:0;opacity:0;font-size:16px;color:transparent;caret-color:transparent;background:transparent;pointer-events:none}
 #editor .amount-card {position:relative}
 .name-caret {position:absolute;width:2px;height:20px;border-radius:1px;background:var(--accent);opacity:0;pointer-events:none}
 .name-caret.on {animation:caret-blink 1.06s steps(1,end) infinite}
