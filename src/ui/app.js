@@ -343,22 +343,54 @@ function suggestByAmount() {
 // where it was while its bottom follows the top of the keyboard, so the categories stay still and the
 // chips and amount box rise to sit just above the keyboard. Leaving the name brings the keypad back.
 const viewport=window.visualViewport
-let namingTop=null
+let namingTop=null, fullHeight=0, fitFrame=0, foldTimer=0, settleTimer=0
+// Runs at most once a frame and only writes what changed. The keypad folds in the same frame the
+// sheet starts to shrink (both animate over the same time, see style.css), so the amount box rises
+// in one glide with the keyboard instead of dropping behind it first.
 function fitAboveKeyboard() {
-  if(namingTop==null || !viewport) return
-  editor.style.top=(viewport.offsetTop+namingTop)+'px'
-  editor.style.height=Math.max(0,viewport.height-namingTop)+'px'
-  editor.style.maxHeight='none'; editor.style.bottom='auto'
+  if(namingTop==null || !viewport || fitFrame) return
+  fitFrame=requestAnimationFrame(()=>{
+    fitFrame=0
+    if(namingTop==null) return
+    const room=Math.round(Math.max(0,viewport.height-namingTop))
+    const top=Math.round(viewport.offsetTop+namingTop)+'px', height=Math.min(room,fullHeight)+'px'
+    if(editor.style.top!==top) editor.style.top=top
+    if(editor.style.height!==height) editor.style.height=height
+    if(room<fullHeight-40) fold(true)
+  })
 }
+function fold(on) {clearTimeout(foldTimer); form.classList.toggle('folded',on)}
+// Focus the name without letting iPhone scroll the page to it first.
+f.name.addEventListener('touchend',e=>{
+  if(document.activeElement===f.name) return
+  e.preventDefault(); f.name.focus({preventScroll:true})
+},{passive:false})
 f.name.addEventListener('focus',()=>{
-  namingTop=editor.getBoundingClientRect().top-(viewport?.offsetTop ?? 0)
-  form.classList.add('naming')
+  clearTimeout(settleTimer)
+  const box=editor.getBoundingClientRect()
+  if(!editor.classList.contains('fitting')) {
+    fullHeight=Math.round(box.height)
+    form.style.setProperty('--pad-height',$('#expenseKeypad').offsetHeight+'px')
+  }
+  namingTop=box.top-(viewport?.offsetTop ?? 0)
+  // Pin the sheet where it is, in pixels, so the change to the keyboard's height can animate.
+  editor.style.top=Math.round(box.top)+'px'; editor.style.height=fullHeight+'px'
+  editor.style.maxHeight='none'; editor.style.bottom='auto'
+  editor.classList.add('fitting')
   fitAboveKeyboard()
+  // Without a keyboard that resizes the view (a hardware keyboard), fold the keypad anyway.
+  foldTimer=setTimeout(()=>fold(true),450)
 })
 f.name.addEventListener('blur',()=>{
+  const top=namingTop ?? 0
   namingTop=null
-  form.classList.remove('naming')
-  for(const key of ['top','height','maxHeight','bottom']) editor.style[key]=''
+  fold(false)
+  editor.style.height=fullHeight+'px'
+  editor.style.top=Math.round((viewport?.offsetTop ?? 0)+top)+'px'
+  settleTimer=setTimeout(()=>{
+    editor.classList.remove('fitting')
+    for(const key of ['top','height','maxHeight','bottom']) editor.style[key]=''
+  },380)
 })
 viewport?.addEventListener('resize',fitAboveKeyboard)
 viewport?.addEventListener('scroll',fitAboveKeyboard)
