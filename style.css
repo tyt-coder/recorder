@@ -759,9 +759,13 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
    themes' general input and chip styles don't flatten them; inputs stay at 16px so iOS never zooms. */
 #editor .entry-form,#accountDialog.keyed .sheet-form {grid-template-rows:minmax(0,1fr) auto auto;gap:8px}
 #editor .entry-form {grid-template-rows:minmax(0,1fr) auto auto auto}
-#editor .entry-form.naming #expenseKeypad {display:none}
-#editor:has(.entry-form.naming) {padding-bottom:8px}
-#editor .entry-form.naming {grid-template-rows:minmax(0,1fr) auto auto}
+/* Typing the name: the keypad folds and fades away while the sheet's bottom glides up with the
+   keyboard, and both come back together, so nothing blinks. */
+#editor #expenseKeypad {max-height:var(--pad-height,320px);overflow:hidden;transition:max-height .34s var(--ease),opacity .22s var(--ease-fade) .06s,visibility 0s}
+#editor .entry-form.folded #expenseKeypad {max-height:0;opacity:0;visibility:hidden;transition:max-height .34s var(--ease),opacity .14s var(--ease-fade),visibility 0s .34s}
+#editor.fitting {transition:transform var(--t-sheet) var(--ease),height .34s var(--ease),padding-bottom .34s var(--ease)}
+#editor:has(.entry-form.folded) {padding-bottom:8px}
+@media (prefers-reduced-motion:reduce) {#editor #expenseKeypad,#editor .entry-form.folded #expenseKeypad,#editor.fitting {transition:none}}
 #editor #categoryChips {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 2px;overflow:visible;padding:2px 0}
 #editor #categoryChips label {display:block;min-width:0}
 #editor #categoryChips span {display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:4px 0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--ink);text-align:center}
