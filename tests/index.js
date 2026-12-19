@@ -144,17 +144,19 @@ test('analytics ranks categories and calculates shares within the selected curre
   assert.deepEqual(categoryBreakdown(entries,'JPY'),[])
 })
 
-import {nameSuggestions} from '../src/lib/ledger.js'
-test('name suggestions prefer exact names, use frequency and resolve category ties by recency',()=>{
-  const entry=(name,categoryId,day)=>({name,categoryId,amount:Number(day)*100,currency:day==='03'?'SGD':'MYR',date:'2026-02-'+day,time:'12:00'})
-  const history=[entry('Coffee','food','01'),entry('Coffee','food','02'),{...entry('coffee','work','03'),paymentId:'card'},
-    ...['04','05','06','07'].map(day=>entry('Coffee beans','shopping',day)),
-    entry('Iced coffee','food','08'),entry('Coffee cake','food','09'),entry('Coffee pod','shopping','10')]
-  assert.deepEqual(nameSuggestions(history,' COFFEE ')[0],{name:'coffee',categoryId:'food',amount:300,currency:'SGD',paymentId:'card'})
-  assert.equal(nameSuggestions(history,'cof').length,4)
-  assert.equal(nameSuggestions(history,'cof')[0].name,'Coffee beans')
-  assert.deepEqual(nameSuggestions([...history,entry('Coffee','work','11')],'Coffee')[0],{name:'Coffee',categoryId:'work',amount:1100,currency:'MYR',paymentId:null})
-  assert.deepEqual(nameSuggestions(history,'   '),[])
+import {amountSuggestions} from '../src/lib/ledger.js'
+test('amount suggestions match the amount and currency, prefer the chosen category, then use and recency',()=>{
+  const entry=(name,categoryId,amount,day,extra={})=>({name,categoryId,amount,currency:'MYR',date:'2026-02-'+day,time:'12:00',...extra})
+  const history=[entry('Lunch','food',1200,'01'),entry('lunch','food',1200,'02',{paymentId:'card',accountId:'bank'}),
+    entry('Grab','transport',1200,'03'),entry('Kopi','food',1150,'04'),entry('Taxi','transport',1300,'05'),
+    entry('Big shop','food',2000,'06'),{...entry('Lunch','food',1200,'07'),currency:'SGD'},entry(' ','food',1200,'08')]
+  assert.deepEqual(amountSuggestions(history,1200,'MYR','food').map(s=>s.name),['lunch','Grab','Kopi','Taxi'])
+  assert.deepEqual(amountSuggestions(history,1200,'MYR','transport').map(s=>s.name),['Grab','lunch','Taxi','Kopi'])
+  assert.deepEqual(amountSuggestions(history,1200,'MYR','food')[0],{name:'lunch',categoryId:'food',amount:1200,paymentId:'card',accountId:'bank'})
+  assert.deepEqual(amountSuggestions(history,1200,'SGD','food').map(s=>s.name),['Lunch'])
+  assert.deepEqual(amountSuggestions(history,1200,'MYR','food',{limit:2}).length,2)
+  assert.deepEqual(amountSuggestions(history,0,'MYR','food'),[])
+  assert.deepEqual(amountSuggestions(history,5000,'MYR','food'),[])
 })
 
 import {spendingComparison} from '../src/lib/ledger.js'

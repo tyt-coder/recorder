@@ -81,7 +81,7 @@ Close any sheet with **×**, or by dragging its top edge down.
 
 | Field | Notes |
 |---|---|
-| **Name** | As you type, earlier names are suggested. Pick one to fill in its usual category. Then tap **Use last · …** to also reuse the last amount, currency and payment type. |
+| **Suggestions** | As you type an amount, earlier expenses of that amount (or within 10%) in the same currency appear under it, those in the chosen category first. Tap one to fill in its name, category, payment type and account. |
 | **Amount** and currency | Choose the currency next to the amount. Amounts are stored exactly, never rounded. |
 | **Paid with** | Your payment type: Cash, Debit card, Credit card, and so on. |
 | **From account** | The account the money came from, or *Untracked*. If an account is the default for the chosen payment type, it is picked for you. |

@@ -53,25 +53,31 @@ export function spendingBreakdown(records,currency,field) {
   })).sort((a,b)=>a.amount===b.amount?0:a.amount>b.amount?-1:1)
 }
 
-// Sort newest first so equal-frequency names and categories favor recent use.
-export function nameSuggestions(expenses, input) {
-  const query=input.trim().toLocaleLowerCase()
-  if(!query) return []
-  const matches=expenses.filter(e=>e.name.trim().toLocaleLowerCase().includes(query))
-  matches.reverse().sort((a,b)=>b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
-  const names=new Map()
-  for(const e of matches) {
-    const key=e.name.trim().toLocaleLowerCase()
-    if(!names.has(key)) names.set(key,{key,name:e.name.trim(),amount:e.amount,currency:e.currency,paymentId:e.paymentId ?? null,count:0,categories:new Map()})
-    const item=names.get(key)
-    item.count++
-    item.categories.set(e.categoryId,(item.categories.get(e.categoryId) ?? 0)+1)
+// Past expenses that fit the amount being typed, in the same currency: the same amount first, then
+// amounts within 10%, nearest first. Expenses in `categoryId` (the chosen tile) come before others,
+// then the most used, then the most recent. One suggestion per name and category, with the payment
+// type and account of its latest use. Expenses saved without a name are left out.
+export function amountSuggestions(expenses,value,currency,categoryId,{limit=4,spread=0.1}={}) {
+  if(!(value>0)) return []
+  const groups=new Map()
+  for(const e of expenses) {
+    const name=e.name.trim()
+    if(!name || e.currency!==currency) continue
+    const gap=Math.abs(e.amount-value)
+    if(gap>value*spread) continue
+    const key=name.toLocaleLowerCase()+'\u0000'+e.categoryId
+    const item=groups.get(key)
+    const newer=!item || (e.date+e.time)>=(item.date+item.time)
+    if(!item) groups.set(key,{name,categoryId:e.categoryId,gap,count:1,date:e.date,time:e.time,amount:e.amount,paymentId:e.paymentId ?? null,accountId:e.accountId ?? null})
+    else {
+      item.count++; item.gap=Math.min(item.gap,gap)
+      if(newer) Object.assign(item,{name,date:e.date,time:e.time,amount:e.amount,paymentId:e.paymentId ?? null,accountId:e.accountId ?? null})
+    }
   }
-  const rank=key=>key===query?0:key.startsWith(query)?1:2
-  return [...names.values()].sort((a,b)=>rank(a.key)-rank(b.key) || b.count-a.count)
-    .slice(0,4).map(item=>({
-      name:item.name,amount:item.amount,currency:item.currency,paymentId:item.paymentId,categoryId:[...item.categories].sort((a,b)=>b[1]-a[1])[0][0]
-    }))
+  const order=(a,b)=>(a.gap>0)-(b.gap>0) || (b.categoryId===categoryId)-(a.categoryId===categoryId)
+    || a.gap-b.gap || b.count-a.count || (b.date+b.time).localeCompare(a.date+a.time)
+  return [...groups.values()].sort(order).slice(0,limit)
+    .map(({name,categoryId,amount,paymentId,accountId})=>({name,categoryId,amount,paymentId,accountId}))
 }
 
 export function spendingComparison(expenses,month,currency,today) {
