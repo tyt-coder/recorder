@@ -340,48 +340,61 @@ function suggestByAmount() {
   }))
 }
 // Typing the name brings up the iPhone keyboard over the keypad, which stays where it is (it shows
-// through the keyboard's glass). The sheet keeps its place while iPhone pans the view, so the
-// categories stay still, and space opens above the keypad so the chips and amount box glide up to sit
-// just above the keyboard. Leaving the name lets them glide back down.
+// through the keyboard's glass). The chips and amount box glide up with the keyboard to sit just
+// above it, moved with a transform on the GPU, starting the moment you tap and using the keyboard
+// height measured last time (kept on this device). iPhone scrolls the whole view to any field the
+// keyboard would cover, which jolts the sheet mid-glide, so a tap first focuses a stand-in field near
+// the top (nothing to scroll to); once the box has risen, typing moves to the real name field.
 const viewport=window.visualViewport
-let naming=null, fitFrame=0
-const keypadBox=$('#expenseKeypad')
-function fitAboveKeyboard() {
-  if(!naming || !viewport || fitFrame) return
-  fitFrame=requestAnimationFrame(()=>{
-    fitFrame=0
-    if(!naming) return
-    const top=Math.round(viewport.offsetTop+naming.top)+'px'
-    const lift=Math.round(Math.max(0,naming.cardBottom-(viewport.height-8)))+'px'
-    if(editor.style.top!==top) editor.style.top=top
-    if(keypadBox.style.paddingTop!==lift) keypadBox.style.paddingTop=lift
-  })
+const keyboardKey='recorder-keyboard-height'
+const standIn=f.purpose.cloneNode()
+standIn.removeAttribute('name'); standIn.removeAttribute('id'); standIn.className='name-stand-in'
+standIn.tabIndex=-1; standIn.setAttribute('aria-hidden','true')
+editor.append(standIn)
+let naming=false, handing=false, handTimer=0
+function keyboardHeight() {
+  const seen=viewport?Math.round(innerHeight-viewport.height-viewport.offsetTop):0
+  if(seen>120) {try {localStorage.setItem(keyboardKey,String(seen))} catch {}; return seen}
+  return Number(localStorage.getItem(keyboardKey)) || Math.round(screen.height*0.4)
 }
-// Focus the name without letting iPhone scroll the page to it first.
+function lift(on) {
+  let by=0
+  if(on) {
+    // Where the box's bottom sits at rest, whatever part of a glide it is in now.
+    const card=form.querySelector('.amount-card'), shift=new DOMMatrix(getComputedStyle(card).transform).m42
+    const bottom=card.getBoundingClientRect().bottom-shift-(viewport?.offsetTop ?? 0)
+    by=Math.max(0,Math.round(bottom-(innerHeight-keyboardHeight()-8)))
+  }
+  form.style.setProperty('--lift',by+'px')
+}
+function handOver() {
+  clearTimeout(handTimer)
+  if(document.activeElement!==standIn) return
+  handing=true
+  f.purpose.value=standIn.value
+  f.purpose.focus({preventScroll:true})
+  const end=f.purpose.value.length; f.purpose.setSelectionRange(end,end)
+  handing=false
+}
 f.purpose.addEventListener('touchend',e=>{
   if(document.activeElement===f.purpose) return
-  e.preventDefault(); f.purpose.focus({preventScroll:true})
-},{passive:false})
+  e.preventDefault()
+  standIn.value=f.purpose.value
+  standIn.focus({preventScroll:true})
+})
+standIn.addEventListener('focus',()=>{
+  naming=true; lift(true)
+  handTimer=setTimeout(handOver,340)
+})
+// Letters typed before the hand-over show in the name box at once.
+standIn.addEventListener('input',()=>{f.purpose.value=standIn.value})
+standIn.addEventListener('blur',()=>{if(!handing) setTimeout(()=>{if(document.activeElement!==f.purpose) {naming=false; lift(false)}})})
+f.purpose.addEventListener('focus',()=>{if(!naming) {naming=true; lift(true)}})
+f.purpose.addEventListener('blur',()=>{if(!handing) {naming=false; lift(false)}})
 // Return closes the keyboard and brings back the keypad; Done on the keypad saves.
-f.purpose.addEventListener('keydown',e=>{if(e.key==='Enter') {e.preventDefault(); f.purpose.blur()}})
-f.purpose.addEventListener('focus',()=>{
-  const offset=viewport?.offsetTop ?? 0, box=editor.getBoundingClientRect()
-  if(!naming) {
-    const card=form.querySelector('.amount-card').getBoundingClientRect()
-    naming={top:box.top-offset,cardBottom:card.bottom-offset+(parseFloat(keypadBox.style.paddingTop) || 0)}
-    // Pin the sheet in pixels so it can be held still while the view pans.
-    editor.style.top=Math.round(box.top)+'px'; editor.style.height=Math.round(box.height)+'px'
-    editor.style.maxHeight='none'; editor.style.bottom='auto'
-  }
-  fitAboveKeyboard()
-})
-f.purpose.addEventListener('blur',()=>{
-  naming=null
-  keypadBox.style.paddingTop=''
-  for(const key of ['top','height','maxHeight','bottom']) editor.style[key]=''
-})
-viewport?.addEventListener('resize',fitAboveKeyboard)
-viewport?.addEventListener('scroll',fitAboveKeyboard)
+for(const field of [f.purpose,standIn]) field.addEventListener('keydown',e=>{if(e.key==='Enter') {e.preventDefault(); handOver(); f.purpose.blur()}})
+// When the real keyboard height is known, a small correction finishes the glide.
+viewport?.addEventListener('resize',()=>{if(naming) lift(true)})
 f.amount.addEventListener('input',suggestByAmount)
 f.currency.addEventListener('change',suggestByAmount)
 $('#categoryChips').addEventListener('change',suggestByAmount)
