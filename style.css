@@ -89,6 +89,7 @@ html:has(dialog[open]),html:has(dialog[open]) body {overflow:hidden;overscroll-b
 #accountError:empty {display:none}
 #accountError {color:#96372e;font-size:14px;margin:0}
 .expense-fields {min-width:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:8px;padding:4px}
+#accountFields {grid-auto-rows:max-content}
 .expense-fields label,.category-picker legend {font-size:12px;gap:2px}
 .expense-fields :is(input:not([type=radio],[type=checkbox]),select,textarea) {font-size:16px;min-height:40px;padding-block:6px}
 .expense-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
