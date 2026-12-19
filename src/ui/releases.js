@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [124,"2026-12-19","The stray caret at the top of the Add expense sheet is gone for good when typing a name: the hidden field it came from now really has a transparent caret"],
   [123,"2026-12-19","Typing an expense name no longer flashes the keyboard or shows a stray caret at the top of the sheet: the keyboard opens once and stays put while you type, and the caret blinks in the name box"],
   [122,"2026-12-19","A smoother rise when the keyboard comes up: the chips and amount box start gliding the moment you tap the name, in step with the keyboard, and the screen no longer jolts while they move"],
   [121,"2026-12-19","Typing an expense name opens a plain text keyboard with word suggestions instead of offering contacts, and Return goes back to the keypad. The keypad now stays in place under the keyboard, showing through its glass, while the chips and amount box glide up to sit just above it; the categories stay still"],
