@@ -6,7 +6,7 @@ import {paysIn,amount,category,check,currencies,paymentType,paymentColors,themes
 import {added,csv,importCSV,restore} from '../lib/files.js'
 import {ruleFrom} from '../lib/recurring.js'
 import {recurringUI} from './recurring.js'
-import {byUse,activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,nameSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
+import {byUse,activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,amountSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
@@ -313,32 +313,58 @@ function renderChips() {
   showCategoryField()
 }
 $('#categoryChips').addEventListener('change',showCategoryField)
-f.name.addEventListener('input',()=>{
-  const choices=nameSuggestions(state.expenses,f.name.value)
-  $('#suggestions').replaceChildren(...choices.map(choice=>{
+// Suggestions follow the amount: past expenses of this amount (or within 10%) in the same currency,
+// those in the chosen category first. A tap fills the name, category, payment type and account.
+function suggestByAmount() {
+  const box=$('#suggestions')
+  let value=0
+  try {value=amount(f.amount.value.trim(),f.currency.value)} catch {}
+  const choices=editing || !value?[]:amountSuggestions(state.expenses,value,f.currency.value,f.category.value)
+  box.replaceChildren(...choices.map(choice=>{
     const c=state.categories.find(item=>item.id===choice.categoryId)
+    const payment=state.paymentTypes.find(type=>type.id===choice.paymentId)
     const button=node('button')
     button.type='button'
-    button.append(node('span',choice.name),node('span',categoryLabel(c)))
+    button.append(node('span',(c?categoryIcon(c)+' ':'')+choice.name))
+    const details=[choice.amount!==value && decimal(choice.amount,f.currency.value),payment?.name].filter(Boolean).join(' · ')
+    if(details) button.append(node('span',details))
     on(button,'click',()=>{
-      f.name.value=choice.name; f.category.value=c.id
+      f.name.value=choice.name
+      if(c) f.category.value=c.id
       showCategoryField()
-      const value=decimal(choice.amount,choice.currency)
-      const payment=state.paymentTypes.find(type=>type.id===choice.paymentId)
-      const reuse=node('button','Use last · '+choice.currency+' '+value+(payment?' · '+payment.name:''))
-      reuse.type='button'; reuse.className='reuse'
-      on(reuse,'click',()=>{
-        f.amount.value=value; f.currency.value=choice.currency
-        paymentOptions(payment && paysIn(payment,choice.currency)?payment.id:f.payment.value)
-        accountOptions(paymentAccount() ?? f.account.value)
-        $('#suggestions').replaceChildren()
-      })
-      $('#suggestions').replaceChildren(reuse)
-      f.amount.focus()
+      paymentOptions(payment && paysIn(payment,f.currency.value)?payment.id:f.payment.value)
+      accountOptions(choice.accountId ?? paymentAccount() ?? f.account.value)
+      box.replaceChildren()
     })
     return button
   }))
+}
+// Typing the name brings up the iPhone keyboard: the keypad steps aside and the sheet keeps its top
+// where it was while its bottom follows the top of the keyboard, so the categories stay still and the
+// chips and amount box rise to sit just above the keyboard. Leaving the name brings the keypad back.
+const viewport=window.visualViewport
+let namingTop=null
+function fitAboveKeyboard() {
+  if(namingTop==null || !viewport) return
+  editor.style.top=(viewport.offsetTop+namingTop)+'px'
+  editor.style.height=Math.max(0,viewport.height-namingTop)+'px'
+  editor.style.maxHeight='none'; editor.style.bottom='auto'
+}
+f.name.addEventListener('focus',()=>{
+  namingTop=editor.getBoundingClientRect().top-(viewport?.offsetTop ?? 0)
+  form.classList.add('naming')
+  fitAboveKeyboard()
 })
+f.name.addEventListener('blur',()=>{
+  namingTop=null
+  form.classList.remove('naming')
+  for(const key of ['top','height','maxHeight','bottom']) editor.style[key]=''
+})
+viewport?.addEventListener('resize',fitAboveKeyboard)
+viewport?.addEventListener('scroll',fitAboveKeyboard)
+f.amount.addEventListener('input',suggestByAmount)
+f.currency.addEventListener('change',suggestByAmount)
+$('#categoryChips').addEventListener('change',suggestByAmount)
 function showCategoryField() {
   $('#inlineCat').hidden=f.category.value !== '+'
   f.newCategory.required=!$('#inlineCat').hidden

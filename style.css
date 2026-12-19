@@ -753,6 +753,10 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
    and the keypad (src/ui/keypad.js) instead of the iPhone keyboard. Scoped to the sheets' ids so the
    themes' general input and chip styles don't flatten them; inputs stay at 16px so iOS never zooms. */
 #editor .entry-form,#accountDialog.keyed .sheet-form {grid-template-rows:minmax(0,1fr) auto auto;gap:8px}
+#editor .entry-form {grid-template-rows:minmax(0,1fr) auto auto auto}
+#editor .entry-form.naming #expenseKeypad {display:none}
+#editor:has(.entry-form.naming) {padding-bottom:8px}
+#editor .entry-form.naming {grid-template-rows:minmax(0,1fr) auto auto}
 #editor #categoryChips {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 2px;overflow:visible;padding:2px 0}
 #editor #categoryChips label {display:block;min-width:0}
 #editor #categoryChips span {display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:4px 0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--ink);text-align:center}
@@ -771,22 +775,23 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 #editor .expense-options details[open] {flex:1 1 100%}
 #editor .expense-options summary {display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface,var(--bg-card,white));font-size:15px;cursor:pointer}
 /* The amount card: currency and a large figure, then date, time and what it was for. */
-#editor .amount-card,#accountDialog .big-amount {display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:18px;background:var(--surface,var(--bg-card,white))}
+#editor .amount-card,#accountDialog .big-amount {display:grid;gap:4px;padding:6px 12px 8px;border:1px solid var(--line);border-radius:18px;background:var(--surface,var(--bg-card,white))}
 #editor .amount-line {display:flex;align-items:center;gap:8px;min-width:0}
-#editor #expense .amount-line select {flex:none;width:auto;min-height:38px;border:0;border-radius:999px;background-color:var(--wash);box-shadow:none;color:var(--ink);font-size:16px;font-weight:600;padding:0 30px 0 12px !important}
-#editor #expense #expenseAmount,#accountDialog #accountForm .big-amount input {flex:1;min-width:0;width:100%;min-height:48px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--accent);font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;caret-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+#editor #expense .amount-line select {flex:none;width:auto;min-height:32px;border:0;border-radius:999px;background-color:var(--wash);box-shadow:none;color:var(--ink);font-size:16px;font-weight:600;padding:0 30px 0 12px !important}
+#editor #expense #expenseAmount,#accountDialog #accountForm .big-amount input {flex:1;min-width:0;width:100%;min-height:38px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--accent);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;caret-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 #editor #expense #expenseAmount::placeholder,#accountDialog #accountForm .big-amount input::placeholder {color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .sum-preview {flex:none;color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
 .sum-preview:empty {display:none}
-#editor .card-line {display:flex;align-items:center;gap:6px;min-width:0}
-#editor #expense .card-line input[type=date],#editor #expense .card-line input[type=time] {flex:none;width:auto;min-height:34px;padding:2px 10px;border:0;border-radius:999px;background:var(--wash);box-shadow:none;color:var(--ink);font-size:16px}
-#editor #expense .name-line {flex:1;border-bottom:1px solid var(--line) !important;min-width:0;min-height:36px;padding:2px 4px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);font-size:16px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#editor #expense .entry-chips .chip-date {flex:none;width:auto;min-height:38px;padding:2px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface,var(--bg-card,white));font-weight:500;box-shadow:none;color:var(--ink);font-size:16px}
+#editor #expense .name-line {flex:1;border-bottom:1px solid var(--line) !important;min-width:0;min-height:32px;padding:2px 4px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);font-size:16px;-webkit-backdrop-filter:none;backdrop-filter:none}
 #editor #suggestions:empty {display:none}
+#editor #suggestions {flex-wrap:nowrap;gap:6px;margin:0;overflow-x:auto;scrollbar-width:none}
+#editor #suggestions button {flex:none;min-height:34px;padding:4px 12px 4px 8px;border-radius:999px;font-size:14px;white-space:nowrap}
 /* Which amount the keypad is typing into, when there are two (paying from another currency). */
 :is(#editor,#accountDialog) .money-input.typing,#accountDialog .big-amount.typing {box-shadow:0 0 0 2px var(--accent)}
 /* The keypad. */
 .keypad {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-:is(#editor,#accountDialog) .keypad .key {min-height:50px;margin:0;padding:0;border:0;border-radius:14px;background:var(--wash);box-shadow:none;color:var(--ink);font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+:is(#editor,#accountDialog) .keypad .key {min-height:42px;margin:0;padding:0;border:0;border-radius:14px;background:var(--wash);box-shadow:none;color:var(--ink);font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
 :is(#editor,#accountDialog) .keypad .key.op {font-size:19px;letter-spacing:.08em}
 :is(#editor,#accountDialog) .keypad .key.record {font-size:17px;font-weight:600}
 :is(#editor,#accountDialog) .keypad .key.done {grid-column:4;grid-row:4;background:var(--accent-fill,var(--accent));color:var(--on-accent,#fff);font-size:18px;font-weight:600}
@@ -801,3 +806,7 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 #accountDialog .big-amount .money-code {order:-1;flex:none;padding:6px 12px;border-radius:999px;background:var(--wash);color:var(--ink);font-size:16px;font-weight:600}
 /* Without Record (money in, transfers, edits), Done fills both cells of the right column. */
 :is(#editor,#accountDialog) .keypad:has(.key.record[hidden]) .key.done {grid-row:3 / span 2}
+/* Typing a name or note in Add expense: no focus outline or ring (as in the Goal app's search field).
+   The accent caret shows where you type, and the hairline under the name stays as it is. */
+#editor #expense :is(.name-line,textarea):focus,#editor #expense :is(.name-line,textarea):focus-visible {outline:none;box-shadow:none;caret-color:var(--accent)}
+#editor #expense .name-line {-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
