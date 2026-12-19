@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [126,"2026-12-19","Holding the space bar to move the caret works again while typing an expense name: the caret slides through the name as you drag"],
   [125,"2026-12-19","Edit account scrolls again: with many payment types, the Default account for list no longer gets cut short, so you can scroll down to every payment type and the Archive switch"],
   [124,"2026-12-19","The stray caret at the top of the Add expense sheet is gone for good when typing a name: the hidden field it came from now really has a transparent caret"],
   [123,"2026-12-19","Typing an expense name no longer flashes the keyboard or shows a stray caret at the top of the sheet: the keyboard opens once and stays put while you type, and the caret blinks in the name box"],
