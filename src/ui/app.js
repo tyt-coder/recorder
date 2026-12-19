@@ -344,12 +344,25 @@ function suggestByAmount() {
 // chips and amount box rise to sit just above the keyboard. Leaving the name brings the keypad back.
 const viewport=window.visualViewport
 let namingTop=null
+let fitFrame=0
+// Runs at most once a frame while the keyboard slides, and only writes what changed, so the sheet
+// settles instead of chasing each step of the keyboard.
 function fitAboveKeyboard() {
-  if(namingTop==null || !viewport) return
-  editor.style.top=(viewport.offsetTop+namingTop)+'px'
-  editor.style.height=Math.max(0,viewport.height-namingTop)+'px'
-  editor.style.maxHeight='none'; editor.style.bottom='auto'
+  if(namingTop==null || !viewport || fitFrame) return
+  fitFrame=requestAnimationFrame(()=>{
+    fitFrame=0
+    if(namingTop==null) return
+    const top=Math.round(viewport.offsetTop+namingTop)+'px', height=Math.round(Math.max(0,viewport.height-namingTop))+'px'
+    if(editor.style.top!==top) editor.style.top=top
+    if(editor.style.height!==height) editor.style.height=height
+    editor.style.maxHeight='none'; editor.style.bottom='auto'
+  })
 }
+// Focus the name without letting iPhone scroll the page to it first.
+f.name.addEventListener('touchend',e=>{
+  if(document.activeElement===f.name) return
+  e.preventDefault(); f.name.focus({preventScroll:true})
+},{passive:false})
 f.name.addEventListener('focus',()=>{
   namingTop=editor.getBoundingClientRect().top-(viewport?.offsetTop ?? 0)
   form.classList.add('naming')

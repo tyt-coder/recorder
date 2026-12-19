@@ -79,6 +79,12 @@ export function keypad(root,{tick=()=>{},record=true}={}) {
       input.readOnly=true; input.inputMode='none'; input.autocomplete='off'
       input.addEventListener('focus',()=>setTarget(input))
       input.addEventListener('pointerdown',()=>setTarget(input))
+      // A touch picks the field without focusing it, so iPhone neither scrolls to it nor shows a
+      // focus ring; a name being typed lets go of the keyboard and the keypad comes back.
+      input.addEventListener('touchstart',e=>{
+        e.preventDefault(); setTarget(input)
+        if(document.activeElement!==input) document.activeElement?.blur?.()
+      },{passive:false})
       input.addEventListener('keydown',keydown)
       if(!target) setTarget(input)
     },
