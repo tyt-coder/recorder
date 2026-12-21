@@ -399,8 +399,26 @@ function fitTypist() {
   for(const key of ['boxSizing','paddingLeft','paddingRight','borderLeftWidth','borderRightWidth','font','letterSpacing']) typist.style[key]=style[key]
   typist.style.borderStyle='solid'; typist.style.borderColor='transparent'
 }
+// Test mode: open the app with ?name=native (stays on in this browser; ?name=hidden turns it off) to
+// type straight into the visible name box. WebKit treats a fully transparent field as hidden and turns
+// off iPhone's caret and selection display for it, so only a visible field gets the space-bar caret
+// drag and its highlight in the right place. focus({preventScroll}) keeps iPhone from scrolling to it.
+const nameModeKey='recorder-name-typing'
+try {
+  const asked=new URLSearchParams(location.search).get('name')
+  if(asked==='native') localStorage.setItem(nameModeKey,'native')
+  else if(asked==='hidden') localStorage.removeItem(nameModeKey)
+} catch {}
+const nativeName=(()=>{try {return localStorage.getItem(nameModeKey)==='native'} catch {return false}})()
 f.purpose.addEventListener('touchend',e=>{
+  // Once the box has focus, a tap places the caret the usual way.
+  if(nativeName && document.activeElement===f.purpose) return
   e.preventDefault()
+  if(nativeName) {
+    f.purpose.focus({preventScroll:true})
+    const end=f.purpose.value.length; f.purpose.setSelectionRange(end,end)
+    return
+  }
   if(document.activeElement===typist) return
   fitTypist()
   typist.value=f.purpose.value
