@@ -1,6 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
-  [129,"2026-12-21","A test mode for typing expense names straight into the name box, so the space bar can move the caret the iPhone's own way: open the app with ?name=native to try it, ?name=hidden to go back"],
+  [129,"2026-12-21","Typing an expense name now goes straight into the name box, as in the Goal app: holding the space bar moves the caret the iPhone's own way"],
   [128,"2026-12-21","Holding the space bar in an expense name keeps the amount box right where it is above the keyboard, with no highlight anywhere on the sheet"],
   [127,"2026-12-21","Holding the space bar in an expense name no longer highlights the sheet's title: the highlight stays on the name you're editing"],
   [126,"2026-12-19","Holding the space bar to move the caret works again while typing an expense name: the caret slides through the name as you drag"],
