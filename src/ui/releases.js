@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [128,"2026-12-21","Holding the space bar in an expense name keeps the amount box right where it is above the keyboard, with no highlight anywhere on the sheet"],
   [127,"2026-12-21","Holding the space bar in an expense name no longer highlights the sheet's title: the highlight stays on the name you're editing"],
   [126,"2026-12-19","Holding the space bar to move the caret works again while typing an expense name: the caret slides through the name as you drag"],
   [125,"2026-12-19","Edit account scrolls again: with many payment types, the Default account for list no longer gets cut short, so you can scroll down to every payment type and the Archive switch"],
