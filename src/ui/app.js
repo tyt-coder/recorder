@@ -391,10 +391,23 @@ function placeCaret() {
 function fitTypist() {
   const box=f.purpose, style=getComputedStyle(box)
   typist.style.width=box.offsetWidth+'px'
-  typist.style.left=Math.round(box.getBoundingClientRect().left-editor.getBoundingClientRect().left)+'px'
+  typist.style.left=Math.round(box.getBoundingClientRect().left-editor.getBoundingClientRect().left-editor.clientLeft)+'px'
   for(const key of ['boxSizing','paddingLeft','paddingRight','borderLeftWidth','borderRightWidth','font','letterSpacing']) typist.style[key]=style[key]
   typist.style.borderStyle='solid'; typist.style.borderColor='transparent'
 }
+// Once the name box has risen above the keyboard, the hidden field moves onto it, so anything iOS
+// draws for the field itself (the highlight while the space bar drags the caret) sits on the name,
+// not over the sheet's title. It only moves where the keyboard can't cover it, so iOS never scrolls.
+function overlayTypist() {
+  if(document.activeElement!==typist) return
+  const box=f.purpose.getBoundingClientRect(), sheet=editor.getBoundingClientRect()
+  const keyboardTop=viewport?viewport.height+viewport.offsetTop:innerHeight
+  if(box.bottom>keyboardTop-4 || box.top<sheet.top) return
+  typist.style.top=Math.round(box.top-sheet.top-editor.clientTop+editor.scrollTop)+'px'
+  typist.style.left=Math.round(box.left-sheet.left-editor.clientLeft)+'px'
+  typist.style.height=Math.round(box.height)+'px'
+}
+form.querySelector('.amount-card').addEventListener('transitionend',e=>{if(e.propertyName==='transform') overlayTypist()})
 f.purpose.addEventListener('touchend',e=>{
   e.preventDefault()
   if(document.activeElement===typist) return
@@ -406,14 +419,14 @@ f.purpose.addEventListener('touchend',e=>{
 typist.addEventListener('focus',()=>{naming=true; lift(true); placeCaret()})
 typist.addEventListener('input',()=>{f.purpose.value=typist.value; placeCaret()})
 document.addEventListener('selectionchange',()=>{if(document.activeElement===typist) placeCaret()})
-typist.addEventListener('blur',()=>{naming=false; nameCaret.classList.remove('on'); lift(false)})
+typist.addEventListener('blur',()=>{naming=false; nameCaret.classList.remove('on'); typist.style.top=typist.style.height=''; lift(false)})
 // Typing with a hardware keyboard or a mouse uses the name box itself.
 f.purpose.addEventListener('focus',()=>{if(!naming) {naming=true; lift(true)}})
 f.purpose.addEventListener('blur',()=>{naming=false; lift(false)})
 // Return closes the keyboard and brings back the keypad; Done on the keypad saves.
 for(const field of [f.purpose,typist]) field.addEventListener('keydown',e=>{if(e.key==='Enter') {e.preventDefault(); field.blur()}})
 // When the real keyboard height is known, a small correction finishes the glide.
-viewport?.addEventListener('resize',()=>{if(naming) lift(true)})
+viewport?.addEventListener('resize',()=>{if(naming) {lift(true); overlayTypist()}})
 f.amount.addEventListener('input',suggestByAmount)
 f.currency.addEventListener('change',suggestByAmount)
 $('#categoryChips').addEventListener('change',suggestByAmount)
