@@ -760,15 +760,15 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
    and the keypad (src/ui/keypad.js) instead of the iPhone keyboard. Scoped to the sheets' ids so the
    themes' general input and chip styles don't flatten them; inputs stay at 16px so iOS never zooms. */
 #editor .entry-form,#accountDialog.keyed .sheet-form {grid-template-rows:minmax(0,1fr) auto auto;gap:8px}
-#editor .entry-form {grid-template-rows:minmax(0,1fr) auto auto auto}
+#editor .entry-form {grid-template-rows:minmax(0,1fr)}
 /* Typing the name: the chips and amount box glide up above the keyboard on the GPU, matching the
    iPhone keyboard's own timing, and the category area is clipped by the same amount so nothing shows
    through the gap. The keypad stays put under the keyboard. */
 #editor .entry-form {--lift:0px;--glide:.36s cubic-bezier(.2,.85,.25,1)}
-#editor :is(.entry-chips,.amount-card) {position:relative;z-index:1;transform:translate3d(0,calc(-1 * var(--lift)),0);transition:transform var(--glide);will-change:transform}
+#editor :is(.pay-row,.entry-chips,.amount-card) {position:relative;z-index:1;transform:translate3d(0,calc(-1 * var(--lift)),0);transition:transform var(--glide);will-change:transform}
 #editor .expense-fields {clip-path:inset(0 0 var(--lift) 0);transition:clip-path var(--glide)}
 #editor .amount-card {position:relative}
-@media (prefers-reduced-motion:reduce) {#editor :is(.entry-chips,.amount-card),#editor .expense-fields {transition:none}}
+@media (prefers-reduced-motion:reduce) {#editor :is(.pay-row,.entry-chips,.amount-card),#editor .expense-fields {transition:none}}
 #editor #categoryChips {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 2px;overflow:visible;padding:2px 0}
 #editor #categoryChips label {display:block;min-width:0}
 #editor #categoryChips span {display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:4px 0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--ink);text-align:center}
@@ -779,6 +779,22 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 #editor #categoryChips input:checked+span small {color:var(--ink);font-weight:600}
 #editor #categoryChips input:focus-visible+span b {outline:2px solid var(--accent);outline-offset:2px}
 #editor .entry-chips {display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+/* Paid with: one button per payment type in its own colour, its account beneath; the chosen one fills. */
+#editor .pay-row {display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+#editor .pay-row[hidden] {display:none}
+#editor .pay-row button {--fade:var(--t-fade) var(--ease-fade);display:flex;align-items:center;gap:8px;flex:none;max-width:60vw;min-height:46px;padding:4px 14px 4px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface,var(--bg-card,white));box-shadow:none;color:var(--ink);text-align:left;transition:background-color var(--fade),border-color var(--fade),color var(--fade),transform var(--t-press) var(--ease-press)}
+#editor .pay-row button::before {content:"";flex:none;width:4px;height:24px;border-radius:999px;background:var(--payment);transition:background-color var(--fade)}
+#editor .pay-row span {display:grid;min-width:0}
+#editor .pay-row :is(b,small) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+#editor .pay-row b {font-size:15px;font-weight:600}
+#editor .pay-row small {font-size:12px;color:var(--muted);transition:color var(--fade)}
+#editor .pay-row small:empty {display:none}
+#editor .pay-row button[aria-pressed=true] {background:var(--payment);border-color:var(--payment);color:var(--on-payment)}
+#editor .pay-row button[aria-pressed=true]::before {background:var(--on-payment)}
+#editor .pay-row button[aria-pressed=true] small {color:inherit}
+/* The amount box wears the colour bar the expense will have in the Ledger. */
+#editor .amount-card::before {content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:999px;background:var(--payment,transparent);opacity:0;transition:opacity var(--t-fade) var(--ease-fade),background-color var(--t-fade) var(--ease-fade)}
+#editor .amount-card.has-payment::before {opacity:1}
 #editor .chip-select {display:flex;align-items:center;gap:2px;flex:none;min-height:38px;padding:0 0 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface,var(--bg-card,white));font-size:16px}
 #editor .chip-select .chip-icon {font-size:15px}
 #editor #expense .chip-select select {min-height:36px;max-width:46vw;border:0;border-radius:999px;background-color:transparent;box-shadow:none;color:var(--ink);font-size:16px;font-weight:500;padding:0 30px 0 4px !important;-webkit-backdrop-filter:none;backdrop-filter:none}

@@ -953,3 +953,10 @@ test('keypad sums: exact arithmetic, × and ÷ first, rounded once to the curren
   assert.throws(()=>sumText('99999999999999999','MYR'))
   assert.ok(isSum('12+3')); assert.ok(!isSum('12.50'))
 })
+
+import {inkOn,paymentColors} from '../src/lib/model.js'
+test('text on a payment colour is white on dark colours and dark on light ones',()=>{
+  for(const color of paymentColors) assert.equal(inkOn(color),'#ffffff')
+  for(const color of ['#ffffff','#ffd60a','#7fd4ff']) assert.equal(inkOn(color),'#17212b')
+  assert.equal(inkOn('#000000'),'#ffffff')
+})

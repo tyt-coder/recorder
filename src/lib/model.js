@@ -42,6 +42,11 @@ export function paymentType(name,index,currency=null) {
 }
 // Whether a payment type can pay in a currency.
 export const paysIn=(type,currency)=>!type || type.currency===null || type.currency===currency
+// White or dark text, whichever reads better on a payment type's colour (WCAG relative luminance).
+export function inkOn(color) {
+  const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+  return .2126*r+.7152*g+.0722*b>.2?'#17212b':'#ffffff'
+}
 function customPaymentColor(index) {
   const n=Math.imul(index+1,2654435761) >>> 0
   return '#'+[0,8,16].map(shift=>(48+((n>>>shift)&127)).toString(16).padStart(2,'0')).join('')

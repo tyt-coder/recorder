@@ -1,5 +1,6 @@
 // Dates use the repository update day. Intermediate versions without a dated revision have no date.
 export const releases = [
+  [130,"2026-12-22","Add expense shows your payment types as buttons in their own colours, with the account each one is paid from: one tap picks both, and tapping it again clears it. The amount box wears the same colour bar the expense gets in the Ledger. A payment type's default account now always comes with it, so an account changed for one expense no longer sticks to the next"],
   [129,"2026-12-21","Typing an expense name now goes straight into the name box, as in the Goal app: holding the space bar moves the caret the iPhone's own way"],
   [128,"2026-12-21","Holding the space bar in an expense name keeps the amount box right where it is above the keyboard, with no highlight anywhere on the sheet"],
   [127,"2026-12-21","Holding the space bar in an expense name no longer highlights the sheet's title: the highlight stays on the name you're editing"],

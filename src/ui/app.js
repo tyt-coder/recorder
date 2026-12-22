@@ -5,6 +5,7 @@ import {update} from '../db.js'
 import {paysIn,amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {added,csv,importCSV,restore} from '../lib/files.js'
 import {ruleFrom} from '../lib/recurring.js'
+import {paymentButtons} from './payments.js'
 import {recurringUI} from './recurring.js'
 import {byUse,activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,amountSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
@@ -136,6 +137,8 @@ $('#viewCurrency').addEventListener('change',event=>{
   const page=document.querySelector('main > section:not([hidden])')
   if(page) enterPage(page)
 })
+// The coloured payment buttons stand in for the form's hidden payment list (see payments.js).
+const payWith=paymentButtons($('#payWith'),id=>{tick(); choosePayment(id)})
 const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message),tick)
 // Paid with lists the payment types for the expense's currency and the any-currency ones; an edited
 // expense keeps its own even if it no longer fits.
@@ -145,6 +148,23 @@ function paymentOptions(preferred=f.payment.value) {
     state.expenses.filter(e=>e.currency===currency).map(e=>e.paymentId))
   f.payment.replaceChildren(new Option('Unspecified',''),...fits.map(p=>new Option(p.name,p.id)))
   f.payment.value=fits.some(p=>p.id===preferred)?preferred:''
+  payWith.render(fits,id=>state.accounts.find(a=>a.id===paymentAccount(id))?.name)
+  showPayment()
+}
+// The chosen payment type's button, with the account it is paid from, and its colour on the amount
+// box: the same bar the expense will have in the Ledger.
+function showPayment() {
+  const type=state.paymentTypes.find(p=>p.id===f.payment.value), card=form.querySelector('.amount-card')
+  payWith.choose(f.payment.value,state.accounts.find(a=>a.id===f.account.value)?.name ?? '')
+  card.classList.toggle('has-payment',!!type)
+  if(type) card.style.setProperty('--payment',type.color)
+}
+// Picking a payment type brings its default account. A type without one keeps an account chosen by
+// hand, but not the account the previous type brought.
+function choosePayment(id) {
+  const brought=paymentAccount()
+  f.payment.value=id
+  accountOptions(paymentAccount() ?? (f.account.value===brought?'':f.account.value))
 }
 // Add expense remembers, on this device, the last currency and, for each currency, the payment type
 // and account last used with it, until they are changed.
@@ -155,13 +175,15 @@ function rememberEntry(currency,payment,account) {
   try {localStorage.setItem(lastEntryKey,JSON.stringify({currency,by:{...last.by,[currency]:{payment,account}}}))} catch {}
 }
 // The payment type and account for a new expense in the form's currency: what was last used with
-// that currency, else the current choice if it fits, else the defaults.
+// that currency, else the current choice if it fits, else the defaults. A payment type's default
+// account in this currency comes before the account last used, so a one-off change doesn't stick.
 function rememberedChoices() {
   const currency=f.currency.value, last=lastEntry().by?.[currency]
   const fits=id=>state.paymentTypes.some(p=>p.id===id && paysIn(p,currency))
   const payment=last && (last.payment==='' || fits(last.payment))?last.payment:[f.payment.value,state.settings.defaultPayment].find(id=>id && fits(id)) ?? ''
   paymentOptions(payment)
-  accountOptions(last && typeof last.account==='string'?last.account:paymentAccount() ?? '')
+  const linked=paymentAccount(), own=state.accounts.find(a=>a.id===linked)?.currency===currency
+  accountOptions(!own && last && typeof last.account==='string'?last.account:linked ?? '')
 }
 // Accounts an expense can be paid from: open ones that are not investments.
 const spendable=a=>!a.archived && a.type!=='investment'
@@ -177,10 +199,10 @@ function accountOptions(preferred=f.account.value) {
   group.append(...others.map(a=>new Option(a.name+' · '+a.currency,a.id)))
   f.account.replaceChildren(new Option('Untracked',''),...accounts.map(a=>new Option(a.name,a.id)),...(others.length?[group]:[]))
   f.account.value=[...accounts,...others].some(a=>a.id===preferred)?preferred:''
-  showConversion()
+  showPayment(); showConversion()
 }
-function paymentAccount() {
-  const linked=state.accounts.filter(a=>spendable(a) && a.paymentIds.includes(f.payment.value))
+function paymentAccount(payment=f.payment.value) {
+  const linked=state.accounts.filter(a=>spendable(a) && a.paymentIds.includes(payment))
   return (linked.find(a=>a.currency===f.currency.value) ?? (editing?null:linked[0]))?.id
 }
 // Paying from an account in another currency: the amount charged to it, the account the money is
@@ -213,14 +235,13 @@ function conversionRate() {
   } catch {}
   $('#convertRate').textContent=text || 'Enter both amounts to see the rate.'
 }
-f.account.addEventListener('change',showConversion)
+f.account.addEventListener('change',()=>{showPayment(); showConversion()})
 f.through.addEventListener('change',conversionRate)
 for(const field of [f.amount,f.charged]) field.addEventListener('input',conversionRate)
 f.currency.addEventListener('change',()=>{
   pad.refresh()
   if(editing) {paymentOptions(); accountOptions(paymentAccount() ?? f.account.value)} else rememberedChoices()
 })
-f.payment.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 function resetEntry() {
   editing=null; copiedAccount=null
   form.reset()
