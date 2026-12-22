@@ -87,8 +87,8 @@ Close any sheet with **×**, or by dragging its top edge down.
 | **From account** | The account the money came from, or *Untracked*. The chosen payment type's default account is picked for you; change it here for a one-off, and the next expense goes back to the default. |
 | **Category** | Tap a chip, or **+ Category** to create a new one with an optional emoji. |
 | **Date / Time** | Defaults to now. Dates are your local date. |
-| **Add a note** | Free text. It is searchable and shown in the Ledger. |
-| **Add claim** | For costs you will be reimbursed for. Claim the *full* amount or a *partial* amount. When the money arrives, tick **Mark as claimed** and enter the amount received. Your spending then drops by that amount. |
+| **Note** (page icon beside the name) | Opens a line for free text, as many lines as you need. It is searchable and shown in the Ledger. |
+| **Claim** (arrow icon beside the name) | For costs you will be reimbursed for. It starts as *Claim all*; choose *Part* to type an amount. When the money arrives, switch on **Received** and check the amount. Your spending then drops by that amount. **×** removes the claim. A filled icon means the expense has a note or claim. |
 
 ### Money in
 

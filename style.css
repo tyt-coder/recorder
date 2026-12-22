@@ -92,10 +92,7 @@ html:has(dialog[open]),html:has(dialog[open]) body {overflow:hidden;overscroll-b
 #accountFields {grid-auto-rows:max-content}
 .expense-fields label,.category-picker legend {font-size:12px;gap:2px}
 .expense-fields :is(input:not([type=radio],[type=checkbox]),select,textarea) {font-size:16px;min-height:40px;padding-block:6px}
-.expense-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
-.expense-options details[open] {grid-column:1/-1}
-.expense-options summary {min-height:40px;padding-block:8px;font-size:15px}
-#saveExpense,#saveAccount,#receivedToggle {min-height:44px}
+#saveExpense,#saveAccount {min-height:44px}
 /* Save in the entry sheets is a compact capsule at the bottom right, not a full-width bar: lighter on
    the eye, and where the thumb rests. It stays 44px tall for an easy tap. */
 :is(#saveExpense,#saveAccount) {justify-self:end;width:auto;min-width:120px;padding:0 22px;border-radius:999px;font-size:16px;font-weight:600;box-shadow:0 6px 16px -8px rgb(0 0 0 / .35)}
@@ -199,7 +196,7 @@ h3,b,strong {font-weight:700}
 .analytics-purchase{display:flex;justify-content:space-between;gap:10px;padding:6px 0 6px 24px;font-size:14px;border-top:1px solid var(--wash)}
 #chartComparison{margin-top:4px;text-align:center}
 
-.claim-fields {display:grid;gap:8px;padding:4px 0}#receivedToggle {display:flex;align-items:center;gap:8px}#receivedToggle input{width:auto}.claim-note {color:var(--accent)}#pendingFilter {font-size:13px}:is(#pendingFilter,#typeFilter button)[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+.claim-note {color:var(--accent)}#pendingFilter {font-size:13px}:is(#pendingFilter,#typeFilter button)[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
 
 .settings-footer {border-top:1px solid var(--line);padding:14px 0;color:var(--muted);font-size:13px}.settings-footer span {color:var(--ink)}
 .editor-head::before {content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:38px;height:4px;border-radius:4px;background:var(--line)}
@@ -595,11 +592,11 @@ button,.file-button,summary {transition:transform var(--t-press) var(--ease-pres
 .day-group > summary::before,#categorySummary summary::after {transition:transform var(--t-move) var(--ease)}
 @media(prefers-reduced-motion:reduce) {.day-group > summary::before,#categorySummary summary::after,.edit-row > summary::after {transition:none}}
 /* Sections that showed the browser's triangle get the app's chevron, which turns the same way. */
-:is(.expense-options,#accounts) > details:not(.portfolio) > summary,#archivedAccounts > summary {list-style:none;display:flex;align-items:center;gap:8px}
-:is(.expense-options,#accounts) > details:not(.portfolio) > summary::-webkit-details-marker,#archivedAccounts > summary::-webkit-details-marker {display:none}
-.expense-options > details > summary::before,#archivedAccounts > summary::before {content:"›";display:inline-block;width:12px;text-align:center;font-size:20px;line-height:1;color:var(--muted);transition:transform var(--t-move) var(--ease)}
-.expense-options > details[open]:not(.closing) > summary::before,#archivedAccounts[open]:not(.closing) > summary::before {transform:rotate(90deg)}
-@media(prefers-reduced-motion:reduce) {.expense-options > details > summary::before,#archivedAccounts > summary::before {transition:none}}
+#accounts > details:not(.portfolio) > summary,#archivedAccounts > summary {list-style:none;display:flex;align-items:center;gap:8px}
+#accounts > details:not(.portfolio) > summary::-webkit-details-marker,#archivedAccounts > summary::-webkit-details-marker {display:none}
+#archivedAccounts > summary::before {content:"›";display:inline-block;width:12px;text-align:center;font-size:20px;line-height:1;color:var(--muted);transition:transform var(--t-move) var(--ease)}
+#archivedAccounts[open]:not(.closing) > summary::before {transform:rotate(90deg)}
+@media(prefers-reduced-motion:reduce) {#archivedAccounts > summary::before {transition:none}}
 
 /* The selected Ledger chip is semibold, like an iOS segmented control. Each chip keeps room for its
    bold label (a hidden copy), so picking one never nudges the others. */
@@ -798,11 +795,10 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 #editor .chip-select {display:flex;align-items:center;gap:2px;flex:none;min-height:38px;padding:0 0 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface,var(--bg-card,white));font-size:16px}
 #editor .chip-select .chip-icon {font-size:15px}
 #editor #expense .chip-select select {min-height:36px;max-width:46vw;border:0;border-radius:999px;background-color:transparent;box-shadow:none;color:var(--ink);font-size:16px;font-weight:500;padding:0 30px 0 4px !important;-webkit-backdrop-filter:none;backdrop-filter:none}
-#editor .expense-options {display:flex;flex-wrap:wrap;gap:6px}
-#editor .expense-options details {flex:none}
-#editor .expense-options details[open] {flex:1 1 100%}
-#editor .expense-options summary {display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface,var(--bg-card,white));font-size:15px;cursor:pointer}
 /* The amount card: currency and a large figure, then date, time and what it was for. */
+/* The box is drawn by ::after so it can grow smoothly when a note or claim opens (see extras.js). */
+#editor #expense .amount-card {border-color:transparent;background:none}
+#editor .amount-card::after {content:"";position:absolute;inset:-1px;z-index:-1;border:1px solid var(--line);border-radius:18px;background:var(--surface,var(--bg-card,white));pointer-events:none}
 #editor .amount-card,#accountDialog .big-amount {display:grid;gap:4px;padding:6px 12px 8px;border:1px solid var(--line);border-radius:18px;background:var(--surface,var(--bg-card,white))}
 #editor .amount-line {display:flex;align-items:center;gap:8px;min-width:0}
 #editor #expense .amount-line select {flex:none;width:auto;min-height:32px;border:0;border-radius:999px;background-color:var(--wash);box-shadow:none;color:var(--ink);font-size:16px;font-weight:600;padding:0 30px 0 12px !important}
@@ -835,3 +831,24 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 /* Without Record (money in, transfers, edits), Done fills both cells of the right column. */
 :is(#editor,#accountDialog) .keypad:has(.key.record[hidden]) .key.done {grid-row:3 / span 2}
 #editor #expense .name-line {-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+/* The note and claim: an icon each beside the name (filled when the expense has one), and a line
+   that opens beneath, built from the same parts as the rest of the box. */
+#editor .name-row {display:flex;align-items:center;gap:6px;min-width:0}
+#editor .extra-icon {position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:var(--wash);box-shadow:none;color:var(--accent);transition:background-color var(--t-fade) var(--ease-fade),color var(--t-fade) var(--ease-fade),transform var(--t-press) var(--ease-press)}
+#editor .extra-icon::after {content:"";position:absolute;inset:-4px -3px}
+#editor .extra-icon svg {width:20px;height:20px}
+#editor .extra-icon[aria-expanded=true] {background:color-mix(in srgb,var(--accent) 16%,var(--surface,var(--bg-card,white)))}
+#editor .extra-icon.has {background:var(--accent-fill,var(--accent));color:var(--on-accent,#fff)}
+#editor :is(.note-line,.claim-lines)[hidden],#editor .claim-figure[hidden] {display:none}
+#editor #expense textarea.name-line {display:block;width:100%;height:32px;margin:0;line-height:1.4;resize:none;border-bottom:0 !important}
+#editor .claim-line {display:flex;align-items:center;gap:8px;min-height:40px}
+#editor #claimModes {flex:none;grid-template-columns:auto auto;margin:0;border-radius:999px}
+#editor #claimModes :is(button,.glider) {border-radius:999px !important}
+#editor #claimModes button {min-height:30px;padding:2px 14px}
+#editor .claim-figure {display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:1;min-width:0;margin:0;border-bottom:1px solid transparent;transition:border-color var(--t-fade) var(--ease-fade)}
+#editor .claim-figure.typing {border-color:var(--accent)}
+#editor #expense .claim-figure input {flex:1;width:100%;min-width:0;min-height:32px;padding:0 2px;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--accent);opacity:1;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;caret-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+#editor #expense .claim-figure input:disabled {color:var(--muted);-webkit-text-fill-color:currentColor}
+#editor #dropClaim {position:relative;flex:none;width:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--muted);font-size:22px;line-height:1}
+#editor .claim-received {display:flex;align-items:center;gap:10px;flex:none;margin:0;color:var(--ink);font-size:15px;font-weight:500}
+#editor .claim-line:last-child {padding-right:44px}
