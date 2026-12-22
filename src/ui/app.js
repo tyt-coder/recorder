@@ -5,6 +5,8 @@ import {update} from '../db.js'
 import {paysIn,amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {added,csv,importCSV,restore} from '../lib/files.js'
 import {ruleFrom} from '../lib/recurring.js'
+import {expenseExtras} from './extras.js'
+import {paymentButtons} from './payments.js'
 import {recurringUI} from './recurring.js'
 import {byUse,activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,amountSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
@@ -23,6 +25,9 @@ const form=$('#expense'), f=form.elements
 const pad=keypad($('#expenseKeypad'),{tick})
 pad.add(f.amount,()=>f.currency.value)
 pad.add(f.charged,()=>conversionSource()?.currency ?? f.currency.value)
+// Claim amounts are typed on the keypad too.
+for(const field of [f.expected,f.received]) pad.add(field,()=>f.currency.value)
+const extras=expenseExtras(form,{pad,tick})
 const editor=$('#editor')
 let range=calendarMonth(localDate().slice(0,7))
 let state, timer, editing
@@ -35,39 +40,6 @@ const fitting=[[/food|eat|meal|restaurant|lunch|dinner|breakfast/,'🍜'],[/coff
   [/trip|holiday|vacation|flight|hotel/,'✈️'],[/school|study|educat|book|course/,'📚'],[/gift|donat|charity/,'🎁'],[/pet|dog|cat/,'🐾'],[/sport|gym|fitness/,'🏸'],[/beauty|skin|hair|salon/,'💄'],
   [/kid|child|baby/,'🧸'],[/insur/,'🛡️'],[/subscri|app|digital|software/,'📱'],[/work|office/,'💼'],[/other|misc/,'📦']]
 const categoryIcon = c => c.emoji || fitting.find(([pattern])=>pattern.test(c.name.toLowerCase()))?.[1] || '🏷️'
-function syncClaimFields() {
-  const active=Boolean(f.claimMode.value), partial=f.claimMode.value==='partial'
-  $('#expectedField').hidden=!partial
-  f.expected.required=partial
-  $('#receivedToggle').hidden=!active
-  $('#receivedField').hidden=!active || !f.claimed.checked
-  f.received.required=!$('#receivedField').hidden
-  $('#claimPanel summary').textContent=active?'Claim details':'Add claim'
-}
-function loadClaim(e) {
-  const c=e?.claim
-  f.claimMode.value=c?.mode ?? ''
-  f.expected.value=c?decimal(c.expected,e.currency):''
-  f.claimed.checked=c?.received!=null
-  f.received.value=f.claimed.checked?decimal(c.received,e.currency):''
-  $('#claimPanel').open=Boolean(c)
-  syncClaimFields()
-}
-f.claimMode.addEventListener('change',()=>{
-  if(!f.claimMode.value) f.claimed.checked=false
-  syncClaimFields()
-})
-f.claimed.addEventListener('change',()=>{
-  if(f.claimed.checked && !f.received.value) f.received.value=f.claimMode.value==='full'?f.amount.value:f.expected.value
-  syncClaimFields()
-})
-function readClaim(values,gross) {
-  if(!values.claimMode) return null
-  const expected=values.claimMode==='full'?gross:amount(values.expected.trim(),values.currency)
-  const received=values.claimed?amount(values.received.trim(),values.currency):null
-  check(expected<=gross && (received??0)<=gross,'Claim amounts cannot exceed the purchase amount.')
-  return {mode:values.claimMode,expected,received}
-}
 const pendingFilter=$('#pendingFilter')
 on(pendingFilter,'click',()=>{
   $('#filterScope').value='all'
@@ -136,6 +108,8 @@ $('#viewCurrency').addEventListener('change',event=>{
   const page=document.querySelector('main > section:not([hidden])')
   if(page) enterPage(page)
 })
+// The coloured payment buttons stand in for the form's hidden payment list (see payments.js).
+const payWith=paymentButtons($('#payWith'),id=>{tick(); choosePayment(id)})
 const recurring=recurringUI(()=>state,change=>save(change),message=>notice(message),tick)
 // Paid with lists the payment types for the expense's currency and the any-currency ones; an edited
 // expense keeps its own even if it no longer fits.
@@ -145,6 +119,23 @@ function paymentOptions(preferred=f.payment.value) {
     state.expenses.filter(e=>e.currency===currency).map(e=>e.paymentId))
   f.payment.replaceChildren(new Option('Unspecified',''),...fits.map(p=>new Option(p.name,p.id)))
   f.payment.value=fits.some(p=>p.id===preferred)?preferred:''
+  payWith.render(fits,id=>state.accounts.find(a=>a.id===paymentAccount(id))?.name)
+  showPayment()
+}
+// The chosen payment type's button, with the account it is paid from, and its colour on the amount
+// box: the same bar the expense will have in the Ledger.
+function showPayment() {
+  const type=state.paymentTypes.find(p=>p.id===f.payment.value), card=form.querySelector('.amount-card')
+  payWith.choose(f.payment.value,state.accounts.find(a=>a.id===f.account.value)?.name ?? '')
+  card.classList.toggle('has-payment',!!type)
+  if(type) card.style.setProperty('--payment',type.color)
+}
+// Picking a payment type brings its default account. A type without one keeps an account chosen by
+// hand, but not the account the previous type brought.
+function choosePayment(id) {
+  const brought=paymentAccount()
+  f.payment.value=id
+  accountOptions(paymentAccount() ?? (f.account.value===brought?'':f.account.value))
 }
 // Add expense remembers, on this device, the last currency and, for each currency, the payment type
 // and account last used with it, until they are changed.
@@ -155,13 +146,15 @@ function rememberEntry(currency,payment,account) {
   try {localStorage.setItem(lastEntryKey,JSON.stringify({currency,by:{...last.by,[currency]:{payment,account}}}))} catch {}
 }
 // The payment type and account for a new expense in the form's currency: what was last used with
-// that currency, else the current choice if it fits, else the defaults.
+// that currency, else the current choice if it fits, else the defaults. A payment type's default
+// account in this currency comes before the account last used, so a one-off change doesn't stick.
 function rememberedChoices() {
   const currency=f.currency.value, last=lastEntry().by?.[currency]
   const fits=id=>state.paymentTypes.some(p=>p.id===id && paysIn(p,currency))
   const payment=last && (last.payment==='' || fits(last.payment))?last.payment:[f.payment.value,state.settings.defaultPayment].find(id=>id && fits(id)) ?? ''
   paymentOptions(payment)
-  accountOptions(last && typeof last.account==='string'?last.account:paymentAccount() ?? '')
+  const linked=paymentAccount(), own=state.accounts.find(a=>a.id===linked)?.currency===currency
+  accountOptions(!own && last && typeof last.account==='string'?last.account:linked ?? '')
 }
 // Accounts an expense can be paid from: open ones that are not investments.
 const spendable=a=>!a.archived && a.type!=='investment'
@@ -177,10 +170,10 @@ function accountOptions(preferred=f.account.value) {
   group.append(...others.map(a=>new Option(a.name+' · '+a.currency,a.id)))
   f.account.replaceChildren(new Option('Untracked',''),...accounts.map(a=>new Option(a.name,a.id)),...(others.length?[group]:[]))
   f.account.value=[...accounts,...others].some(a=>a.id===preferred)?preferred:''
-  showConversion()
+  showPayment(); showConversion()
 }
-function paymentAccount() {
-  const linked=state.accounts.filter(a=>spendable(a) && a.paymentIds.includes(f.payment.value))
+function paymentAccount(payment=f.payment.value) {
+  const linked=state.accounts.filter(a=>spendable(a) && a.paymentIds.includes(payment))
   return (linked.find(a=>a.currency===f.currency.value) ?? (editing?null:linked[0]))?.id
 }
 // Paying from an account in another currency: the amount charged to it, the account the money is
@@ -213,18 +206,17 @@ function conversionRate() {
   } catch {}
   $('#convertRate').textContent=text || 'Enter both amounts to see the rate.'
 }
-f.account.addEventListener('change',showConversion)
+f.account.addEventListener('change',()=>{showPayment(); showConversion()})
 f.through.addEventListener('change',conversionRate)
 for(const field of [f.amount,f.charged]) field.addEventListener('input',conversionRate)
 f.currency.addEventListener('change',()=>{
   pad.refresh()
   if(editing) {paymentOptions(); accountOptions(paymentAccount() ?? f.account.value)} else rememberedChoices()
 })
-f.payment.addEventListener('change',()=>accountOptions(paymentAccount() ?? f.account.value))
 function resetEntry() {
   editing=null; copiedAccount=null
   form.reset()
-  loadClaim(null)
+  extras.load(null)
   $('#suggestions').replaceChildren()
   const now=new Date()
   f.date.value=localDate(now)
@@ -237,20 +229,18 @@ function resetEntry() {
   $('#editorTitle').textContent='Add expense'
   $('#repeatField').hidden=false
   kindSwitch($('#editorKinds'),state,'expense',kind=>editor.switchTo($('#accountDialog'),()=>accountScreen.open(kind+'s')))
-  form.querySelector('details').open=false
   showCategoryField()
 }
 function editExpense(e) {
   e=original(e); editing=e
-  loadClaim(e)
   $('#suggestions').replaceChildren()
   f.purpose.value=e.name; f.amount.value=decimal(e.amount,e.currency)
   f.currency.value=e.currency; f.category.value=e.categoryId
   paymentOptions(e.paymentId ?? '')
   accountOptions(e.accountId)
-  f.date.value=e.date; f.time.value=e.time; f.note.value=e.note
+  f.date.value=e.date; f.time.value=e.time
+  extras.load(e)
   showCategoryField()
-  form.querySelector('details').open=Boolean(e.note)
   pad.showRecord(false); pad.focus(f.amount); pad.refresh()
   $('#deleteInEditor').hidden=false
   $('#editorTitle').textContent='Edit expense'
@@ -339,7 +329,7 @@ function suggestByAmount() {
     return button
   }))
 }
-// Typing the name brings up the iPhone keyboard over the keypad, which stays where it is (it shows
+// Typing the name or the note brings up the iPhone keyboard over the keypad, which stays where it is (it shows
 // through the keyboard's glass). The chips and amount box glide up with the keyboard to sit just
 // above it, moved with a transform on the GPU, starting the moment you tap and using the keyboard
 // height measured last time (kept on this device).
@@ -365,15 +355,17 @@ function lift(on) {
   }
   form.style.setProperty('--lift',by+'px')
 }
-f.purpose.addEventListener('touchend',e=>{
-  // Once the box has focus, a tap places the caret the usual way.
-  if(document.activeElement===f.purpose) return
-  e.preventDefault()
-  f.purpose.focus({preventScroll:true})
-  const end=f.purpose.value.length; f.purpose.setSelectionRange(end,end)
-})
-f.purpose.addEventListener('focus',()=>{naming=true; lift(true)})
-f.purpose.addEventListener('blur',()=>{naming=false; lift(false)})
+for(const field of [f.purpose,f.note]) {
+  field.addEventListener('touchend',e=>{
+    // Once the box has focus, a tap places the caret the usual way.
+    if(document.activeElement===field) return
+    e.preventDefault()
+    field.focus({preventScroll:true})
+    const end=field.value.length; field.setSelectionRange(end,end)
+  })
+  field.addEventListener('focus',()=>{naming=true; lift(true)})
+  field.addEventListener('blur',()=>{naming=false; lift(false)})
+}
 // Return closes the keyboard and brings back the keypad; Done on the keypad saves.
 f.purpose.addEventListener('keydown',e=>{if(e.key==='Enter') {e.preventDefault(); f.purpose.blur()}})
 // When the real keyboard height is known, a small correction finishes the glide.
@@ -790,11 +782,10 @@ function duplicateExpense(e) {
   e=original(e); resetEntry()
   copiedAccount=e.accountId
   f.purpose.value=e.name; f.currency.value=e.currency; f.amount.value=decimal(e.amount,e.currency)
-  f.category.value=e.categoryId; f.note.value=e.note
+  f.category.value=e.categoryId; extras.load({...e,claim:null})
   paymentOptions(e.paymentId ?? '')
   accountOptions(e.accountId)
   showCategoryField()
-  form.querySelector('details').open=Boolean(e.note)
   $('#editorTitle').textContent='Duplicate expense'
   $('#editorKinds').hidden=true
   editor.showModal()
@@ -1330,7 +1321,7 @@ on(form,'submit',async e=>{
     name:values.purpose.trim() || (chosen ?? state.categories.find(c=>c.id===values.category))?.name || 'Expense',
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
-  record.claim=readClaim(values,record.amount)
+  record.claim=extras.readClaim(values,record.amount)
   // The entry is valid: tick now, while iOS still treats this as the tap on Save.
   tick()
   const claiming=record.claim?.received!=null && original?.claim?.received!==record.claim.received

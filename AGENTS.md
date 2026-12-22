@@ -14,7 +14,8 @@ Single user, offline-first, all data stays on the device. Edit the defaults belo
    exchange rates per currency, typed or fetched on request. A currency picked in the title bar
    narrows the pages to it; its ≈ button shows every amount converted into it, for display only.
 4. Payment types with colours, a default, and one currency or any currency (multi-currency cards).
-   Add expense remembers the last currency and, per currency, the last payment type and account.
+   Add expense remembers the last currency and, per currency, the last payment type and account
+   (a payment type's default account comes first). Its payment types are buttons in their colours.
    Add expense suggests past expenses by the amount typed and the chosen category (src/lib/ledger.js).
 5. Ledger: expenses, money in and transfers in one list, with type chips, month or custom range,
    search, and grouping by date, category or payment type. Totals per currency.

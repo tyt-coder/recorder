@@ -83,12 +83,12 @@ Close any sheet with **×**, or by dragging its top edge down.
 |---|---|
 | **Suggestions** | As you type an amount, earlier expenses of that amount (or within 10%) in the same currency appear under it, those in the chosen category first. Tap one to fill in its name, category, payment type and account. |
 | **Amount** and currency | Choose the currency next to the amount. Amounts are stored exactly, never rounded. |
-| **Paid with** | Your payment type: Cash, Debit card, Credit card, and so on. |
-| **From account** | The account the money came from, or *Untracked*. If an account is the default for the chosen payment type, it is picked for you. |
+| **Paid with** | One button per payment type, in its colour, with its default account beneath, most used first. One tap picks the payment type and its account; tap it again for no payment type. The amount box shows the same colour bar as the Ledger. |
+| **From account** | The account the money came from, or *Untracked*. The chosen payment type's default account is picked for you; change it here for a one-off, and the next expense goes back to the default. |
 | **Category** | Tap a chip, or **+ Category** to create a new one with an optional emoji. |
 | **Date / Time** | Defaults to now. Dates are your local date. |
-| **Add a note** | Free text. It is searchable and shown in the Ledger. |
-| **Add claim** | For costs you will be reimbursed for. Claim the *full* amount or a *partial* amount. When the money arrives, tick **Mark as claimed** and enter the amount received. Your spending then drops by that amount. |
+| **Note** (page icon beside the name) | Opens a line for free text, as many lines as you need. It is searchable and shown in the Ledger. |
+| **Claim** (arrow icon beside the name) | For costs you will be reimbursed for. It starts as *Claim all*; choose *Part* to type an amount. When the money arrives, switch on **Received** and check the amount. Your spending then drops by that amount. **×** removes the claim. A filled icon means the expense has a note or claim. |
 
 ### Money in
 

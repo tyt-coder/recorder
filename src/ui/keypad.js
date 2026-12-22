@@ -34,7 +34,7 @@ export function keypad(root,{tick=()=>{},record=true}={}) {
   }
   function show(input) {
     input.dispatchEvent(new Event('input',{bubbles:true}))
-    const preview=input.closest('.amount-card,.big-amount')?.querySelector('.sum-preview')
+    const preview=input.closest('.claim-figure,.amount-card,.big-amount')?.querySelector('.sum-preview')
     if(preview) try {preview.textContent=isSum(input.value)?'= '+sumText(input.value,fields.get(input)()):''} catch {preview.textContent=''}
   }
   function press(key) {
