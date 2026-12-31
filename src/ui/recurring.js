@@ -51,7 +51,13 @@ export function recurringUI(read,save,notice,tick=()=>{}) {
     const first=new Map()
     for(const item of items) if(!first.has(item.rule.id)) first.set(item.rule.id,{...item,count:0})
     for(const item of items) first.get(item.rule.id).count++
-    $('#dueCard').hidden=!first.size
+    // Closed, the card is one line: the item and its amount, or how many are due and their names.
+    // The Ledger hides it when nothing is due and during a search.
+    const only=first.size===1?[...first.values()][0].rule:null, names=[...first.values()].map(({rule})=>title(data,rule))
+    $('#dueWhat').textContent=only?names[0]:names.join(', ')
+    $('#dueSum').textContent=only?(data.settings.totalsHidden?'••••':currencies(data,only)[0]+' '+decimal(only.entry.amount,currencies(data,only)[0])):first.size+' items'
+    $('#dueCard').classList.toggle('single',first.size===1)
+    if(!first.size) $('#dueCard').open=false
     list.replaceChildren(...[...first.values()].map(({rule,date,count})=>{
       const row=element('div',undefined,'due-item'), head=element('div',undefined,'due-head'), fields=element('div',undefined,'due-fields')
       const meta=[kindLabels[rule.kind],frequencies[rule.frequency],showDate(date),count>1?(count-1)+' more due':null].filter(Boolean).join(' · ')

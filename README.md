@@ -54,7 +54,7 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 | **‹ Month ›** | Move between months. Tap the month name (calendar icon) to choose *This month*, *Last month*, *Last 30 days* or a *Custom range*. The range is shared with Analytics. |
 | **Total spent** | Spending in the period, per currency. Reimbursements you have received are subtracted. |
 | **Eye icon** | At the right of the top bar, in the same place on Ledger, Analytics and Accounts. Hides or shows amounts everywhere: totals show as ••••. |
-| **Search** | Searches every month by name, note, category, money-in source or account name. Use *Results from* to limit it to the selected period. The total then covers just the matches, and says how many there are. |
+| **Search** | Searches every month by name, note, category, money-in source or account name. Use *Results from* to limit it to the selected period. The total then covers just the matches, and says how many there are, with *All months* above it unless you limit the period. |
 | **View by** | Groups entries by **Date**, **Category** or **Payment type**. Each group shows its count and totals. |
 | **All · Expenses · Money in · Transfers** | Shows only one kind of entry. The total at the top follows this filter: *Total spent*, *Total money in* or *Total transferred*. These chips appear once you have an account. |
 | **Pending claims** | Shows expenses waiting for a reimbursement, across all months. |
@@ -76,6 +76,7 @@ Tap **+**. The sheet at the top switches between **Expense**, **Money in** and *
 Money in and Transfer appear once you have at least one account.
 With the Ledger filter set to *Money in* or *Transfers*, **+** opens that form directly.
 Close any sheet with **×**, or by dragging its top edge down.
+An expense you close before saving comes back the next time you tap **+**, until you close the app. Tap **Start over** to clear it.
 
 ### Expense
 
@@ -114,7 +115,8 @@ For anything that comes back on a schedule, such as rent, a subscription, your s
 transfer to savings: when you add an expense, money in or a transfer, set **Repeat** to *Weekly*,
 *Monthly* or *Yearly*. The entry you save is the first one.
 
-- **Due card.** When an item falls due, it appears in a **Due** card at the top of the Ledger.
+- **Due card.** When an item falls due, it appears in a **Due** card at the top of the Ledger:
+  one line that opens when you tap it. It's hidden while you search.
   Nothing is added on its own. Check the amount (change it if this bill differs), then tap **Add**,
   or tap **Skip** if it didn't happen. If you missed several, the card says how many more are due
   and shows them one at a time.
