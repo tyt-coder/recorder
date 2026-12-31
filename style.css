@@ -39,8 +39,8 @@ html:has(dialog[open]),html:has(dialog[open]) body {overflow:hidden;overscroll-b
 }
 .total-label {display:flex;align-items:center;gap:6px}
 #toggleHidden {margin:-8px -10px -8px 0;display:grid;place-items:center;min-width:44px;height:44px;background:transparent;color:var(--accent);border:0}
-.eye-slash {display:none}
-.masked .eye-slash {display:block}
+.eye-slash {stroke-dasharray:26 30;stroke-dashoffset:27;opacity:0;transition:stroke-dashoffset .28s var(--ease),opacity .1s linear .16s}
+.masked .eye-slash {stroke-dashoffset:0;opacity:1;transition-delay:0s}
 #themes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #themes button {display:flex;align-items:center;gap:10px;background:white;min-height:52px;padding:8px 12px;text-align:left;line-height:1.25}
 #themes button::before {content:"";flex:0 0 18px;height:18px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px rgb(0 0 0 / 14%)}
@@ -632,7 +632,7 @@ button,.file-button,summary {transition:transform var(--t-press) var(--ease-pres
 /* Spending by day: a Bars · Calendar switch, and the calendar itself. */
 .daily-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 12px}
 .analytics-card .daily-head h3 {margin:0;white-space:nowrap}
-.daily-view {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0;flex:1}#piePanel .chart-block{margin-bottom:4px}
+.daily-view {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0;flex:1}
 .daily-view button {min-height:32px;padding:4px 12px;font-size:13px}
 .cal {--cal-fill:var(--accent);--cal-on:#fff;padding:8px 8px 10px;border-radius:var(--r-control);background:var(--wash)}
 
@@ -877,3 +877,12 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 /* Reminders are buttons that open what they ask for. */
 :is(#reminder,.value-reminder):not([hidden]) {display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;font-weight:400;line-height:1.4}
 :is(#reminder,.value-reminder)::after {content:'›';margin-left:auto;font-size:22px;line-height:1}
+
+/* Content that dissolves from one view to the next (fade.js): the old view lies over the new one
+   while it goes, and the stage glides to its new height. */
+.fade-stage {position:relative;display:flow-root}
+.fade-stage.fading {overflow-x:visible;overflow-y:clip}
+.fade-ghost {position:absolute;inset:0 0 auto;overflow:clip;overflow-clip-margin:8px;pointer-events:none}
+@media (prefers-reduced-motion:reduce) {.eye-slash,.masked .eye-slash {transition:none}}
+/* Several currencies stack in Accounts, so hiding the amounts never reflows the card. */
+#accountTotals:has(>div:nth-child(2)) {flex-direction:column;align-items:flex-end}
