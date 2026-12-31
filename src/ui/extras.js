@@ -128,6 +128,15 @@ export function expenseExtras(form,{pad,tick}) {
       for(const key in panels) panels[key].hidden=key!==(c?'claim':has.note()?'note':null)
       sync()
     },
+    // Puts back a draft exactly as it was typed.
+    resume(d) {
+      clear()
+      f.note.value=d.note; f.claimMode.value=d.claimMode; f.expected.value=d.expected
+      f.claimed.checked=d.claimed; f.received.value=d.received
+      if(d.claimed && d.received===claimable()) filled=d.received
+      for(const key in panels) panels[key].hidden=key!==(d.claimMode?'claim':has.note()?'note':null)
+      sync()
+    },
     // The claim as stored, from the form's values; `gross` is the expense's amount.
     readClaim(values,gross) {
       if(!values.claimMode) return null

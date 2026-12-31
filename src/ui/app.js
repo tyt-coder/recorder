@@ -58,7 +58,7 @@ for(const button of $('#typeFilter').querySelectorAll('button')) on(button,'clic
   if(!['all','expense'].includes(button.dataset.kind)) pendingFilter.setAttribute('aria-pressed','false')
   renderRecords()
 })
-function addExpense() {resetEntry(); editor.showModal()}
+function addExpense() {startEntry(); editor.showModal()}
 const accountScreen=accountsScreen(()=>state,change=>save(change),{tick,addExpense,editExpense:e=>editExpense(e),currency:()=>viewCurrency,view:()=>ledgerView ?? state})
 // The currency in the title bar: All ('') shows every currency side by side; one code narrows
 // Ledger, Analytics and Accounts to it. Offered with two or more currencies in use, on every page
@@ -213,6 +213,36 @@ f.currency.addEventListener('change',()=>{
   pad.refresh()
   if(editing) {paymentOptions(); accountOptions(paymentAccount() ?? f.account.value)} else rememberedChoices()
 })
+// An expense left unfinished (× , a drag down, or a switch to Money in or Transfer) is kept as a draft
+// until the app is closed, and comes back with the next Add expense. `drafting` is true while the form holds a new expense
+// that isn't saved; `untouched` is the date and time it opened with, so a draft moves on to the
+// current time unless you had set one.
+let draft=null, drafting=false, untouched={}
+const draftFields=['currency','category','newCategory','newEmoji','payment','account','through','charged','amount','purpose','note','claimMode','expected','received','repeat']
+function keepDraft() {
+  if(!drafting) return
+  drafting=false
+  const typed=['amount','purpose','note','charged','newCategory','claimMode'].some(name=>f[name].value.trim())
+  draft=typed?Object.fromEntries(draftFields.map(name=>[name,f[name].value])):null
+  if(!typed) return
+  draft.claimed=f.claimed.checked
+  for(const name of ['date','time']) if(f[name].value!==untouched[name]) draft[name]=f[name].value
+}
+// A new expense: the draft if there is one, else an empty form.
+function startEntry() {
+  keepDraft(); resetEntry(); drafting=true
+  if(draft) resumeDraft(draft)
+}
+function resumeDraft(d) {
+  if(state.settings.enabled.includes(d.currency)) f.currency.value=d.currency
+  for(const name of ['newCategory','newEmoji','amount','purpose','charged','repeat','date','time']) if(d[name]!==undefined) f[name].value=d[name]
+  if(d.category==='+' || state.categories.some(c=>c.id===d.category)) f.category.value=d.category
+  showCategoryField()
+  paymentOptions(d.payment); accountOptions(d.account)
+  if([...f.through.options].some(o=>o.value===d.through)) f.through.value=d.through
+  extras.resume(d); pad.refresh()
+  $('#startOver').hidden=false
+}
 function resetEntry() {
   editing=null; copiedAccount=null
   form.reset()
@@ -225,6 +255,8 @@ function resetEntry() {
   f.currency.value=state.settings.enabled.includes(lastCurrency)?lastCurrency:state.settings.currency
   rememberedChoices()
   pad.showRecord(true); pad.focus(f.amount); pad.refresh()
+  untouched={date:f.date.value,time:f.time.value}
+  $('#startOver').hidden=true
   $('#deleteInEditor').hidden=true
   $('#editorTitle').textContent='Add expense'
   $('#repeatField').hidden=false
@@ -232,6 +264,7 @@ function resetEntry() {
   showCategoryField()
 }
 function editExpense(e) {
+  keepDraft(); $('#startOver').hidden=true
   e=original(e); editing=e
   $('#suggestions').replaceChildren()
   f.purpose.value=e.name; f.amount.value=decimal(e.amount,e.currency)
@@ -252,7 +285,7 @@ on($('#addRecord'),'click',()=>{
   if(!state) return
   tick()
   const kind=activeKind()
-  resetEntry()
+  startEntry()
   // Follow the Ledger filter: Money in and Transfers open their own form when it can be used.
   const choice=$('#editorKinds').hidden?null:$('#editorKinds').querySelector('[data-kind="'+kind+'"]')
   if(kind!=='expense' && choice && !choice.disabled) accountScreen.open(kind+'s')
@@ -261,12 +294,14 @@ on($('#addRecord'),'click',()=>{
 // Sheets slide up and down and can be dragged down to close (see motion.js).
 for(const dialog of document.querySelectorAll('.sheet')) sheet(dialog)
 on($('#cancelEdit'),'click',()=>editor.close())
+on($('#startOver'),'click',()=>{tick(); draft=null; resetEntry(); drafting=true})
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
 // Status messages show in the top open sheet, and return to the page when it closes.
 for(const sheet of document.querySelectorAll('dialog')) sheet.addEventListener('close',()=>{
   if(sheet.contains($('#status'))) document.querySelector('main').append($('#status'))
 })
 editor.addEventListener('close',()=>{
+  keepDraft()
   if(!document.activeElement || document.activeElement===document.body) $('#addRecord').focus()
 })
 function notice(message) {
@@ -534,6 +569,7 @@ function render() {
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
 const monthFormat=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'})
+const rangeLabel=()=>range.kind==='month'?monthFormat.format(new Date(range.start+'T00:00:00Z')):range.start+' – '+range.end
 const openGroups=new Map()
 const weekdayFormat=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'})
 const dayLabel=(date,includeYear)=>{
@@ -574,8 +610,7 @@ function renderRecords() {
   refreshView()
   const records=ledgerView.expenses.filter(e=>withinRange(e.date,range)), totals=currencyTotals(records)
   const calendar=range.kind==='month'
-  const label=calendar?monthFormat.format(new Date(range.start+'T00:00:00Z')):range.start+' – '+range.end
-  $('#monthLabel').textContent=label
+  const label=rangeLabel()
   for(const id of ['#prevMonth','#nextMonth','#analyticsPrev','#analyticsNext']) $(id).hidden=!calendar
   $('#prevMonth').disabled=range.start==='0000-01-01'
   $('#nextMonth').disabled=range.end==='9999-12-31'
@@ -590,6 +625,12 @@ function renderRecords() {
   $('#scopeLabel').hidden=!filtering
   if(!filtering) $('#filterScope').value='all'
   $('#filterScope').options[1].textContent=label
+  // Over all months, the card says so, and the month arrows, which would change nothing, step aside.
+  const allMonths=filtering && $('#filterScope').value==='all'
+  $('#monthLabel').textContent=allMonths?'All months':label
+  if(allMonths) $('#prevMonth').hidden=$('#nextMonth').hidden=true
+  // What is due isn't part of a search.
+  $('#dueCard').hidden=filtering || !$('#dueList').childElementCount
   $('#typeFilter').hidden=!ledgerView.accounts.length && !ledgerView.deposits.length
   if($('#typeFilter').hidden) setKind('all')
   const kind=activeKind(), totalKind=kind==='all'?'expense':kind
@@ -605,9 +646,8 @@ function renderRecords() {
   // With one currency in the title bar, the card shows that currency's total only.
   if(viewCurrency) for(const code of shown.keys()) if(code!==viewCurrency) shown.delete(code)
   if(!shown.size) shown.set(viewCurrency || state.settings.currency,0n)
-  const allMonths=filtering && $('#filterScope').value==='all'
   $('#totalLabel').textContent={expense:'Total spent',deposit:'Total money in',transfer:'Total transferred'}[totalKind]+
-    (filtering?' · '+matches.length+(matches.length===1?' match':' matches')+(allMonths?', all months':''):'')
+    (filtering?' · '+matches.length+(matches.length===1?' match':' matches'):'')
   $('#monthTotals').replaceChildren(...byCode(shown).map(([currency,total])=>{
     const item=node('div')
     item.append(node('small',(converting()?'≈ ':'')+currency),node('strong',state.settings.totalsHidden?'••••':decimal(total,currency)))
@@ -779,7 +819,7 @@ function swipeRow(face,edit,{leading=[],trailing=[]}) {
 }
 // A new expense like an existing one, dated now; claims are never copied.
 function duplicateExpense(e) {
-  e=original(e); resetEntry()
+  keepDraft(); e=original(e); resetEntry()
   copiedAccount=e.accountId
   f.purpose.value=e.name; f.currency.value=e.currency; f.amount.value=decimal(e.amount,e.currency)
   f.category.value=e.categoryId; extras.load({...e,claim:null})
@@ -874,7 +914,7 @@ function pickSpan(key,anchor) {
   refreshAnalytics(anchor)
 }
 function renderAnalytics(records,totals) {
-  $('#analyticsMonth').textContent=$('#monthLabel').textContent
+  $('#analyticsMonth').textContent=rangeLabel()
   $('#analyticsPrev').disabled=$('#prevMonth').disabled
   $('#analyticsNext').disabled=$('#nextMonth').disabled
   // Spending or Insights: one view at a time, so neither page grows long.
@@ -1178,6 +1218,8 @@ on(rangeForm,'submit',()=>{
       range={kind:'custom',start:fields.from.value,end:fields.through.value}; break
   }
   tick()
+  // A period picked from the Ledger during a search narrows the search to it.
+  if(!$('#entry').hidden) $('#filterScope').value='range'
   $('#rangeDialog').close(); renderRecords()
 })
 $('#filterScope').addEventListener('change',renderRecords)
@@ -1343,12 +1385,14 @@ on(form,'submit',async e=>{
     check(JSON.stringify(data.expenses[index])===JSON.stringify(original),'Expense changed or was deleted. Reopen it to edit.')
     data.expenses[index]=record
   })
+  // Saved: nothing is left unfinished. A draft from before an edit or a duplicate stays.
+  if(drafting) {draft=null; drafting=false}
   if(!original) rememberEntry(values.currency,values.payment ?? '',from?from.id:values.account ?? '')
   openGroups.set('date:'+record.date,true); openGroups.set('category:'+record.categoryId,true)
   if(next) {
     // Ready for the next receipt: same date, time, currency, payment, account and category.
     const keep={date:values.date,time:values.time,account:f.account.value,payment:f.payment.value}
-    resetEntry()
+    resetEntry(); drafting=!draft
     f.date.value=keep.date; f.time.value=keep.time
     f.category.value=record.categoryId; showCategoryField()
     paymentOptions(keep.payment); accountOptions(keep.account)
@@ -1435,7 +1479,7 @@ on($('#importFile'),'change',async e=>{
   if(file.name.toLowerCase().endsWith('.json')){
     const backup=restore(text)
     if(!confirm('Replace this ledger with the backup containing '+backup.expenses.length+' expenses?')) return
-    await save(()=>backup); resetEntry()
+    await save(()=>backup); draft=null; resetEntry()
   } else {
     const preview=importCSV(state,text)
     if(!confirm('Append '+added(state,preview)+' entries? Importing twice creates duplicates.')) return
@@ -1445,7 +1489,7 @@ on($('#importFile'),'change',async e=>{
 })
 on($('#clear'),'click',async()=>{
   if(!confirm('Erase every expense, custom category and setting on this device?')) return
-  await save(()=>initial()); resetEntry(); notice('Data cleared.')
+  await save(()=>initial()); draft=null; resetEntry(); notice('Data cleared.')
 })
 try {
   state=await update(data=>data)
