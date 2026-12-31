@@ -18,13 +18,13 @@ const shortDate=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',t
 const frequencyLabel={weekly:'Weekly',monthly:'Monthly',yearly:'Yearly'}
 let showAll=false
 
-// `options`: expenses, recurring, categories, code, month ('YYYY-MM'), today, hide (mask amounts),
+// `options`: expenses, recurring, categories, categoryLabel(category), code, month ('YYYY-MM'), today, hide (mask amounts),
 // onPick(categoryId) to show a category's spending, tick() for a haptic tick, and rerender().
 export function renderInsights(options) {
-  const {expenses,recurring,categories,code,month,today,hide,onPick,tick,rerender}=options
+  const {expenses,recurring,categories,categoryLabel,code,month,today,hide,onPick,tick,rerender}=options
   const money=value=>hide?code+' ••••':code+' '+formatMoney(value,code)
   const category=id=>categories.find(c=>c.id===id)
-  const categoryName=id=>{const c=category(id); return c?[c.emoji,c.name].filter(Boolean).join(' '):'Unknown'}
+  const categoryName=id=>{const c=category(id); return c?categoryLabel(c):'Unknown'}
   const current=month===today.slice(0,7)
 
   // This month: spent so far, where it is heading and a typical month.

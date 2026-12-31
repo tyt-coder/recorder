@@ -1,5 +1,6 @@
 // The Due card at the top of the Ledger and the Recurring sheet in Settings.
 import {amount,check,decimal,localDate} from '../lib/model.js'
+import {formatMoney} from '../lib/accounts.js'
 import {dueItems,frequencies,settle} from '../lib/recurring.js'
 
 const $=s=>document.querySelector(s)
@@ -55,7 +56,7 @@ export function recurringUI(read,save,notice,tick=()=>{}) {
     // The Ledger hides it when nothing is due and during a search.
     const only=first.size===1?[...first.values()][0].rule:null, names=[...first.values()].map(({rule})=>title(data,rule))
     $('#dueWhat').textContent=only?names[0]:names.join(', ')
-    $('#dueSum').textContent=only?(data.settings.totalsHidden?'••••':currencies(data,only)[0]+' '+decimal(only.entry.amount,currencies(data,only)[0])):first.size+' items'
+    $('#dueSum').textContent=only?(data.settings.totalsHidden?'••••':currencies(data,only)[0]+' '+formatMoney(only.entry.amount,currencies(data,only)[0])):first.size+' items'
     $('#dueCard').classList.toggle('single',first.size===1)
     if(!first.size) $('#dueCard').open=false
     list.replaceChildren(...[...first.values()].map(({rule,date,count})=>{
@@ -77,7 +78,7 @@ export function recurringUI(read,save,notice,tick=()=>{}) {
     const text=element('span'), mark=element('span',{expense:'🧾',deposit:'💰',transfer:'🔄'}[rule.kind],'row-mark')
     mark.setAttribute('aria-hidden','true')
     text.append(element('span',title(data,rule)),
-      element('small',[kindLabels[rule.kind],frequencies[rule.frequency],rule.paused?'Paused':'Next '+showDate(rule.next),currency+' '+decimal(rule.entry.amount,currency)].join(' · ')))
+      element('small',[kindLabels[rule.kind],frequencies[rule.frequency],rule.paused?'Paused':'Next '+showDate(rule.next),currency+' '+formatMoney(rule.entry.amount,currency)].join(' · ')))
     summary.append(mark,text,element('span'))
     const repeat=element('select'), next=element('input'), paused=element('input'), pausedLabel=element('label',undefined,'archive-toggle')
     repeat.replaceChildren(...Object.entries(frequencies).map(([key,text])=>new Option(text,key))); repeat.value=rule.frequency

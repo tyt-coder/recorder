@@ -116,3 +116,19 @@ export function largeTitle(header) {
   update()
   return update
 }
+
+// A floating button that slides out of the way while the page scrolls down, and back as it scrolls
+// up or reaches either end. Returns a function that shows it at once, for when the page changes.
+export function scrollAway(button) {
+  let last=scrollY, turn=scrollY
+  const away=on=>{button.classList.toggle('away',on); button.inert=on}
+  addEventListener('scroll',()=>{
+    const y=scrollY, end=document.documentElement.scrollHeight-innerHeight
+    if((y>last)!==(last>turn)) turn=last
+    last=y
+    // Near the ends iPhone bounces, which isn't a change of direction.
+    if(y<=8 || y>=end-8) {turn=y; away(false)}
+    else if(Math.abs(y-turn)>12) away(y>turn)
+  },{passive:true})
+  return ()=>{last=turn=scrollY; away(false)}
+}
