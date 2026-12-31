@@ -960,3 +960,10 @@ test('text on a payment colour is white on dark colours and dark on light ones',
   for(const color of ['#ffffff','#ffd60a','#7fd4ff']) assert.equal(inkOn(color),'#17212b')
   assert.equal(inkOn('#000000'),'#ffffff')
 })
+test('dates read one way, with the year only for other years',async()=>{
+  const {dayHeading,dayShort}=await import('../src/lib/dates.js')
+  assert.equal(dayShort('2026-12-22','2026-12-31','en-GB'),'22 Dec')
+  assert.equal(dayShort('2025-12-22','2026-12-31','en-GB'),'22 Dec 2025')
+  assert.match(dayHeading('2026-12-22','2026-12-31','en-GB'),/^Tue,? 22 Dec$/)
+  assert.match(dayHeading('2026-12-22','2027-01-01','en-GB'),/^Tue,? 22 Dec 2026$/)
+})

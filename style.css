@@ -867,3 +867,13 @@ body input[type=checkbox][switch]:disabled {opacity:.4;cursor:default}
 .due-card.single .due-head span {display:none}
 /* Without its arrows (custom ranges, a search over all months) the period stays centred. */
 .monthly .month-picker:has(#nextMonth[hidden]) {justify-content:center}
+
+/* The + button slides away while the Ledger scrolls down (see motion.js). */
+#addRecord {transition:translate .3s cubic-bezier(.32,.72,0,1),opacity .2s ease}
+#addRecord.away {translate:0 calc(100% + 28px);opacity:0}
+@media (prefers-reduced-motion:reduce) {#addRecord {transition:none}}
+/* Account, date, time and repeat wrap onto a second row, so none is hidden off the edge. */
+#editor .entry-chips {flex-wrap:wrap;overflow:visible}
+/* Reminders are buttons that open what they ask for. */
+:is(#reminder,.value-reminder):not([hidden]) {display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;font-weight:400;line-height:1.4}
+:is(#reminder,.value-reminder)::after {content:'›';margin-left:auto;font-size:22px;line-height:1}

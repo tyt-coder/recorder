@@ -1,5 +1,7 @@
 import {amount,check,decimal,id,localDate} from '../lib/model.js'
 import {frequencies,ruleFrom,rulesUsingAccount} from '../lib/recurring.js'
+import {dayHeading} from '../lib/dates.js'
+import {sameRecord} from './same.js'
 import {glide} from './glide.js'
 import {isConverted,original as storedRecord} from '../lib/rates.js'
 import {enter} from './motion.js'
@@ -113,9 +115,6 @@ export function rateText(sent,fromCurrency,received,toCurrency) {
   return '1 '+fromCurrency+' = '+show(rate)+' '+toCurrency+' · 1 '+toCurrency+' = '+show(1/rate)+' '+fromCurrency
 }
 const plain=(value,currency)=>balanceText(value,currency).split(' ')[1]
-const weekday=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'})
-// The Ledger's day heading: 12/8 Tuesday, with the year only for other years.
-const dateLabel=date=>{const [y,m,d]=date.split('-');return Number(m)+'/'+Number(d)+(y===localDate().slice(0,4)?'':'/'+y)+' '+weekday.format(new Date(date+'T00:00:00Z'))}
 
 const titles={accounts:'account',goals:'savings goal',transfers:'transfer',deposits:'money in',adjustments:'balance fix'}
 // Switch between adding an expense, money in or a transfer. `choose` receives 'expense', 'deposit' or 'transfer'.
@@ -235,7 +234,7 @@ export function accountsScreen(read,save,app) {
       if(record) moneyField(investment?'Market change (tap ± for a loss)':'Adjustment (tap ± to lower the balance)','change',plain(BigInt(record.amount),account.currency),account.currency,true)
       else {
         moneyField(investment?'Current value':'Actual balance','actual','',account.currency,true)
-        const hint=element('small','The app shows '+balanceText(balances(data).get(account.id),account.currency)+'. The difference is recorded as '+(investment?'a market change.':'a balance fix.'))
+        const hint=element('small','The app shows '+account.currency+' '+formatMoney(balances(data).get(account.id),account.currency)+'. The difference is recorded as '+(investment?'a market change.':'a balance fix.'))
         hint.className='field-hint'; $('#accountFields').append(hint)
       }
       when(record)
@@ -357,8 +356,11 @@ export function accountsScreen(read,save,app) {
   async function submit(remove) {
     try {
       if(!remove && keyedKinds.includes(kind)) {check(controls.namedItem('amount').value.trim(),'Enter an amount.'); pad.settle()}
+      const next=remove?null:build(read())
+      // Nothing changed: just close, with nothing to confirm or save.
+      if(original && next && sameRecord(next,original)) {app.tick(); dialog.close(); return}
       if(original && !confirm((remove?'Delete':'Save changes to')+' this '+titleOf(kind)+'?')) return
-      const next=remove?null:build(read()), repeat=!original && controls.namedItem('repeat')?.value
+      const repeat=!original && controls.namedItem('repeat')?.value
       // Tick before saving, while iOS still treats this as the tap on Save.
       if(!remove) app.tick()
       await store(kind,original,next,repeat?ruleFrom(kind.slice(0,-1),next,repeat):null,archiving(next))
@@ -468,7 +470,7 @@ export function accountsScreen(read,save,app) {
     const list=[...days].flatMap(([date,entries])=>{
       const records=element('div'); records.className='day-records'
       records.append(...entries.map(entry=>historyRow(entry,data,account)))
-      const heading=element('h3',dateLabel(date)); heading.className='detail-date'
+      const heading=element('h3',dayHeading(date)); heading.className='detail-date'
       return [heading,records]
     })
     const opening=element('p','Opening balance '+money(BigInt(account.opening),account.currency)); opening.className='detail-opening'
@@ -612,7 +614,7 @@ export function accountsScreen(read,save,app) {
       !data.accounts.length?'Add an account with its current balance to get started.':
         listed(activeAccounts(data)).length || !activeAccounts(data).length?'All accounts are archived.':'No '+app.currency()+' accounts.')
     $('#valueReminder').hidden=!due.size
-    $('#valueReminder').textContent=(due.size===1?'1 investment needs':due.size+' investments need')+' a value update. Open it and tap Update value.'
+    $('#valueReminder').textContent=(due.size===1?'1 investment needs':due.size+' investments need')+' a value update. Tap to open '+(data.accounts.find(a=>due.has(a.id))?.name ?? 'it')+'.'
     const tab=document.querySelector('.tab[data-page=accounts]')
     tab.classList.toggle('has-alert',due.size>0)
     tab.setAttribute('aria-label',due.size?'Accounts, '+due.size+' value '+(due.size===1?'update':'updates')+' due':'Accounts')
@@ -622,11 +624,15 @@ export function accountsScreen(read,save,app) {
     $('#archivedList').replaceChildren(...archived.map(row))
     list('#goalList',data.goals.filter(g=>shows(byId.get(g.accountId).currency)).map(g=>{
       const a=byId.get(g.accountId),current=totals.get(a.id)
-      const button=item(g.name,a.name+' · '+money(current,a.currency)+' of '+balanceText(BigInt(g.target),a.currency),()=>open('goals',g))
+      const button=item(g.name,a.name+' · '+money(current,a.currency)+' of '+a.currency+' '+formatMoney(BigInt(g.target),a.currency),()=>open('goals',g))
       const progress=element('progress');progress.max=g.target;progress.value=Math.max(0,Number(current));progress.setAttribute('aria-label',g.name)
       button.append(progress);return button
     }),'Link a goal to a dedicated savings account to track its balance against a target.')
     if(detail.open) renderDetail()
+  }
+  $('#valueReminder').onclick=()=>{
+    const [first]=valuationsDue(read(),localDate())
+    if(first) {app.tick(); showAccount(first)}
   }
   return {render,open,remove}
 }

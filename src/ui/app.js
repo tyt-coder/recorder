@@ -2,6 +2,7 @@ import {accountsScreen,kindSwitch,rateText} from './accounts.js'
 import {conversionTarget,convertedPurchase,formatMoney} from '../lib/accounts.js'
 import {releases} from './releases.js'
 import {update} from '../db.js'
+import {sameRecord} from './same.js'
 import {paysIn,amount,category,check,currencies,paymentType,paymentColors,themes,decimal,id,initial,localDate} from '../lib/model.js'
 import {added,csv,importCSV,restore} from '../lib/files.js'
 import {ruleFrom} from '../lib/recurring.js'
@@ -10,10 +11,11 @@ import {paymentButtons} from './payments.js'
 import {recurringUI} from './recurring.js'
 import {byUse,activityEntries,activityTotals,currenciesInUse,inCurrency,groupActivity,groupExpenses,calendarMonth,lastThirtyDays,withinRange,compareRange,shiftMonth,amountSuggestions,currencyTotals,netExpense,spendingBreakdown} from '../lib/ledger.js'
 import {deliver} from './share.js'
+import {dayHeading,dayShort} from '../lib/dates.js'
 import {hapticsOn,setHaptics,tick} from './haptics.js'
 import {glide} from './glide.js'
 import {appearance,applyAppearance,followSystem,setAppearance} from './appearance.js'
-import {enter,enterPage,largeTitle,sheet} from './motion.js'
+import {enter,enterPage,largeTitle,scrollAway,sheet} from './motion.js'
 import {keypad} from './keypad.js'
 import {canConvert,convertedData,fromFrankfurter,isConverted,original,rebase,setRate} from '../lib/rates.js'
 import {renderInsights} from './insights.js'
@@ -33,13 +35,13 @@ let range=calendarMonth(localDate().slice(0,7))
 let state, timer, editing
 // The account of the expense being duplicated, kept on offer even if it is archived.
 let copiedAccount=null
-const categoryLabel = c => [c.emoji,c.name].filter(Boolean).join(' ')
 // The tile icon for a category: its own emoji, else one that fits its name (display only; nothing is stored).
 const fitting=[[/food|eat|meal|restaurant|lunch|dinner|breakfast/,'🍜'],[/coffee|cafe|tea|drink/,'☕'],[/grocer|market|supermarket/,'🛒'],[/transport|travel|taxi|grab|bus|train|fuel|petrol|car|parking|toll/,'🚗'],
   [/shop|cloth|dress|fashion/,'🛍️'],[/bill|utilit|electric|water|phone|internet/,'🧾'],[/rent|house|home|housing/,'🏠'],[/health|medic|doctor|pharm|clinic/,'💊'],[/fun|entertain|movie|game|music/,'🎬'],
   [/trip|holiday|vacation|flight|hotel/,'✈️'],[/school|study|educat|book|course/,'📚'],[/gift|donat|charity/,'🎁'],[/pet|dog|cat/,'🐾'],[/sport|gym|fitness/,'🏸'],[/beauty|skin|hair|salon/,'💄'],
   [/kid|child|baby/,'🧸'],[/insur/,'🛡️'],[/subscri|app|digital|software/,'📱'],[/work|office/,'💼'],[/other|misc/,'📦']]
 const categoryIcon = c => c.emoji || fitting.find(([pattern])=>pattern.test(c.name.toLowerCase()))?.[1] || '🏷️'
+const categoryLabel = c => categoryIcon(c)+' '+c.name
 const pendingFilter=$('#pendingFilter')
 on(pendingFilter,'click',()=>{
   $('#filterScope').value='all'
@@ -294,6 +296,7 @@ on($('#addRecord'),'click',()=>{
 // Sheets slide up and down and can be dragged down to close (see motion.js).
 for(const dialog of document.querySelectorAll('.sheet')) sheet(dialog)
 on($('#cancelEdit'),'click',()=>editor.close())
+on($('#reminder'),'click',()=>{tick(); $('#settingsBackup').showModal()})
 on($('#startOver'),'click',()=>{tick(); draft=null; resetEntry(); drafting=true})
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
 // Status messages show in the top open sheet, and return to the page when it closes.
@@ -351,7 +354,7 @@ function suggestByAmount() {
     const button=node('button')
     button.type='button'
     button.append(node('span',(c?categoryIcon(c)+' ':'')+choice.name))
-    const details=[choice.amount!==value && decimal(choice.amount,f.currency.value),payment?.name].filter(Boolean).join(' · ')
+    const details=[choice.amount!==value && formatMoney(choice.amount,f.currency.value),payment?.name].filter(Boolean).join(' · ')
     if(details) button.append(node('span',details))
     on(button,'click',()=>{
       f.purpose.value=choice.name
@@ -569,13 +572,8 @@ function render() {
   $('#categories').replaceChildren(...state.categories.map(categoryRow))
 }
 const monthFormat=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric',timeZone:'UTC'})
-const rangeLabel=()=>range.kind==='month'?monthFormat.format(new Date(range.start+'T00:00:00Z')):range.start+' – '+range.end
+const rangeLabel=()=>range.kind==='month'?monthFormat.format(new Date(range.start+'T00:00:00Z')):dayShort(range.start)+' – '+dayShort(range.end)
 const openGroups=new Map()
-const weekdayFormat=new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'})
-const dayLabel=(date,includeYear)=>{
-  const [year,month,day]=date.split('-')
-  return Number(month)+'/'+Number(day)+(includeYear?'/'+year:'')+' '+weekdayFormat.format(new Date(date+'T00:00:00Z'))
-}
 const byCode=totals=>[...totals].sort(([a],[b])=>a.localeCompare(b))
 function groupHeader(tag,label,entries) {
   const header=node(tag), heading=node('span'), amounts=node('span')
@@ -585,11 +583,11 @@ function groupHeader(tag,label,entries) {
   // A total that includes a converted amount is marked ≈, like the rows.
   const about=kind=>entries.some(entry=>entry.kind===kind && isConverted(entry.record))?'≈ ':''
   for(const [code,total] of byCode(activityTotals(entries,'expense')))
-    amounts.append(node('b',about('expense')+code+' '+decimal(total,code)))
+    amounts.append(node('b',about('expense')+code+' '+formatMoney(total,code)))
   for(const [code,total] of byCode(activityTotals(entries,'deposit')))
-    amounts.append(node('b',about('deposit')+'+'+code+' '+decimal(total,code)))
+    amounts.append(node('b',about('deposit')+'+'+code+' '+formatMoney(total,code)))
   if(entries.every(entry=>entry.kind==='transfer')) for(const [code,total] of byCode(activityTotals(entries,'transfer')))
-    amounts.append(node('b',about('transfer')+code+' '+decimal(total,code)))
+    amounts.append(node('b',about('transfer')+code+' '+formatMoney(total,code)))
   header.append(heading,amounts)
   return header
 }
@@ -650,7 +648,7 @@ function renderRecords() {
     (filtering?' · '+matches.length+(matches.length===1?' match':' matches'):'')
   $('#monthTotals').replaceChildren(...byCode(shown).map(([currency,total])=>{
     const item=node('div')
-    item.append(node('small',(converting()?'≈ ':'')+currency),node('strong',state.settings.totalsHidden?'••••':decimal(total,currency)))
+    item.append(node('small',(converting()?'≈ ':'')+currency),node('strong',state.settings.totalsHidden?'••••':formatMoney(total,currency)))
     return item
   }))
   const names=new Map(state.categories.map(c=>[c.id,categoryLabel(c)]))
@@ -658,7 +656,7 @@ function renderRecords() {
   const sections=groups.map(group=>{
     const fullGroup=fullGroups?.get(group.key) ?? group.entries
     const byDate=view==='day', first=group.entries[0].record, paymentView=view==='payment', expenses=group.kind==='expense'
-    const label=byDate?dayLabel(group.key,searching || pendingOnly || !calendar):expenses && !paymentView?names.get(first.categoryId):group.label
+    const label=byDate?dayHeading(group.key):expenses && !paymentView?names.get(first.categoryId):group.label
     const groupId=byDate?'date:'+group.key:view+':'+(!expenses?group.kind:paymentView?first.paymentId:first.categoryId)
     const element=ledgerGroup(groupId,label,group.entries,names,searching,fullGroup,!byDate)
     const payment=paymentView && expenses && paymentsById.get(first.paymentId)
@@ -674,8 +672,8 @@ function renderRecords() {
 }
 async function deleteRecord(e) {
   e=original(e)
-  const value=e.currency+' '+decimal(e.amount,e.currency)
-  if(!confirm('Delete '+e.name+' ('+value+', '+e.date+')?')) return
+  const value=e.currency+' '+formatMoney(e.amount,e.currency)
+  if(!confirm('Delete '+e.name+' ('+value+', '+dayShort(e.date)+')?')) return
   await save(data=>{
     const current=data.expenses.find(item=>item.id===e.id)
     check(JSON.stringify(current)===JSON.stringify(e),'Expense changed. Reopen it before deleting.')
@@ -687,23 +685,23 @@ async function deleteRecord(e) {
 function expenseRow(e,categoryName,showDate=true) {
   const payment=paymentsById.get(e.paymentId), view=$('#viewBy').value
   const face=node('button'), info=node('span')
-  const value=e.currency+' '+decimal(e.amount,e.currency)
+  const value=e.currency+' '+formatMoney(e.amount,e.currency)
   face.className='record-face'
-  face.setAttribute('aria-label',['Edit '+e.name,value,e.date,payment?.name].filter(Boolean).join(', '))
+  face.setAttribute('aria-label',['Edit '+e.name,value,dayShort(e.date),payment?.name].filter(Boolean).join(', '))
   if(payment && view!=='payment') {face.classList.add('has-payment');face.style.setProperty('--payment',payment.color)}
-  const meta=node('small',[showDate?e.date:null,e.time,view==='category'?null:categoryName,e.note.trim()].filter(Boolean).join(' · '))
+  const meta=node('small',[showDate?dayShort(e.date):null,e.time,view==='category'?null:categoryName,e.note.trim()].filter(Boolean).join(' · '))
   meta.className='record-meta'
   info.append(node('span',e.name),meta)
   if(e.claim) {
     const pending=e.claim.received===null
     const label=pending?'Pending claim':'Claimed'
-    const claimAmount=e.currency+' '+decimal(e.claim.received ?? e.claim.expected,e.currency)
+    const claimAmount=e.currency+' '+formatMoney(e.claim.received ?? e.claim.expected,e.currency)
     const badge=node('small',label+' · '+claimAmount+(pending?'':' · Paid '+value))
     badge.className=pending?'claim-note':'claim-note reimbursed'; info.append(badge)
   }
   // A converted row says so, and shows the amount as recorded.
-  if(isConverted(e)) {const was=original(e); meta.textContent+=' · '+was.currency+' '+decimal(netExpense(was),was.currency)}
-  face.append(info,amountNode(isConverted(e)?'≈ ':'',e.currency,decimal(netExpense(e),e.currency)))
+  if(isConverted(e)) {const was=original(e); meta.textContent+=' · '+was.currency+' '+formatMoney(netExpense(was),was.currency)}
+  face.append(info,amountNode(isConverted(e)?'≈ ':'',e.currency,formatMoney(netExpense(e),e.currency)))
   const pending=e.claim && e.claim.received===null
   return swipeRow(face,()=>editExpense(e),{
     leading:[swipeAction('duplicate','Duplicate',()=>duplicateExpense(e))],
@@ -720,15 +718,15 @@ function movementRow(entry,showDate=true) {
   const r=entry.record, deposit=entry.kind==='deposit', collection=entry.kind+'s'
   const face=node('button'), info=node('span')
   const crossing=!deposit && entry.receivedCurrency!==entry.currency
-  const value=entry.currency+' '+decimal(r.amount,entry.currency)+(crossing?' → '+entry.receivedCurrency+' '+decimal(r.received,entry.receivedCurrency):'')
+  const value=entry.currency+' '+formatMoney(r.amount,entry.currency)+(crossing?' → '+entry.receivedCurrency+' '+formatMoney(r.received,entry.receivedCurrency):'')
   const title=deposit?r.source:entry.from.name+' → '+entry.to.name
   face.className='record-face '+(deposit?'money-in':'transfer')
-  face.setAttribute('aria-label',['Edit '+(deposit?'money in from ':'transfer ')+title,value,r.date].join(', '))
+  face.setAttribute('aria-label',['Edit '+(deposit?'money in from ':'transfer ')+title,value,dayShort(r.date)].join(', '))
   const kindLabel=deposit?'Money in → '+entry.account.name:crossing?'Transfer · '+rateText(r.amount,entry.currency,r.received,entry.receivedCurrency).split(' · ')[0]:'Transfer'
-  const meta=node('small',[showDate?r.date:null,r.time,kindLabel].filter(Boolean).join(' · '))
+  const meta=node('small',[showDate?dayShort(r.date):null,r.time,kindLabel].filter(Boolean).join(' · '))
   meta.className='record-meta'
   info.append(node('span',title),meta)
-  face.append(info,crossing?node('b',(isConverted(r)?'≈ ':'')+value):amountNode((isConverted(r)?'≈ ':'')+(deposit?'+':''),entry.currency,decimal(r.amount,entry.currency)))
+  face.append(info,crossing?node('b',(isConverted(r)?'≈ ':'')+value):amountNode((isConverted(r)?'≈ ':'')+(deposit?'+':''),entry.currency,formatMoney(r.amount,entry.currency)))
   return swipeRow(face,()=>accountScreen.open(collection,r),{
     leading:[swipeAction('duplicate','Duplicate',()=>accountScreen.open(collection,null,null,r))],
     trailing:[swipeAction('remove','Delete',async()=>{
@@ -832,7 +830,7 @@ function duplicateExpense(e) {
 }
 async function markClaimed(e) {
   e=original(e)
-  const claimed=e.currency+' '+decimal(e.claim.expected,e.currency)
+  const claimed=e.currency+' '+formatMoney(e.claim.expected,e.currency)
   if(!confirm('Mark '+claimed+' as received for '+e.name+'?')) return
   await save(data=>{
     const current=data.expenses.find(item=>item.id===e.id)
@@ -863,7 +861,7 @@ function comparisonText(code) {
   const period=range.kind!=='month'?'the preceding period':partial?'the same period last month':'the previous month'
   if(!hasPrior) return 'No '+code+' expenses recorded for '+period+'.'
   if(difference===0n) return 'Same spending as '+period
-  const change=decimal(difference<0n?-difference:difference,code)
+  const change=formatMoney(difference<0n?-difference:difference,code)
   return code+' '+change+(difference>0n?' more than ':' less than ')+period
 }
 // What is picked on the Analytics page: a category or payment type (group) and a day or month (span).
@@ -964,7 +962,7 @@ function renderAnalytics(records,totals) {
     const row=node('li'), label=node('span',names.get(slice.id ?? null)), value=node('span')
     row.style.setProperty('--slice',color)
     if(pick.hasGroup && !picked) row.className='dimmed'
-    if(!hide) value.append(node('b',code+' '+decimal(slice.amount,code)))
+    if(!hide) value.append(node('b',code+' '+formatMoney(slice.amount,code)))
     const percent=slice.percent<0.1?'<0.1':String(Number(slice.percent.toFixed(1)))
     const meta=node('span'); meta.className='slice-meta'; meta.append(node('small',percent+'%')); value.append(meta)
     const details=node('details'), summary=node('summary'), purchases=groups.get(slice.id ?? null) ?? []
@@ -986,9 +984,9 @@ function renderAnalytics(records,totals) {
       const purchase=node('button'), info=node('span',e.name)
       purchase.type='button'; purchase.className='analytics-purchase'
       purchase.setAttribute('aria-label','Edit '+e.name)
-      info.append(node('small',[e.date,e.time].filter(Boolean).join(' · ')))
-      if(byPayment && e.claim?.received) info.append(node('small','Paid '+code+' '+decimal(e.amount,code)))
-      purchase.append(info,node('span',hide?'••••':code+' '+decimal(netExpense(e),code)))
+      info.append(node('small',[dayShort(e.date),e.time].filter(Boolean).join(' · ')))
+      if(byPayment && e.claim?.received) info.append(node('small','Paid '+code+' '+formatMoney(e.amount,code)))
+      purchase.append(info,node('span',hide?'••••':code+' '+formatMoney(netExpense(e),code)))
       purchase.addEventListener('click',()=>editExpense(e))
       details.append(purchase)
     }
@@ -1000,7 +998,7 @@ function renderAnalytics(records,totals) {
   // The centre: the picked group's share, or everything shown.
   const chosen=slices.find(slice=>isPicked(slice.id))
   $('#donutLabel').textContent=pick.hasGroup?names.get(pick.group):pick.span?'Spent · '+spanLabel:'Total spent'
-  $('#chartTotal').textContent=hide?'••••':decimal(pick.hasGroup?chosen?.amount ?? 0n:total,code)
+  $('#chartTotal').textContent=hide?'••••':formatMoney(pick.hasGroup?chosen?.amount ?? 0n:total,code)
   $('#donutCurrency').textContent=pick.hasGroup && !hide?code+' · '+(chosen?Number(chosen.percent.toFixed(1)):0)+'%':code
   const filtered=pick.hasGroup || pick.span
   $('#chartComparison').hidden=hide && !filtered
@@ -1017,7 +1015,7 @@ function showInsights() {
   const recent=ledgerView.expenses.filter(e=>e.date.slice(0,7)>=from && e.date.slice(0,7)<=month && netExpense(e)>0)
   const found=[...new Set(recent.map(e=>e.currency))].sort(), codes=found.length?found:[state.settings.currency]
   const code=viewCurrency || (codes.includes(chartCurrency)?chartCurrency:codes.includes(state.settings.currency)?state.settings.currency:codes[0])
-  renderInsights({expenses:ledgerView.expenses,recurring:state.recurring,categories:state.categories,code,month,today,
+  renderInsights({expenses:ledgerView.expenses,recurring:state.recurring,categoryLabel,categories:state.categories,code,month,today,
     hide:state.settings.totalsHidden,tick,rerender:()=>refreshAnalytics(),
     onPick:categoryId=>{
       // Show that category's spending for the month on the Spending view.
@@ -1105,15 +1103,15 @@ function renderDaily({unit,points},part,code,today,hide,partColor) {
     bar.className='bar'+(shown[i]===peak?' peak':'')+(p.key>now?' later':'')+(p.key===now?' now':'')+(pick.span?.key===p.key?' picked':'')
     bar.style.setProperty('--h',max>0n?Math.max(Number(p.amount*1000n/max)/10,p.amount>0n?4:0)+'%':'0%')
     if(part) bar.style.setProperty('--part',p.amount>0n?Number(amount*1000n/p.amount)/10+'%':'0%')
-    bar.title=label(p.key)+(hide?'':' · '+code+' '+decimal(amount,code))
+    bar.title=label(p.key)+(hide?'':' · '+code+' '+formatMoney(amount,code))
     return bar
   }))
   const marks=points.length>1?[points[0],points[Math.floor((points.length-1)/2)],points.at(-1)]:points
   $('#dailyAxis').replaceChildren(...marks.map(p=>node('span',label(p.key))))
-  chart.setAttribute('aria-label','Spending by '+unit+(peak?', highest on '+label(peak.key)+(hide?'':' with '+code+' '+decimal(peak.amount,code)):', none yet'))
+  chart.setAttribute('aria-label','Spending by '+unit+(peak?', highest on '+label(peak.key)+(hide?'':' with '+code+' '+formatMoney(peak.amount,code)):', none yet'))
   const picked=pick.span && shown.find(p=>p.key===pick.span.key)
   const asCalendar=unit==='day' && dailyView==='calendar'
-  $('#dailyPeak').textContent=picked?label(picked.key)+(hide?'':' · '+code+' '+decimal(picked.amount,code))+' · tap it again to show all':peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+decimal(peak.amount,code))+' · tap a '+(asCalendar?'day':'bar')+' to filter':''
+  $('#dailyPeak').textContent=picked?label(picked.key)+(hide?'':' · '+code+' '+formatMoney(picked.amount,code))+' · tap it again to show all':peak?'Highest '+unit+': '+label(peak.key)+(hide?'':' · '+code+' '+formatMoney(peak.amount,code))+' · tap a '+(asCalendar?'day':'bar')+' to filter':''
   // Bars, a calendar or the pie, one at a time at the top. Only days can be shown as a calendar, so
   // long ranges keep their monthly bars.
   $('#dailyView').querySelector('[data-view=calendar]').hidden=unit!=='day'
@@ -1152,7 +1150,7 @@ function renderCalendar(points,code,today,hide,top) {
     cell.type='button'; cell.dataset.key=key
     cell.className='cal-day shade-'+shadeStep(amount,top)+(key>today?' later':'')+(key===today?' now':'')+(pick.span?.key===key?' picked':'')+(months>1 && day===1?' month-start':'')
     cell.setAttribute('aria-pressed',String(pick.span?.key===key))
-    cell.setAttribute('aria-label',longDate.format(new Date(key+'T00:00:00Z'))+(key===today?', today':'')+', '+(hide?'amount hidden':amount>0n?code+' '+decimal(amount,code):'nothing spent'))
+    cell.setAttribute('aria-label',longDate.format(new Date(key+'T00:00:00Z'))+(key===today?', today':'')+', '+(hide?'amount hidden':amount>0n?code+' '+formatMoney(amount,code):'nothing spent'))
     return cell
   }))
 }
@@ -1248,12 +1246,12 @@ function editRow(mark,title,detail) {
   return {row,form,buttons}
 }
 function categoryRow(c) {
-  const {row,form,buttons}=editRow(node('span',c.emoji || '🏷️'),c.name)
+  const {row,form,buttons}=editRow(node('span',categoryIcon(c)),c.name)
   const input=node('input'), emoji=node('input'), nameLabel=node('label','Name'), emojiLabel=node('label','Emoji')
   const saveButton=node('button','Save'), del=node('button','Delete')
   saveButton.className='primary'; del.className='sheet-delete'; del.type='button'
   input.value=c.name; input.required=true; input.autocomplete='off'; emoji.value=c.emoji
-  emoji.placeholder='🏷️'; emoji.maxLength=64
+  emoji.placeholder=categoryIcon(c); emoji.maxLength=64
   nameLabel.append(input); emojiLabel.append(emoji)
   const fields=node('div'); fields.className='category-fields'; fields.append(nameLabel,emojiLabel)
   form.prepend(fields); buttons.append(del,saveButton)
@@ -1334,10 +1332,13 @@ for(const btn of tabs) on(btn,'click',()=>{
   // Each page keeps its own scroll position, as tabs do on iPhone.
   scrollTo(0,pageScroll.get(btn.dataset.page) ?? 0); updateTitle()
   if(btn.dataset.page==='analytics' && analyticsStale) refreshAnalytics()
+  showAdd()
   enterPage($('#'+btn.dataset.page),Math.sign(tabs.indexOf(btn)-tabs.indexOf(current)))
 })
 // The page title shrinks into the bar as the page scrolls.
 const updateTitle=largeTitle(document.querySelector('header'))
+// The + button leaves while you scroll down the Ledger, so it doesn't cover amounts, and returns as you scroll up.
+const showAdd=scrollAway($('#addRecord'))
 // Safari on iPhone only shows :active (the press dimming) when the page listens for touches.
 document.addEventListener('touchstart',()=>{},{passive:true})
 // Haptics are a device preference, kept outside the ledger. Toggling the switch itself ticks.
@@ -1364,10 +1365,12 @@ on(form,'submit',async e=>{
     amount:amount(values.amount.trim(),values.currency),currency:values.currency,
     categoryId:chosen?.id ?? values.category,date:values.date,time:values.time,note:values.note}
   record.claim=extras.readClaim(values,record.amount)
+  // Nothing changed: just close, with nothing to confirm or save.
+  if(original && sameRecord(record,original)) {tick(); editor.close(); return}
   // The entry is valid: tick now, while iOS still treats this as the tap on Save.
   tick()
   const claiming=record.claim?.received!=null && original?.claim?.received!==record.claim.received
-  if(claiming && !confirm('Confirm '+record.currency+' '+decimal(record.claim.received,record.currency)+' received for '+record.name+'?')) return
+  if(claiming && !confirm('Confirm '+record.currency+' '+formatMoney(record.claim.received,record.currency)+' received for '+record.name+'?')) return
   if(original && !claiming && !confirm('Save changes to '+original.name+'?')) return
   await save(data=>{
     if(chosen) data.categories.push(chosen)
@@ -1403,7 +1406,7 @@ on(form,'submit',async e=>{
   editor.close()
   resetEntry()
   f.category.value=record.categoryId; showCategoryField(); renderRecords()
-  notice(original?'Changes saved.':from?'Expense saved, with a transfer of '+from.currency+' '+decimal(amount(values.charged.trim(),from.currency),from.currency)+' from '+from.name+'.':values.repeat?'Expense saved. It repeats '+values.repeat+'.':'Expense saved.')
+  notice(original?'Changes saved.':from?'Expense saved, with a transfer of '+from.currency+' '+formatMoney(amount(values.charged.trim(),from.currency),from.currency)+' from '+from.name+'.':values.repeat?'Expense saved. It repeats '+values.repeat+'.':'Expense saved.')
 })
 on($('#addCat'),'submit',async e=>{
   const fields=e.target.elements

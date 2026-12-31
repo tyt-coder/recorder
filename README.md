@@ -59,12 +59,14 @@ The Ledger is the main screen. It lists your expenses, money in and transfers fo
 | **All · Expenses · Money in · Transfers** | Shows only one kind of entry. The total at the top follows this filter: *Total spent*, *Total money in* or *Total transferred*. These chips appear once you have an account. |
 | **Pending claims** | Shows expenses waiting for a reimbursement, across all months. |
 
+The **+** button moves aside while you scroll down the list, so it doesn't cover amounts, and returns when you scroll up.
+
 **Editing and deleting**
 
 - Tap an entry to edit it.
 - **Swipe right** on an entry for **Duplicate**: a new entry like it, dated now, ready to save. Handy for the same coffee every morning. Claims aren't copied. The copy keeps the original's accounts, even an archived one.
 - **Swipe left** for **Delete** and, on an expense with a pending claim, **Claimed**, which records the full claim as received. The row slides aside to show the actions, like swiping right. Tap the row, or anywhere else, to close them.
-- Every change and deletion asks you to confirm. Tapping an action gives a haptic tick (the swipe itself can't, as iOS only allows ticks on taps).
+- Every change and deletion asks you to confirm. Saving an entry you didn't change just closes it. Tapping an action gives a haptic tick (the swipe itself can't, as iOS only allows ticks on taps).
 
 Money in is shown with a **+** in your theme colour. A transfer shows *From → To*.
 
@@ -191,7 +193,7 @@ They are grouped under one header with the portfolio's total value and gain. Tap
 To change that, edit the account and set **Remind me to update the value** to *Every week*, *Every month*, *Every 3 months*, *Every year* or *Never*.
 For a pension or other slow-moving fund, *Every 3 months*, *Every year* (when your statement arrives) or *Never* stops the weekly prompt.
 When any are due:
-- a yellow banner appears on the Accounts tab
+- a yellow banner appears on the Accounts tab: tap it to open the first one
 - the account shows an **Update due** tag
 - the Accounts tab in the bottom bar shows a dot
 
@@ -269,7 +271,7 @@ iOS protects it with your passcode and Face ID. **If you delete the app from the
 | **Export Excel CSV** | Every transaction, one row each, oldest first: date, time, type (*Expense*, *Money in*, *Transfer*, *Balance fix* or *Value update*), name, category, payment type, account, to account, currency, amount, received currency, received amount, note, claim (*Full* or *Partial*), claim amount, claim received. The amount is the full price; a claim's received amount is what came back. | Opening in Excel or Numbers |
 
 On iPhone, the share sheet opens: choose **Save to Files** and pick **iCloud Drive**. Backup files include the date in their name.
-The Backup & data row shows when you last backed up, and a reminder appears after 7 days without a JSON backup.
+The Backup & data row shows when you last backed up, and a reminder appears after 7 days without a JSON backup: tap it to go there.
 
 **Recommended routine**
 1. In **Settings → About**, check that persistent storage shows *granted*.
