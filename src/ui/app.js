@@ -17,6 +17,7 @@ import {glide} from './glide.js'
 import {appearance,applyAppearance,followSystem,setAppearance} from './appearance.js'
 import {enter,enterPage,largeTitle,scrollAway,sheet} from './motion.js'
 import {keypad} from './keypad.js'
+import {clearMessage,showMessage,swapView,watchText} from './fade.js'
 import {canConvert,convertedData,fromFrankfurter,isConverted,original,rebase,setRate} from '../lib/rates.js'
 import {renderInsights} from './insights.js'
 import {collapseFrom,expandFrom} from './disclosure.js'
@@ -32,7 +33,7 @@ for(const field of [f.expected,f.received]) pad.add(field,()=>f.currency.value)
 const extras=expenseExtras(form,{pad,tick})
 const editor=$('#editor')
 let range=calendarMonth(localDate().slice(0,7))
-let state, timer, editing
+let state, editing
 // The account of the expense being duplicated, kept on offer even if it is archived.
 let copiedAccount=null
 // The tile icon for a category: its own emoji, else one that fits its name (display only; nothing is stored).
@@ -299,19 +300,20 @@ on($('#cancelEdit'),'click',()=>editor.close())
 on($('#reminder'),'click',()=>{tick(); $('#settingsBackup').showModal()})
 on($('#startOver'),'click',()=>{tick(); draft=null; resetEntry(); drafting=true})
 on($('#deleteInEditor'),'click',()=>deleteRecord(editing))
-// Status messages show in the top open sheet, and return to the page when it closes.
+// Status messages show in the top open sheet, and leave with it when it closes.
 for(const sheet of document.querySelectorAll('dialog')) sheet.addEventListener('close',()=>{
-  if(sheet.contains($('#status'))) document.querySelector('main').append($('#status'))
+  if(sheet.contains($('#status'))) {clearMessage($('#status')); document.querySelector('main').append($('#status'))}
 })
 editor.addEventListener('close',()=>{
   keepDraft()
   if(!document.activeElement || document.activeElement===document.body) $('#addRecord').focus()
 })
 function notice(message) {
-  const parent=[...document.querySelectorAll('dialog[open]')].pop() ?? document.querySelector('main')
-  parent.append($('#status'))
-  $('#status').textContent=message
-  clearTimeout(timer); timer=setTimeout(()=>$('#status').textContent='',6500)
+  // A sheet on its way down doesn't take the message with it: the message comes up as the sheet leaves.
+  const open=[...document.querySelectorAll('dialog[open]')], parent=open.filter(sheet=>sheet.classList.contains('shown')).pop() ?? document.querySelector('main')
+  const status=$('#status')
+  if(status.parentElement!==parent) {clearMessage(status); parent.append(status)}
+  showMessage(status,message,open.length && parent.tagName==='MAIN'?200:0)
 }
 function on(el,event,fn) {
   el.addEventListener(event,async e=>{
@@ -430,7 +432,12 @@ for(const [name,color] of Object.entries(themes)) {
   $('#themes').append(button)
 }
 // One eye in the top bar, in the same place on every page that shows amounts.
-on($('#toggleHidden'),'click',()=>save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden}))
+// The amounts blur into dots, and back into focus.
+on($('#toggleHidden'),'click',async()=>{
+  const settle=watchText(document.querySelector('main > section:not([hidden])'))
+  await save(data=>{data.settings.totalsHidden=!data.settings.totalsHidden})
+  settle()
+})
 const releaseDate=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'})
 const formatRelease=([version,date])=>'Version '+version+' · '+(date?releaseDate.format(new Date(date+'T00:00:00Z')):'Date unknown')
 $('#releaseStamp').textContent=formatRelease(releases[0])
@@ -962,7 +969,7 @@ function renderAnalytics(records,totals) {
     const row=node('li'), label=node('span',names.get(slice.id ?? null)), value=node('span')
     row.style.setProperty('--slice',color)
     if(pick.hasGroup && !picked) row.className='dimmed'
-    if(!hide) value.append(node('b',code+' '+formatMoney(slice.amount,code)))
+    value.append(node('b',code+' '+(hide?'••••':formatMoney(slice.amount,code))))
     const percent=slice.percent<0.1?'<0.1':String(Number(slice.percent.toFixed(1)))
     const meta=node('span'); meta.className='slice-meta'; meta.append(node('small',percent+'%')); value.append(meta)
     const details=node('details'), summary=node('summary'), purchases=groups.get(slice.id ?? null) ?? []
@@ -1001,8 +1008,7 @@ function renderAnalytics(records,totals) {
   $('#chartTotal').textContent=hide?'••••':formatMoney(pick.hasGroup?chosen?.amount ?? 0n:total,code)
   $('#donutCurrency').textContent=pick.hasGroup && !hide?code+' · '+(chosen?Number(chosen.percent.toFixed(1)):0)+'%':code
   const filtered=pick.hasGroup || pick.span
-  $('#chartComparison').hidden=hide && !filtered
-  $('#chartComparison').textContent=filtered?'Tap the centre to show everything':hide?'':comparisonText(code)
+  $('#chartComparison').textContent=filtered?'Tap the centre to show everything':hide?'\u00a0':comparisonText(code)
   const all=spendingSeries(ledgerView.expenses,code,range)
   renderDaily(all,pick.hasGroup?spendingSeries(ledgerView.expenses.filter(inGroup),code,range):null,code,today,hide,pick.hasGroup?colors.get(pick.group):null)
 }
@@ -1030,7 +1036,7 @@ for(const button of $('#analyticsView').querySelectorAll('button')) button.addEv
   if(button.dataset.view===analyticsView) return
   tick()
   analyticsView=button.dataset.view; localStorage.setItem(analyticsViewKey,analyticsView)
-  refreshAnalytics(()=>$('#analyticsView'))
+  swapView($('#viewStage'),()=>refreshAnalytics(()=>$('#analyticsView')))
 })
 // Chips for what is picked, each with × to let go of it.
 function renderPicks(groupName,groupColor,spanLabel) {
@@ -1162,7 +1168,7 @@ for(const button of $('#dailyView').querySelectorAll('button')) button.addEventL
   if(button.dataset.view===dailyView) return
   tick()
   dailyView=button.dataset.view; localStorage.setItem(dailyViewKey,dailyView)
-  refreshAnalytics(()=>$('#dailyView'))
+  swapView($('#chartStage'),()=>refreshAnalytics(()=>$('#dailyView')))
 })
 // Tap a bar (anywhere in its column) to pick that day or month.
 $('#dailyChart').addEventListener('click',event=>{

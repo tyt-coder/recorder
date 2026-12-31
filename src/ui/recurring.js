@@ -56,7 +56,7 @@ export function recurringUI(read,save,notice,tick=()=>{}) {
     // The Ledger hides it when nothing is due and during a search.
     const only=first.size===1?[...first.values()][0].rule:null, names=[...first.values()].map(({rule})=>title(data,rule))
     $('#dueWhat').textContent=only?names[0]:names.join(', ')
-    $('#dueSum').textContent=only?(data.settings.totalsHidden?'••••':currencies(data,only)[0]+' '+formatMoney(only.entry.amount,currencies(data,only)[0])):first.size+' items'
+    $('#dueSum').textContent=only?currencies(data,only)[0]+' '+(data.settings.totalsHidden?'••••':formatMoney(only.entry.amount,currencies(data,only)[0])):first.size+' items'
     $('#dueCard').classList.toggle('single',first.size===1)
     if(!first.size) $('#dueCard').open=false
     list.replaceChildren(...[...first.values()].map(({rule,date,count})=>{

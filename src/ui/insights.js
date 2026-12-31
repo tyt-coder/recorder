@@ -45,7 +45,7 @@ export function renderInsights(options) {
   const compare=f.complete?f.soFar:f.projected, gap=compare-f.typical
   const close=f.typical>0n && (gap<0n?-gap:gap)*20n<=f.typical
   const note=!f.hasHistory?'Typical month appears once there are earlier months to compare with.':
-    hide?'':close?(f.complete?'About a typical month.':'Heading for about a typical month.'):
+    hide?'\u00a0':close?(f.complete?'About a typical month.':'Heading for about a typical month.'):
     (f.complete?'':'Heading for ')+code+' '+formatMoney(gap<0n?-gap:gap,code)+(gap>0n?' above':' below')+' typical.'
   box.replaceChildren(figures,...(note?[element('p',note,'insight-note forecast-note'+(f.hasHistory && !close?(gap>0n?' above':' below'):''))]:[]))
   if(!f.complete) box.append(element('p','Day '+f.day+' of '+f.days+'.','insight-fine'))
